@@ -40,33 +40,105 @@ export interface ApiError extends Error {
   status?: number;
 }
 
+export const SERVER_WAKING_TEXT = '서버를 깨우지 못했습니다. 잠시 후 다시 시도해 주세요';
+
+// --------------------------------------------------------------------------- 슬립 깨우기 대응
+// Render 무료 인스턴스는 15분 유휴 후 슬립되며, 첫 요청은 깨어나는 동안 502/503 또는
+// 타임아웃이 날 수 있다. 이때 바로 실패시키지 않고 최대 3회 재시도(총 60초)하며
+// "서버 깨우는 중..." 안내를 띄운다.
+const WAKE_RETRY_MAX = 3;
+const WAKE_TOTAL_MS = 60000;
+const ATTEMPT_TIMEOUT_MS = 20000;
+const RETRYABLE_STATUS = new Set([502, 503, 504]);
+
+let wakeEl: HTMLElement | null = null;
+function showWakeNotice(on: boolean): void {
+  if (typeof document === 'undefined') return;
+  if (on) {
+    if (!wakeEl) {
+      wakeEl = document.createElement('div');
+      wakeEl.id = 'ashen-wake-notice';
+      wakeEl.setAttribute('role', 'status');
+      wakeEl.textContent = '🌙 서버 깨우는 중... 잠시만 기다려 주세요';
+      wakeEl.style.cssText =
+        'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;' +
+        'background:rgba(12,20,40,.94);border:1px solid #d9a441;color:#ffe7b0;' +
+        'padding:10px 16px;border-radius:10px;font-size:13px;line-height:1.4;' +
+        'box-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;';
+      document.body.appendChild(wakeEl);
+    }
+  } else if (wakeEl) {
+    wakeEl.remove();
+    wakeEl = null;
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ctl.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function call<T = Record<string, unknown>>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   const tok = getToken();
   if (tok) headers.authorization = `Bearer ${tok}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
-  let res: Response;
+  const init: RequestInit = { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined };
+  const started = Date.now();
+  let lastErr: ApiError | null = null;
   try {
-    res = await fetch(apiBase() + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
-  } catch (e) {
+    for (let attempt = 0; attempt <= WAKE_RETRY_MAX; attempt++) {
+      if (attempt > 0) showWakeNotice(true);
+      const remaining = WAKE_TOTAL_MS - (Date.now() - started);
+      const timeoutMs = Math.max(5000, Math.min(ATTEMPT_TIMEOUT_MS, remaining));
+      let res: Response | null = null;
+      try {
+        res = await fetchWithTimeout(apiBase() + path, init, timeoutMs);
+      } catch (e) {
+        const aborted = e instanceof Error && e.name === 'AbortError';
+        lastErr = new Error(aborted ? 'TIMEOUT' : 'NETWORK') as ApiError;
+        lastErr.code = aborted ? 'TIMEOUT' : 'NETWORK';
+      }
+      if (res) {
+        let data: Record<string, unknown> = {};
+        try {
+          data = (await res.json()) as Record<string, unknown>;
+        } catch {
+          data = {};
+        }
+        if (res.ok && data.ok !== false) return data as T;
+        lastErr = new Error(String(data.error ?? `HTTP_${res.status}`)) as ApiError;
+        lastErr.code = String(data.error ?? `HTTP_${res.status}`);
+        lastErr.status = res.status;
+        lastErr.data = data;
+        // 서버가 살아서 JSON 으로 응답한 오류(검증 실패·인증 실패 등)는 재시도하지 않는다.
+        if (!RETRYABLE_STATUS.has(res.status)) throw lastErr;
+      }
+      // 여기까지 왔다면 슬립에서 깨어나는 중일 가능성 → 잠시 후 재시도
+      const left = WAKE_TOTAL_MS - (Date.now() - started);
+      if (attempt === WAKE_RETRY_MAX || left <= 1500) break;
+      await sleep(Math.min(attempt === 0 ? 1500 : 3000, left));
+    }
+    if (lastErr) {
+      lastErr.message = SERVER_WAKING_TEXT;
+      lastErr.code = 'SERVER_WAKING';
+      throw lastErr;
+    }
     const err = new Error('NETWORK') as ApiError;
     err.code = 'NETWORK';
     throw err;
+  } finally {
+    showWakeNotice(false);
   }
-  let data: Record<string, unknown> = {};
-  try {
-    data = (await res.json()) as Record<string, unknown>;
-  } catch {
-    data = {};
-  }
-  if (!res.ok || data.ok === false) {
-    const err = new Error(String(data.error ?? `HTTP_${res.status}`)) as ApiError;
-    err.code = String(data.error ?? `HTTP_${res.status}`);
-    err.status = res.status;
-    err.data = data;
-    throw err;
-  }
-  return data as T;
 }
 
 export interface CharacterView extends V3PublicState {
