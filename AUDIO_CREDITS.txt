@@ -1,0 +1,63 @@
+ASHEN REALM — 오디오 출처·라이선스 (AUDIO_CREDITS)
+=====================================================
+1단계 프로토타입에 실제로 넣은 타격음은 전부 실음원(CC0)이다. 신디사이저로 만든 소리는 쓰지 않았다.
+
+출처: Kenney — "Impact Sounds" (130 assets, CC0 1.0 Universal)
+  - 배포 페이지: https://kenney.nl/assets/impact-sounds
+  - 다운로드 파일: kenney_impact-sounds.zip
+    (https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip)
+  - 다운로드일: 2026-12-18 (KST)
+  - 라이선스: CC0 1.0 (퍼블릭 도메인) — 상업적 이용·수정·재배포 허용, 출처 표기 의무 없음
+    라이선스 원문: https://creativecommons.org/publicdomain/zero/1.0/
+  - 원본 라이선스 파일(License.txt)은 zip에 포함되어 있으며 아래에 사본을 둔다.
+  - 주의: 원본 팩 자체를 재판매하지 않는다(AI 학습·재판매 금지 조항 준수).
+
+사용한 파일 (앱 안에서의 이름 ← 원본 파일명)
+  hit_light.ogg      ← Audio/impactSoft_medium_000.ogg   일반 타격
+  hit_light2.ogg     ← Audio/impactSoft_medium_002.ogg   일반 타격(변주)
+  hit_metal.ogg      ← Audio/impactMetal_light_000.ogg   금속 타격(지팡이/마도서)
+  hit_metal2.ogg     ← Audio/impactMetal_light_002.ogg   금속 타격(변주)
+  hit_heavy.ogg      ← Audio/impactPunch_heavy_000.ogg   강타
+  crit.ogg           ← Audio/impactMetal_heavy_001.ogg   치명타
+  slash.ogg          ← Audio/impactPlate_light_002.ogg   베기 궤적
+  enemy_hit.ogg      ← Audio/impactWood_medium_000.ogg   적 피격
+  boss_slam.ogg      ← Audio/impactMetal_heavy_003.ogg   보스 강타
+  player_hurt.ogg    ← Audio/impactPunch_medium_001.ogg  플레이어 피격
+  dodge.ogg          ← Audio/footstep_concrete_001.ogg   회피
+  potion.ogg         ← Audio/impactGlass_light_001.ogg   물약
+  levelup.ogg        ← Audio/impactBell_heavy_000.ogg    레벨업
+  craft.ogg          ← Audio/impactMining_001.ogg        제작/수리
+  coin.ogg           ← Audio/impactTin_medium_000.ogg    거래
+  death.ogg          ← Audio/impactSoft_heavy_000.ogg    사망
+  ui.ogg             ← Audio/impactGeneric_light_000.ogg UI 클릭
+
+4단계 추가 (검 강화 도파민 연출, 같은 CC0 팩)
+  enhance_hammer.ogg    ← Audio/impactMining_003.ogg        모루 망치질
+  enhance_success.ogg   ← Audio/impactBell_heavy_002.ogg    강화 성공 팡파르
+  enhance_stay.ogg      ← Audio/impactSoft_heavy_001.ogg    유지(둔탁한 타격)
+  enhance_drop.ogg      ← Audio/impactPlate_medium_004.ogg  하락(금속 울림)
+  enhance_destroy.ogg   ← Audio/impactGlass_heavy_001.ogg   파괴(파쇄음)
+
+
+손맛 패치 (2026-12-18) — 같은 Kenney CC0 "Impact Sounds" 팩에서 더 묵직한 원본으로 교체 + ffmpeg 재가공
+  (저역 +6dB@130Hz, 컴프레서, 리미터 → Ogg Vorbis. 합성 레이어는 WebAudio 오실레이터/노이즈로 실시간 생성)
+  hit_body.ogg        ← impactPunch_heavy_002.ogg   기본 타격(묵직한 펀치)
+  hit_body2.ogg       ← impactPunch_heavy_001.ogg   기본 타격 변주/마법
+  hit_crunch.ogg      ← impactWood_heavy_002.ogg    크런치(베기·파쇄)
+  hit_crunch2.ogg     ← impactWood_heavy_004.ogg    크런치 변주
+  hit_plate.ogg       ← impactPlate_heavy_001.ogg   둔기·스킬 강타
+  hit_plate2.ogg      ← impactPlate_heavy_003.ogg   둔기 변주
+  hit_flesh.ogg       ← impactSoft_heavy_003.ogg    플레이어 피격(둔탁)
+  hit_flesh2.ogg      ← impactSoft_heavy_002.ogg    처치/사망 타격
+  hit_metal_heavy.ogg ← impactMetal_heavy_000.ogg   가드 금속 방어음
+  boss_boom.ogg       ← impactMining_004.ogg        보스 강타
+  ult_boom.ogg        ← impactMining_000.ogg        궁극기 폭발
+  crit_crack.ogg      ← impactPlate_heavy_004.ogg   치명타 파쇄
+  라이선스: CC0 1.0 (Kenney, 상업적 이용·수정·재배포 허용) — 원 팩 재판매 금지 준수
+
+파일 위치: apps/web/public/audio/*.ogg (총 22개, 약 212KB, Ogg Vorbis, 변환 없음)
+
+---- 원본 License.txt (kenney_impact-sounds.zip) 사본 ----
+Impact Sounds (1.0)
+Created/distributed by Kenney (www.kenney.nl)
+License: CC0 1.0 Universal (public domain)
