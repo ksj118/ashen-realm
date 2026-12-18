@@ -103,6 +103,14 @@ let lastBossComparison: {
 let lastRiftResult: RushResult | null = null;
 let lastRiftResp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[]; gearDrops?: GearItem[] } } | null = null;
 let lastRiftErr = '';
+// v3.2 — 우편함·설정
+interface MailData {
+  notices: { id: string; title: string; body: string; date: string; pinned: boolean }[];
+  gifts: { id: string; title: string; body: string; kind: string; rewards: Record<string, unknown>; claimed: boolean; createdAt: number }[];
+  unclaimed: number;
+}
+let mailData: MailData | null = null;
+let damageNumbersOn = true;
 
 const ERR_TEXT: Record<string, string> = {
   NEED_GOLD: '골드가 부족합니다',
@@ -187,8 +195,15 @@ function asState(c: CharacterView): VR.V3State {
   return c as unknown as VR.V3State;
 }
 
+let lastCharServerNow = 0;
 function applyCharacter(next: CharacterView, opts: { panel?: boolean } = {}): void {
   const prev = ch;
+  // v3.2 — 늦게 도착한 이전 폴링 응답(사냥 tick 등)이 최신 상태(우편 수령·장비 장착)를 덮어쓰지 않도록 차단
+  const sn = Number((next as unknown as { serverNow?: number }).serverNow ?? 0);
+  if (sn > 0) {
+    if (sn < lastCharServerNow) return;
+    lastCharServerNow = sn;
+  }
   ch = next;
   if (!ch) return;
   paintHUD();
@@ -249,8 +264,18 @@ function paintHUD(): void {
     hp = ph.hp;
     hpMax = ph.hpMax;
   }
-  $('#bar-hp').style.width = `${Math.max(0, Math.min(100, (hp / Math.max(1, hpMax)) * 100))}%`;
+  const hpPct = Math.max(0, Math.min(100, (hp / Math.max(1, hpMax)) * 100));
+  $('#bar-hp').style.width = `${hpPct}%`;
   $('#hud-hp-num').textContent = `${fmt(hp)} / ${fmt(hpMax)}`;
+  // v3.2 — 하단 단일 HP 오브(원형 피통)
+  const orbFill = document.getElementById('hp-orb-fill');
+  if (orbFill) orbFill.style.height = `${hpPct}%`;
+  const orbNum = document.getElementById('hp-orb-num');
+  if (orbNum) orbNum.textContent = fmt(hp);
+  const orbMax = document.getElementById('hp-orb-max');
+  if (orbMax) orbMax.textContent = `/ ${fmt(hpMax)}`;
+  const orb = document.getElementById('hp-orb');
+  if (orb) orb.classList.toggle('low', hpPct <= 30);
   $('#potion-cnt').textContent = String(ch.inv.potion_hp ?? 0);
   const manualChip = $('#hud-manual');
   if (manualChip && world) manualChip.classList.toggle('hidden', world.isAuto() || world.getMode() === 'boss');
@@ -1373,6 +1398,53 @@ async function onModalClick(ev: Event): Promise<void> {
   const act = el.dataset.mact ?? '';
   sfx.play('click');
   try {
+    if (act === 'mail-claim' || act === 'mail-claim-all') {
+      sfx.play('click');
+      try {
+        const r = await api.mailClaim(act === 'mail-claim-all' ? { all: true } : { id: String(el.dataset.id ?? '') });
+        applyCharacter(r.character, { panel: false });
+        sfx.play('win');
+        const rw = r.reward;
+        const parts: string[] = [];
+        if (rw.gold > 0) parts.push(`🪙 +${fmt(rw.gold)}G`);
+        if (rw.shard > 0) parts.push(`🧩 +${rw.shard}`);
+        if (rw.essence > 0) parts.push(`🔮 +${rw.essence}`);
+        if (rw.gear_stone > 0) parts.push(`🔨 +${rw.gear_stone}`);
+        if ((rw.gearDrops ?? []).length) parts.push(`⚔ 장비 +${rw.gearDrops.length}`);
+        toast(`우편 보상 수령 — ${parts.join(' · ')}`, 'good');
+        await openMailbox();
+      } catch (e) {
+        sfx.play('fail');
+        toast(errText(e), 'bad');
+      }
+      return;
+    }
+    if (act === 'set-sfx') {
+      sfx.enabled = !sfx.enabled;
+      try {
+        localStorage.setItem('ashen.sfx', sfx.enabled ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      openSettings();
+      return;
+    }
+    if (act === 'set-shake') {
+      shakeEnabled = !shakeEnabled;
+      world?.setShakeEnabled(shakeEnabled);
+      try {
+        localStorage.setItem('ashen.shake', shakeEnabled ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      openSettings();
+      return;
+    }
+    if (act === 'set-dmg-num') {
+      setDamageNumbers(!damageNumbersOn);
+      openSettings();
+      return;
+    }
     if (act === 'rift-stage') {
       const v = String(el.dataset.stage ?? '');
       if (v === 'input') {
@@ -2152,6 +2224,136 @@ function syncAutoUi(auto: boolean): void {
   if (chip) chip.classList.toggle('hidden', auto || world?.getMode() === 'boss');
 }
 
+// --------------------------------------------------------------------------- v3.2 우편함 · 설정
+function mailRewardsHtml(rw: Record<string, unknown>): string {
+  const pills: string[] = [];
+  const g = Number(rw.gold ?? 0);
+  if (g > 0) pills.push(`<span class="pill gold">🪙 ${fmt(g)}G</span>`);
+  const sh = Number(rw.shard ?? 0);
+  if (sh > 0) pills.push(`<span class="pill">🧩 스킨조각 ${sh}</span>`);
+  const es = Number(rw.essence ?? 0);
+  if (es > 0) pills.push(`<span class="pill">🔮 심연 정수 ${es}</span>`);
+  const st = Number(rw.gear_stone ?? 0);
+  if (st > 0) pills.push(`<span class="pill">🔨 강화석 ${st}</span>`);
+  const po = Number(rw.potion_hp ?? 0);
+  if (po > 0) pills.push(`<span class="pill">🧪 회복 물약 ${po}</span>`);
+  if (rw.gear) pills.push(`<span class="pill gold">⚔ ${esc(String((rw.gear as { grade?: string }).grade === 'rare' ? '희귀' : (rw.gear as { grade?: string }).grade === 'epic' ? '영웅' : (rw.gear as { grade?: string }).grade === 'legend' ? '전설' : '일반'))} 장비 1개</span>`);
+  return pills.join(' ') || '<span class="small muted">보상 없음</span>';
+}
+
+function updateMailDot(unclaimed: number): void {
+  const dot = document.getElementById('mail-dot');
+  if (!dot) return;
+  dot.classList.toggle('hidden', unclaimed <= 0);
+  dot.textContent = unclaimed > 9 ? '9+' : String(unclaimed);
+}
+
+async function loadMailBadge(): Promise<void> {
+  try {
+    const m = await api.mail();
+    mailData = m as unknown as MailData;
+    updateMailDot(m.unclaimed);
+  } catch {
+    /* ignore */
+  }
+}
+
+async function openMailbox(): Promise<void> {
+  try {
+    const m = await api.mail();
+    mailData = m as unknown as MailData;
+    updateMailDot(m.unclaimed);
+    renderMailModal();
+  } catch (e) {
+    toast(errText(e), 'bad');
+  }
+}
+
+function renderMailModal(): void {
+  if (!mailData) return;
+  const notices = mailData.notices
+    .slice()
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned))
+    .map((n) => `<div class="mail-item notice" data-testid="mail-notice-${n.id}"><div class="mail-head"><b>${n.pinned ? '📌 ' : ''}${esc(n.title)}</b><span class="small muted">${esc(n.date)}</span></div><div class="small muted mail-body">${esc(n.body)}</div></div>`)
+    .join('');
+  const gifts = mailData.gifts.length
+    ? mailData.gifts
+        .map((g) => `<div class="mail-item gift ${g.claimed ? 'claimed' : ''}" data-testid="mail-gift-${g.id}"><div class="mail-main"><div class="mail-head"><b>${g.claimed ? '✅ ' : ''}${esc(g.title)}</b></div><div class="small muted mail-body">${esc(g.body)}</div><div class="mail-rewards">${mailRewardsHtml(g.rewards)}</div></div>${g.claimed ? '<span class="pill">수령 완료</span>' : `<button class="btn tiny gold" data-mact="mail-claim" data-id="${g.id}" data-testid="mail-claim-${g.id}">받기</button>`}</div>`)
+        .join('')
+    : '<div class="small muted">받을 운영자 선물이 없습니다.</div>';
+  openModal(`<h3>✉️ 우편함 <span class="pill gold" data-testid="mail-unclaimed">미수령 ${mailData.unclaimed}</span></h3>
+    <div class="mail-modal" data-testid="mailbox-modal">
+      <div class="card mail-gifts-card">
+        <h5>🎁 운영자 선물 <button class="btn tiny gold" style="float:right" data-mact="mail-claim-all" data-testid="mail-claim-all" ${mailData.unclaimed <= 0 ? 'disabled' : ''}>전체 받기 (${mailData.unclaimed})</button></h5>
+        ${gifts}
+      </div>
+      <div class="card">
+        <h5>📢 공지사항</h5>
+        ${notices}
+      </div>
+    </div>`);
+}
+
+function openSettings(): void {
+  if (!ch) return;
+  const volPct = Math.round(sfx.volume * 100);
+  openModal(`<h3>⚙️ 설정</h3>
+    <div class="settings-modal" data-testid="settings-modal">
+      <div class="card">
+        <h5>사운드 · 화면</h5>
+        <div class="list-item">
+          <div><b>🔊 사운드</b><div class="small muted">CC0 효과음 15종</div></div>
+          <button class="btn tiny ${sfx.enabled ? 'gold' : ''}" data-mact="set-sfx" data-testid="set-sfx">${sfx.enabled ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="list-item">
+          <div style="flex:1 1 auto"><b>사운드 볼륨</b> <span class="small muted" id="set-volume-val" data-testid="set-volume-val">${volPct}%</span>
+            <input type="range" min="0" max="100" value="${volPct}" id="set-volume" data-testid="set-volume" style="width:100%;accent-color:#d4af5a"/>
+          </div>
+        </div>
+        <div class="list-item">
+          <div><b>📳 화면 흔들림</b><div class="small muted">치명타·스킬·피격 시 화면 흔들림</div></div>
+          <button class="btn tiny ${shakeEnabled ? 'gold' : ''}" data-mact="set-shake" data-testid="set-shake">${shakeEnabled ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="list-item">
+          <div><b>🔢 데미지 숫자 표시</b><div class="small muted">전투 중 피해 숫자 표시</div></div>
+          <button class="btn tiny ${damageNumbersOn ? 'gold' : ''}" data-mact="set-dmg-num" data-testid="set-dmg-num">${damageNumbersOn ? 'ON' : 'OFF'}</button>
+        </div>
+      </div>
+      <div class="card">
+        <h5>계정 정보</h5>
+        <div class="kv"><span>캐릭터 이름</span><b>${esc(ch.name)}</b></div>
+        <div class="kv"><span>성별</span><b>${ch.gender === 'm' ? '남성 마검사' : '여성 마검사'}</b></div>
+        <div class="kv"><span>레벨 / 전투력</span><b>Lv.${ch.level} · CP ${fmt(ch.stats.cp)}</b></div>
+        <div class="kv"><span>현재 지역</span><b>${esc(VR.mapDef(ch.mapId).name)}</b></div>
+        <div class="kv"><span>계정 ID</span><b class="small">${esc(ch.id.slice(0, 8))}…</b></div>
+      </div>
+    </div>`);
+  const vol = document.getElementById('set-volume') as HTMLInputElement | null;
+  if (vol) {
+    vol.addEventListener('input', () => {
+      const v = Math.max(0, Math.min(100, Number(vol.value) || 0));
+      sfx.setVolume(v / 100);
+      const lbl = document.getElementById('set-volume-val');
+      if (lbl) lbl.textContent = `${v}%`;
+      try {
+        localStorage.setItem('ashen.volume', String(v));
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+}
+
+function setDamageNumbers(on: boolean): void {
+  damageNumbersOn = on;
+  world?.setDamageNumbers(on);
+  try {
+    localStorage.setItem('ashen.dmgnum', on ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
 // --------------------------------------------------------------------------- 루프·채팅·피드
 function setServerDot(ok: boolean): void {
   const d = $('#hud-server');
@@ -2229,6 +2431,7 @@ function startLoops(): void {
   window.setInterval(() => void huntLoop(), 1000);
   window.setInterval(paintCooldowns, 80);
   window.setInterval(() => void pollFeed(), 4000);
+  window.setInterval(() => void loadMailBadge(), 30000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       hiddenAt = Date.now();
@@ -2367,6 +2570,21 @@ async function doRegister(): Promise<void> {
 
 async function enterGame(character: CharacterView): Promise<void> {
   $('#auth').classList.add('hidden');
+  // v3.2 설정 복원
+  try {
+    const sv = localStorage.getItem('ashen.shake');
+    const isCoarse0 = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    shakeEnabled = sv === null ? !isCoarse0 : sv === '1';
+    const ssfx = localStorage.getItem('ashen.sfx');
+    if (ssfx !== null) sfx.enabled = ssfx === '1';
+    const svol = localStorage.getItem('ashen.volume');
+    if (svol !== null) sfx.setVolume((Number(svol) || 0) / 100);
+    const sdmg = localStorage.getItem('ashen.dmgnum');
+    damageNumbersOn = sdmg === null ? true : sdmg === '1';
+  } catch {
+    damageNumbersOn = true;
+  }
+  world?.setDamageNumbers(damageNumbersOn);
   $('#game').classList.remove('hidden');
   $('#side').classList.remove('hidden');
   ch = character;
@@ -2385,10 +2603,12 @@ async function enterGame(character: CharacterView): Promise<void> {
     shakeEnabled = true;
   }
   world!.setShakeEnabled(shakeEnabled);
+  world!.setDamageNumbers(damageNumbersOn);
   applyCharacter(character, { panel: true });
   await refreshPortrait();
   setTab('hunt');
   void loadRiftBest();
+  void loadMailBadge();
   void api.me().then((r) => applyCharacter(r.character, { panel: true })).catch(() => undefined);
   void pollFeed();
   (window as unknown as { __ready?: boolean }).__ready = true;
@@ -2615,6 +2835,8 @@ function bindGlobal(): void {
       toast('사냥터에서는 자동으로 물약을 소비합니다. 보스전에서 직접 사용하세요.', 'warn');
     }
   });
+  $('#btn-mail').addEventListener('click', () => void openMailbox());
+  $('#btn-settings').addEventListener('click', () => openSettings());
   $('#btn-community').addEventListener('click', () => openCommunity('board'));
   $('#btn-help').addEventListener('click', () => openHelp());
   $('#btn-logout').addEventListener('click', async () => {
@@ -2733,6 +2955,12 @@ function installTestHooks(): void {
       riftStageChoice = Math.max(1, Math.min(100, Math.floor(n) || 1));
     },
     getLastComparison: () => lastBossComparison,
+    openMailbox: () => openMailbox(),
+    openSettings: () => openSettings(),
+    getMail: () => mailData,
+    loadMailBadge: () => loadMailBadge(),
+    setDamageNumbers,
+    getSettings: () => ({ sfx: sfx.enabled, volume: sfx.volume, shake: shakeEnabled, damageNumbers: damageNumbersOn }),
     loadRiftBest,
     setTimeScale: (s: number) => {
       if (world) world.debugTimeScale = s;
@@ -2781,6 +3009,8 @@ function installTestHooks(): void {
 }
 
 async function boot(): Promise<void> {
+  const authEl = document.getElementById('auth');
+  if (authEl) authEl.style.backgroundImage = `linear-gradient(180deg, rgba(7,11,22,.30) 0%, rgba(7,11,22,.62) 55%, rgba(7,11,22,.92) 100%), url('${artUrl('bg/bg_meadow.png')}')`;
   bindGlobal();
   installTestHooks();
   if (getToken()) {

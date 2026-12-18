@@ -170,6 +170,10 @@ export const api = {
     }>('GET', '/api/v3/rift/best'),
   riftRecords: () => call<{ records: { stage: number; cleared: boolean; clearMs: number | null; clearText: string | null; kills: number; score: number; createdAt: number }[] }>('GET', '/api/v3/rift/records'),
 
+  mail: () =>
+    call<{ notices: { id: string; title: string; body: string; date: string; pinned: boolean }[]; gifts: { id: string; title: string; body: string; kind: string; rewards: Record<string, unknown>; claimed: boolean; createdAt: number }[]; unclaimed: number }>('GET', '/api/v3/mail'),
+  mailClaim: (payload: { id?: string; all?: boolean }) =>
+    call<Ok<CharacterView> & { claimed: number; reward: { gold: number; shard: number; essence: number; gear_stone: number; potion_hp: number; gearDrops: { id: string; slot: string; grade: string }[] } }>('POST', '/api/v3/mail/claim', payload),
   gearList: () => call<{ gear: Record<string, unknown>[]; equipped: Record<string, string | null>; stones: number }>('GET', '/api/v3/gear/list'),
   equipGear: (id: string) => call<Ok<CharacterView> & { slot: string; item: Record<string, unknown>; replaced: Record<string, unknown> | null }>('POST', '/api/v3/gear/equip', { id }),
   unequipGear: (slot: string) => call<Ok<CharacterView>>('POST', '/api/v3/gear/unequip', { slot }),

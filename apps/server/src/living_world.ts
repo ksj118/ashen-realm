@@ -105,9 +105,46 @@ const HANAKO_LINES: Record<string, string[]> = {
   enhance_fail: ['아이고, 강화가 미끄러졌네요. 장인의 기운은 쌓였으니 다음에 붙어요!', '실패해도 천장이 있으니 너무 상심 마세요. 방지권을 챙겨 보세요!'],
   boss_win: ['보스 처치 축하드려요! 패턴 다 읽으셨네요.', '그 보스 잡으셨다니 대단해요. 오늘 기록 남겨 두세요~', '클리어! 다음 보스도 응원할게요.'],
   skin_new: ['새 스킨 획득 축하드려요! 코디 한 벌 늘었네요~', '우와, 새 스킨이요! 외형 슬롯에 장착해 보세요.'],
-  rush_record: ['《심연의 균열》 돌파! 3분 동안 손이 바쁘셨겠어요~', '균열 클리어 타임 축하드려요! 다음 단수도 노려 보세요.'],
+  rush_record: ['《심연의 균열》 {d} 돌파! 손이 바빴겠어요~', '균열 {d} 클리어 타임 축하드려요! 다음 단수도 노려 보세요.'],
+  legend_gear: ['전설 장비 획득 축하드려요! 옵션 한 번 확인해 보세요~', '우와, {d} 획득이요! 장착하면 전투력이 확 오를 거예요.', '전설 장비라니, 오늘 운이 아주 좋으시네요!'],
+  gate_clear: ['관문 보스 첫 격파 축하드려요! {d}이 열렸어요~', '관문 정복! 이제 {d}에서 더 좋은 장비를 노려 보세요.', '{d} 개방! 다음 관문도 천천히 도전해 보세요.'],
+  rift_high: ['{d} 돌파 대단해요! 빌드 조합이 통했네요.', '{d} 클리어 축하드려요! 증강 선택이 좋았어요.', '높은 단수 클리어라니 정말 대단해요!'],
   big_fish: ['대어 축하드려요! 낚시대가 휘는 소리가 좋았죠?', '그 크기면 오늘 최고 기록감이에요!'],
   level: ['레벨 업 축하드려요! 새 스킬도 하나 열렸을 거예요.', '성장 속도가 좋네요. 이대로 쭉 가시면 됩니다!'],
+};
+
+// v3.2 — 조합형 문장 부품 + 닉네임별 말버릇 (같은 말 반복 방지)
+const COMP_PREFIX = ['ㅋㅋㅋ', 'ㄷㄷ', '헐', '오', '아', 'ㅎㅎ', '와', '음', '잠깐', '오오', '리얼', '미친'];
+const BOT_QUIRKS: Record<string, string[]> = {
+  새벽검: ['모루 앞 대기 중…', '오늘도 강화 각 보임', '+10 가즈아 ㅋㅋ', '파편 좀 모아야겠다', '손 떨려서 못 두드리겠음'],
+  붉은모루: ['방금 한 번 터짐 ㅋㅋ', '천장까지 몇 번 남았지', '강화석 12개 남음', '방지권 없는 사람 손', '모루가 차갑다 오늘'],
+  물비늘: ['입질 안 오면 딴짓함', '대어 뜨면 스샷 각', '물약 재료 캐는 중', '장력 조절 어렵다 진짜'],
+  별빛노을: ['낚시대 접고 사냥 갈까', '새벽엔 잘 잡히는데', '도감 한 칸 남았음', '고기 좀 남았나'],
+  철무덤: ['광석 리젠 확인 중', '채광 소리 좋다', '철광석 더 캐야지', '곡괭이 닳았네'],
+  유리잎: ['숲 자리 좋네', '나무 캐면서 채팅 봄', '드랍률 옵션 체감됨', '약초만 잔뜩 먹음'],
+  달빛상인: ['시세 확인 중 ㅋㅋ', '장비 매물 찾는 중', '수수료 아깝다 진짜', '오늘 뭐 사야 잘 샀다는 소리 듣나'],
+  잿불사냥꾼: ['재의 군주 패턴 다 외웠음', '브레이크 때 궁 몰아야지', '오늘 균열 몇 단까지 가보나', '장판 한 대 맞았음 ㅋㅋ'],
+  하루세판: ['한 판만 더!', '아직 균열 남았음', '오늘 세 판째 ㅋㅋ', '이번 판은 각 좋다'],
+  한겨울밤: ['이 코디 어때?', '전설 장비 옵션 뭐가 좋음?', '다이아 모으는 중', '스킨 하나 더 나왔으면'],
+  은빛갈기: ['장비 각인 보는 재미가 있음', '옵션 잘 붙은 거 나오면 진짜 좋음', '희귀 반지 하나 먹었음 ㅋㅋ'],
+  서리송곳니: ['2페이즈가 빡세', '보스한테 두 번 연속 죽음…', '손컨으로 피하면서 쳐야 됨'],
+  밤새는개미: ['이제 막 20렙 됐어요', '관문 보스 어디서 잡아요?', '장비는 어디서 나와요?', 'ㅎㅇㅎㅇ 처음 왔어요'],
+  초보탈출중: ['손컨 연습 중이에요', '장비 카테고리 생긴 거 봤어요', '자사 어떻게 켜는 거예요?'],
+  노을지기: ['거래소에 장비 많이 풀렸네', '강화석 사재기 중 ㅋㅋ', '전설 장비 시세 궁금하다'],
+  단단한돌: ['광석 값 좀 올랐으면', '채광 숙련도 언제 오르는 거임'],
+  고요한손: ['ㅇㅇ', '그렇네', 'ㄱㄱ'],
+  검은진흙: ['ㅋㅋ', '오', 'ㄴㄴ'],
+  하루세판2: ['한 판 더 ㅋㅋ'],
+};
+const COMP_QUIRKS: Record<Persona, string[]> = {
+  enhancer: ['+10 가즈아 ㅋㅋ', '강화석 또 모자라네', '천장까지 몇 번?', '오늘 모루 각 좋은데?', '방금 한 번 터짐 ㅋㅋ'],
+  gatherer: ['광석 좀 캐야지', '여기 리젠 빠르네', '재료 남으면 거래소에 올린다', '약초 안 나오네 ㅋㅋ'],
+  fisher: ['입질 타이밍 언제 오냐', '고기 좀 모였음', '대어 각 보이는데', '낚시대 접을까 ㅋㅋ'],
+  boss: ['브레이크 게이지 차오르네', '한 판만 더 돌리고 자야지', '관문 보스 한 번 가볼까', '균열 이번 판은 각 좋다'],
+  collector: ['전설 장비 옵션 뭐 붙었어?', '오 전설 먹음?', '코디 하나 더 나왔으면', '스킨 조각 모으는 중'],
+  trader: ['시세 확인해 봐야지', '거래소에 뭐 나왔나', '수수료 10% 아깝다', '강화석 값 좀 보자'],
+  newbie: ['질문 있는데 채팅에 물어봐도 돼요?', '레벨업 빨리 하고 싶다', '장비는 어디서 파밍해요?', 'ㅎㅇㅎㅇ'],
+  mute: ['ㅇㅇ', 'ㅋㅋ', '오', 'ㄱㄱ'],
 };
 
 // --------------------------------------------------------------------------- 대사 풀
@@ -123,6 +160,13 @@ const LINES: Record<Persona, string[]> = {
     '오늘은 여기까지 하는 게 맞다',
     '모루 앞에서 30분째 고민 중',
     '파편 모자라서 못 두드리겠음',
+    'ㅋㅋㅋ 또 9강에서 멈춤',
+    '천장까지 몇 번 남았지',
+    '강화석 다 떨어졌다',
+    '방지권 있으신 분??',
+    '오늘 강화 운 좋은데?',
+    '이거 붙으면 밥값은 뽑겠지',
+    '손 떨려서 못 누르겠음 ㅋㅋ',
   ],
   gatherer: [
     '철광석 자리 비었네',
@@ -133,6 +177,12 @@ const LINES: Record<Persona, string[]> = {
     '재료 남으면 거래소에 올려둠',
     '나무 캐는 게 은근 돈이 되네',
     '약초가 제일 안 나옴',
+    '사냥터 자리 어디가 좋음?',
+    '아 여기 광석 리젠 빠르네',
+    '채광 하다가 잠깐 폰 봄 ㅋㅋ',
+    '강화석 은근 잘 모이네',
+    '드랍률 옵션 끼니까 체감된다',
+    '이 지역 몹 배치 어렵네',
   ],
   fisher: [
     '오늘 낚시 왜 이래',
@@ -142,6 +192,13 @@ const LINES: Record<Persona, string[]> = {
     '새벽엔 잘 잡히는데',
     '이번엔 놓쳤다 아쉽',
     '입질 오는 타이밍이 다르네',
+    'ㅋㅋㅋ 물고기 도망침',
+    '낚시 3연속 실패 중',
+    '물약 만들려면 고기가 부족해',
+    '자사 돌려놓고 자야지',
+    '아 오늘 입질 안 오네…',
+    '생활 숙련도 언제 오르는 거임',
+    '대어 각 보이는데',
   ],
   boss: [
     '재의 군주 패턴 다 외웠음',
@@ -151,6 +208,14 @@ const LINES: Record<Persona, string[]> = {
     '오늘은 보스만 돌 거임',
     '2페이즈에서 자꾸 죽는다',
     '브레이크 타이밍만 잡으면 됨',
+    '균열 10단 빡세네',
+    '관문 보스 피통 실화냐',
+    '아 장판에 한 대 맞음 ㅋㅋ',
+    '브레이크 터지면 쾌감 미침',
+    '오늘 균열 몇 단까지 갈 수 있으려나',
+    '초원 수호골렘 잡고 폐광 갈 준비 완료',
+    '보스한테 두 번 연속 죽었음…',
+    '증강 범위 카드 먹으면 시원하네',
   ],
   collector: [
     '이번 코디 색감 좋네',
@@ -159,6 +224,13 @@ const LINES: Record<Persona, string[]> = {
     '저 옷 어디서 나옴?',
     '이번 헤어는 좀 별로인 듯',
     '장비 각인 보는 재미가 있음',
+    '오 전설 먹음?',
+    '전설 장비 옵션 뭐 붙었어?',
+    '나도 희귀 장비 하나 득템 ㅋㅋ',
+    '장비 아이콘 이쁘다',
+    '전설 반지 나오면 바로 낄 건데',
+    '조각 언제 10개 모으냐',
+    'ㅋㅋㅋ 스킨 중복 떴다',
   ],
   trader: [
     '철광석 필요한 분 거래소에 올려둠',
@@ -168,6 +240,11 @@ const LINES: Record<Persona, string[]> = {
     '가격 잘못 올리면 안 팔리네',
     '수수료 10%가 은근 아프다',
     '지금 사는 게 나을지도',
+    '장비 카테고리 생긴 거 좋네',
+    '아 거래소에 전설 장비 떴다',
+    'ㅋㅋㅋ 강화석 사재기 중',
+    '누구 희귀 장비 싸게 올린 거 없나',
+    '거래소 필터 장비로 보면 편하네',
   ],
   newbie: [
     '이제 20렙 됐어요',
@@ -176,8 +253,16 @@ const LINES: Record<Persona, string[]> = {
     '길드 들어가면 뭐가 좋아요?',
     '낚시는 어떻게 시작해요',
     '오늘 처음 해봤는데 재밌네요',
+    'ㅎㅇㅎㅇ 처음 왔어요',
+    '관문 보스 어디서 잡아요?',
+    '사냥터 자리 어디가 좋음?',
+    '장비는 어디서 나와요?',
+    '균열은 몇 렙부터 도전 가능해요?',
+    'ㅋㅋㅋ 방금 레벨 업 했어요',
+    '자사 어떻게 켜는 거예요?',
+    '보스 무서워서 못 가겠어요 ㅠ',
   ],
-  mute: ['ㅇㅇ', 'ㄳ', '...', 'ㅇㅋ', 'ㄴㄴ'],
+  mute: ['ㅇㅇ', 'ㄳ', '...', 'ㅇㅋ', 'ㄴㄴ', 'ㅋㅋ', 'ㄱㄱ', '오', '헐'],
 };
 
 /** 방금 실제로 일어난 일에만 붙는 반응 대사. */
@@ -189,8 +274,11 @@ const REACTIONS: Record<string, string[]> = {
   big_fish: ['대어!!', '이 크기 실화냐', '낚시대 버틸 만했네'],
   trade: ['방금 거래소에서 봤는데', '그 가격이면 살 만하네', '나도 하나 사야겠다'],
   skin_new: ['새 스킨 이쁘다', '코디 뭐임?', '와 부럽다'],
-  rush_record: ['3분 기록 실화냐', '나도 폭주 도전해야지', '보스까지 잡았다고?'],
-  enhance_fail: ['장인의 기운은 쌓였다', '다음엔 붙는다', '오늘은 모루가 차가운데'],
+  rush_record: ['{d} 기록 실화냐', '{n}님이 {d} 찍었다고? ㅋㅋ', '나도 균열 도전해야지', '보스까지 잡았다고?', '{d} 개빠르네 ㄷㄷ'],
+  enhance_fail: ['장인의 기운은 쌓였다', '다음엔 붙는다', '오늘은 모루가 차가운데', '+{d}에서 미끄러졌네 ㅋㅋ'],
+  legend_gear: ['오 {d} 먹음??', '전설 장비 부럽다 ㄷㄷ', '옵션 뭐 붙었는데? 스샷 보여줘', '나 이번 주에 희귀만 먹었는데 ㅋㅋ', '전설 드랍 실화냐', '{n}님 운 터졌네', '{d} 옵션 구경 좀 하자'],
+  gate_clear: ['{d} 열렸대 축하', '관문 깼다! ㄷㄷ', '오 다음 지역 열렸네 축하', '나도 관문 보스 성공해야지 ㅋㅋ', '첫 격파 축하합니다!', '그 보스 피통 높던데 고생했어요', '{n}님 {d} 간다 ㅋㅋ'],
+  rift_high: ['{d} ㄷㄷ', '균열 고단 실화냐', '빌드 어떻게 짰어?', '증강 뭐 고르셨어요?', '나도 그 단수 가보고 싶다 ㅋㅋ', '고단은 범위+타격 수가 답이래', '{n}님 {d} 클리어 미쳤다'],
 };
 
 // --------------------------------------------------------------------------- 유저 채팅 티키타카(하나코 + 가상 모험가 1~2명, 2~3턴)
@@ -264,9 +352,32 @@ const TIKI: Record<string, TikiLine> = {
     bot: ['저도 오늘은 여기까지', '쉬고 다시 하면 또 되더라', 'ㅇㅋ'],
     third: ['힘내세요!', '한 판만 더 하지 ㅋㅋ'],
   },
+  laugh: {
+    hanako: ['ㅋㅋㅋ 저도 웃고 갑니다~', 'ㅎㅎ 오늘 분위기 좋네요!'],
+    bot: ['ㅋㅋㅋㅋ', 'ㅋㅋㅋ 뭐임 이거', 'ㅎㅎㅎ 그렇구나'],
+    third: ['ㅋㅋㅋ', 'ㅎㅎ 잼민이들 아님 ㅋㅋ', '빵 터졌네'],
+  },
+  bored: {
+    hanako: ['심심하시면 《심연의 균열》 한 판 돌려 보세요! 3분이면 클리어 타임이 나와요.', '한 판만 더 돌리고 자면 딱 좋아요 ㅋㅋ'],
+    bot: ['나도 심심해서 균열 돌리는 중', '자사 돌려놓고 딴짓함 ㅋㅋ', '채팅 구경하면서 사냥 중'],
+    third: ['ㅋㅋㅋ 다들 비슷하네', '한 판만 더 하지'],
+    persona: ['boss', 'collector'],
+  },
+  fail: {
+    hanako: ['이런, 오늘 운이 아쉬웠나요? 장비는 계속 드랍되니 다음 판을 노려 보세요!', '괜찮아요, 방지권+장인의 기운이면 결국 붙습니다 ㅎㅎ'],
+    bot: ['ㅋㅋㅋ 나도 어제 다 터짐', '운 좋을 때까지 돌리는 수밖에', '장비 드랍 안 뜰 때 왜 안 뜨는지 모르겠음'],
+    third: ['ㅠㅠ 공감', '내일은 되겠지 ㅋㅋ'],
+    persona: ['enhancer'],
+  },
+  recommend: {
+    hanako: ['초보라면 달빛 초원에서 손컨으로 몹을 몰아보세요. 1·2·3·4 스킬 순서대로 쓰면 편해요!', '장비는 균열 1~5단부터 돌면서 희귀 장비를 맞추고, 관문 보스로 다음 지역을 여는 게 빠릅니다.'],
+    bot: ['사냥터 자리 어디가 좋음? 개인적으로 폐광이 잘 나왔어요', '범위 증강이랑 다중 타격 카드 먼저 집는 게 좋더라', '전설 장비는 10단 이상에서 잘 나온다고 함'],
+    third: ['ㅇㅈㅇㅈ', '나도 폐광 추천', '균열 장비 파밍이 진짜 개꿀임'],
+    persona: ['boss', 'collector', 'trader'],
+  },
   general: {
     hanako: ['오늘 사냥은 순조로운가요? 《심연의 균열》 1~100단이 열렸어요!', '반가워요! 뭐 궁금한 거 있으면 편하게 물어봐요.'],
-    bot: ['ㅇㅈ', '그렇네', '저도요'],
+    bot: ['ㅇㅈ', '그렇네', 'ㅋㅋㅋ', '자사 돌려놓고 자야지', '오 전설 먹음?'],
     third: ['ㅋㅋ 그거 맞음', '한 판만 더 돌리고 자야지'],
   },
 };
@@ -319,6 +430,8 @@ export class LivingWorld {
   private started = false;
   private lastBotSpoke = new Map<string, number>();
   private recentText = new Map<string, number>();
+  /** v3.2 — 최근 40개 봇 메시지 문구 버퍼(같은 말 절대 재사용 금지) */
+  private recent40: string[] = [];
   private nextChatAt = 0;
   private nextBroadcastAt = 0;
   private nextListingAt = 0;
@@ -650,12 +763,54 @@ export class LivingWorld {
     }
   }
 
+  private remember40(text: string): void {
+    const k = text.replace(/\s+/g, ' ').trim();
+    this.recent40.push(k);
+    if (this.recent40.length > 40) this.recent40.shift();
+  }
+
+  private isRecent40(text: string): boolean {
+    return this.recent40.includes(text.replace(/\s+/g, ' ').trim());
+  }
+
+  /** 최근 40줄에 없는 문장만 남긴다. */
+  private fresh(texts: string[]): string[] {
+    const seen = new Set(this.recent40);
+    return texts.filter((t) => !seen.has(t.replace(/\s+/g, ' ').trim()));
+  }
+
+  /** 접두 감탄 × 지역/단수/장비명/스킬명 × 어미 조합으로 매번 새 문장을 만든다. */
+  private composeAmbient(bot?: BotDef): string {
+    const subjPool = [
+      '달빛 초원', '붉은 폐광', '서리 신전', '심연 폐광', '서리 왕좌',
+      '균열 {s}단', '{s}단 보스', '전설 장비', '희귀 반지', '영웅 갑옷', '{s}강 장비',
+      '기본 참격', '화염구', '빙결창', '재의 마검', '관문 보스', '장비 옵션',
+      '강화석', '스킨 조각', '거래소 장비', '치명타 옵션', '흡혈 옵션', '{n}강 모루',
+    ];
+    const tailPool = ['빡세네', '쉽지 않네', '좋은데?', '나왔음', '가즈아', '어떻게 생각함?', '나도 가볼까', '분위기 좋다', '자리 비었네', '빡센데?', '좋네 ㅋㅋ', '실화냐', '해볼 만한데', '안 되는데?', '좀 아쉽다', '괜찮네', '먹었음', '터졌다 ㅋㅋ'];
+    for (let i = 0; i < 16; i++) {
+      const p = pick(COMP_PREFIX);
+      const sub = pick(subjPool).replace('{s}', String(Math.round(rand(1, 45)))).replace('{n}', String(Math.round(rand(1, 20))));
+      const tail = pick(tailPool);
+      const line = Math.random() < 0.22 ? `${p} ${sub}` : Math.random() < 0.5 ? `${p} ${sub} ${tail}` : `${sub} ${tail}`;
+      if (!this.isRecent40(line)) return line;
+    }
+    return `${pick(COMP_PREFIX)} ${bot?.name ?? '나'}도 ${pick(subjPool).replace('{s}', String(Math.round(rand(1, 99)))).replace('{n}', String(Math.round(rand(1, 30))))} ${pick(tailPool)} ${Math.floor(rand(1, 999))}`;
+  }
+
   private freshLines(bot: BotDef): string[] {
     const now = Date.now();
     return LINES[bot.persona].filter((t) => {
+      if (this.isRecent40(t)) return false;
       const seen = this.recentText.get(t);
       return !seen || now - seen > 24 * 3600_000;
     });
+  }
+
+  /** 닉네임별 말버릇 — 고정된 문장 풀 + 매번 다른 조합 */
+  private botQuirks(bot: BotDef): string[] {
+    const q = BOT_QUIRKS[bot.name] ?? COMP_QUIRKS[bot.persona] ?? [];
+    return this.fresh(q);
   }
 
   private canSpeak(bot: BotDef, minGap = 90_000): boolean {
@@ -693,17 +848,49 @@ export class LivingWorld {
     if (this.feed.length > 240) this.feed.splice(0, this.feed.length - 240);
     this.lastBotSpoke.set(bot.id, now);
     this.remember(text);
+    this.remember40(text);
   }
 
-  /** 평상시 잡담 — 과묵형은 거의 말하지 않고, 한 사람이 연달아 말하지 않는다. */
+  /** 평상시 잡담 — 최근 40줄 중복 차단 + 조합형 문장 + 닉네임별 말버릇 + 불규칙 버스트(2~3명 우르르). */
   private async sayAmbient(): Promise<void> {
     const roll = Math.random();
     const pool = BOTS.filter((x) => (x.persona === 'mute' ? roll < 0.05 : true) && this.canSpeak(x));
     if (!pool.length) return;
     const bot = pick(pool);
+    const quirks = this.botQuirks(bot);
     const lines = this.freshLines(bot);
-    if (!lines.length) return;
-    await this.say(bot, 'all', pick(lines));
+    const mode = Math.random();
+    let text: string;
+    if (quirks.length && mode < 0.36) text = pick(quirks);
+    else if (lines.length && mode < 0.68) text = pick(lines);
+    else text = this.composeAmbient(bot);
+    if (this.isRecent40(text)) text = this.composeAmbient(bot);
+    await this.say(bot, 'all', text);
+    // 불규칙 리듬 — 32% 확률로 2~6초 안에 다른 봇 1~2명이 이어서 반응한다
+    if (Math.random() < 0.32) {
+      const n = Math.random() < 0.42 ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const dt = Math.round(rand(1700, 3800) * (k + 1));
+        const t = setTimeout(() => {
+          void (async () => {
+            try {
+              const others = BOTS.filter((x) => x.id !== bot.id && x.persona !== 'mute' && this.canSpeak(x, 6_000));
+              if (!others.length) return;
+              const b2 = pick(others);
+              const q2 = this.botQuirks(b2);
+              const f2 = this.freshLines(b2);
+              const m2 = Math.random();
+              let line = q2.length && m2 < 0.35 ? pick(q2) : f2.length && m2 < 0.6 ? pick(f2) : this.composeAmbient(b2);
+              if (this.isRecent40(line)) line = this.composeAmbient(b2);
+              await this.say(b2, 'all', line);
+            } catch {
+              /* ignore */
+            }
+          })();
+        }, dt);
+        t.unref?.();
+      }
+    }
   }
 
   private async sayGuild(): Promise<void> {
@@ -737,11 +924,14 @@ export class LivingWorld {
   }
 
   /** 실제 행동(강화·보스·대어·레벨업·스킨·폭주기록)에만 붙는 짧은 축하·응원 — 90초 쿨다운(+2~6초 뒤 봇 1명 맞장구). */
-  async hanakoReact(kind: string, name?: string): Promise<void> {
+  async hanakoReact(kind: string, name?: string, detail?: string): Promise<void> {
     const lines = HANAKO_LINES[kind];
     if (!lines || !this.hanakoReady(90_000)) return;
     if (Math.random() > 0.55) return;
-    const text = pick(lines);
+    const fill = (t: string): string => t.replace(/\{n\}/g, name ?? '모험가').replace(/\{d\}/g, detail ?? '');
+    const freshLines = this.fresh(lines.map(fill));
+    const text = freshLines.length ? pick(freshLines) : fill(pick(lines));
+    if (this.isRecent40(text)) return;
     await this.say(HANAKO, 'all', name ? `${name}님, ${text}` : text);
     this.lastHanakoAt = Date.now();
     // 강화·보스·스킨·폭주 신기록 소식 → 가상 모험가 1명이 자연스럽게 맞장구
@@ -751,6 +941,9 @@ export class LivingWorld {
       boss_win: 'boss_kill',
       skin_new: 'skin_new',
       rush_record: 'rush_record',
+      legend_gear: 'legend_gear',
+      gate_clear: 'gate_clear',
+      rift_high: 'rift_high',
     };
     const rk = reactKey[kind];
     if (rk && REACTIONS[rk]?.length) {
@@ -760,8 +953,9 @@ export class LivingWorld {
             const pool = BOTS.filter((x) => x.persona !== 'mute' && this.canSpeak(x, 20_000));
             if (!pool.length) return;
             const bot = pick(pool);
-            const rt = pick(REACTIONS[rk]);
-            if (this.recentText.has(rt) && Date.now() - (this.recentText.get(rt) ?? 0) < 6 * 3600_000) return;
+            const pool2 = this.fresh(REACTIONS[rk].map(fill));
+            const rt = pool2.length ? pick(pool2) : `${fill(pick(REACTIONS[rk]))} ${Math.floor(rand(1, 99))}`;
+            if (this.isRecent40(rt)) return;
             await this.say(bot, 'all', rt);
           } catch {
             /* ignore */
@@ -776,9 +970,14 @@ export class LivingWorld {
   private classifyChat(text: string): string {
     const s = text.toLowerCase();
     if (/안녕|ㅎㅇ|하이|반가|출석|오셨|왔어/.test(s)) return 'greet';
-    if (/폭주|심연의|러시|3분|도전|신기록|기록/.test(s)) return 'rush';
+    if (/심심|뭐하지|할거없|딴짓|할 게 없/.test(s)) return 'bored';
+    if (/망함|망했|안뜸|안 나옴|안나옴|안먹|똥망|터짐|터졌/.test(s)) return 'fail';
+    if (/추천|어디가 좋|어디 좋|뭐가 좋|어때\?|어때요/.test(s)) return 'recommend';
+    if (/ㅋㅋ|ㅎㅎ|ㅋㅋㅋ|ㅎㅎㅎ|^ㅋ+$|^ㅎ+$/.test(s)) return 'laugh';
+    if (/폭주|심연의|균열|러시|3분|도전|신기록|기록|단수/.test(s)) return 'rush';
     if (/보스|브레이크|장판|마왕|비룡|리치|격파/.test(s)) return 'boss';
     if (/강화|모루|천장|방지권|슬롯|강\b|\+\d/.test(s)) return 'enhance';
+    if (/장비|전설|희귀|영웅|옵션|템|먹음|득템/.test(s)) return 'drop';
     if (/스킨|코디|룩|각성|조각|옷|외형/.test(s)) return 'skin';
     if (/거래|시세|팔|매물|시장|가격|수수료|사요|팝니다/.test(s)) return 'market';
     if (/낚시|밀렵|물약|비약|물고기|고기|생활/.test(s)) return 'life';
@@ -810,9 +1009,17 @@ export class LivingWorld {
     const rest = (pool.length ? pool : BOTS.filter((x) => x.persona !== 'mute')).filter((x) => x.id !== bot1.id);
     const bot2 = rest.length ? pick(rest) : null;
 
+    const pickFresh = (arr: string[]): string => {
+      const f = this.fresh(arr);
+      if (f.length) return pick(f);
+      return `${pick(arr)} ${Math.floor(rand(1, 99))}`;
+    };
     const sayTurn = async (who: BotDef, line: string): Promise<void> => {
       try {
-        await this.say(who, ch, line, opts);
+        // 최근 40줄 중복 차단 — 같은 문구가 나오려 하면 조합형 문장으로 대체
+        let out = line;
+        if (this.isRecent40(out)) out = this.composeAmbient(who);
+        await this.say(who, ch, out, opts);
       } catch {
         /* one turn failure must not break the chain */
       }
@@ -826,17 +1033,18 @@ export class LivingWorld {
 
     const t1 = setTimeout(() => {
       void (async () => {
-        const line1 = topic === 'general' || topic === 'howto' ? `${userName}님, ${pick(tiki.hanako)}` : pick(tiki.hanako);
+        const hline = pickFresh(tiki.hanako);
+        const line1 = topic === 'general' || topic === 'howto' ? `${userName}님, ${hline}` : hline;
         await sayTurn(HANAKO, line1);
         this.lastHanakoAt = Date.now();
         const t2 = setTimeout(() => {
           void (async () => {
-            await sayTurn(bot1, pick(tiki.bot));
+            await sayTurn(bot1, pickFresh(tiki.bot));
             if (!wantsThird) return;
             const t3 = setTimeout(() => {
               void (async () => {
-                if (thirdByHanako || !bot2) await sayTurn(HANAKO, pick(tiki.third));
-                else await sayTurn(bot2, pick(tiki.third));
+                if (thirdByHanako || !bot2) await sayTurn(HANAKO, pickFresh(tiki.third));
+                else await sayTurn(bot2, pickFresh(tiki.third));
               })();
             }, d3);
             t3.unref?.();

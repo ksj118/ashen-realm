@@ -54,6 +54,12 @@ class V3Sfx {
   volume = 0.5;
   log: string[] = [];
 
+  /** v3.2 설정 — 볼륨(0~1) 즉시 반영 */
+  setVolume(v: number): void {
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.5));
+    if (this.master) this.master.gain.value = this.volume;
+  }
+
   unlock(): void {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();

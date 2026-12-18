@@ -46,7 +46,7 @@ import {
   gearEnhanceInfo,
   unequipGear,
 } from '../../../packages/core/src/v3_rules';
-import type { GearSlot } from '../../../packages/core/src/v3_gear';
+import { rollGear, type GearSlot } from '../../../packages/core/src/v3_gear';
 import { V3BossRuntime, bossRuntimeFor } from './v3_boss';
 import { abandonLife, claimLife, startLife } from './v3_life';
 import {
@@ -153,6 +153,17 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
       );
       await t.run('INSERT INTO v3_state (character_id, state_json, updated_at) VALUES (?, ?, ?)', charId, JSON.stringify(st), now);
       await t.run('INSERT INTO sessions (token, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)', token, accountId, now, now + SESSION_TTL_MS);
+      // v3.2 — 신규 모험가 환영 우편(공지+선물 1건 자동 지급)
+      await t.run(
+        'INSERT INTO v3_mail (id, character_id, title, body, kind, rewards_json, claimed, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)',
+        randomUUID(),
+        charId,
+        '🎁 신규 모험가 환영 선물',
+        'ASHEN REALM에 오신 것을 환영합니다! 초원을 떠나기 전에 챙겨 가세요. 희귀 장비 1개가 함께 들어 있습니다.',
+        'gift',
+        JSON.stringify({ gold: 5000, shard: 2, essence: 5, gear_stone: 5, potion_hp: 5, gear: { grade: 'rare', tier: 1 } }),
+        now,
+      );
       await ledger(t, charId, 'start', START_GOLD, { note: 'v3 신규 캐릭터 시작 골드' });
       await audit(t, accountId, 'register_v3', { login, gender, dSkin });
     });
@@ -423,6 +434,128 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     return { ok: true, character: res.character };
   });
 
+  // ---------------------------------------------------------------- v3.2 우편함
+  interface MailRow {
+    id: string;
+    title: string;
+    body: string;
+    kind: string;
+    rewards_json: string;
+    claimed: number;
+    created_at: number;
+    claimed_at: number | null;
+  }
+  const parseMailRewards = (raw: string): Record<string, unknown> => {
+    try {
+      const o = JSON.parse(raw || '{}');
+      return o && typeof o === 'object' ? (o as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  app.get('/api/v3/mail', { preHandler: auth }, async (req) => {
+    const ch = charOf(req);
+    const rows = await db.all<MailRow>('SELECT id, title, body, kind, rewards_json, claimed, created_at, claimed_at FROM v3_mail WHERE character_id = ? ORDER BY created_at DESC LIMIT 60', ch.id);
+    const gifts = rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      body: r.body,
+      kind: r.kind,
+      rewards: parseMailRewards(r.rewards_json),
+      claimed: Boolean(r.claimed),
+      createdAt: Number(r.created_at),
+      claimedAt: r.claimed_at === null ? null : Number(r.claimed_at),
+    }));
+    return { ok: true, notices: VC.V3_NOTICES, gifts, unclaimed: gifts.filter((g) => !g.claimed).length };
+  });
+
+  app.post('/api/v3/mail/claim', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { id?: string; all?: boolean };
+    const all = Boolean(b.all) || !b.id;
+    const rows = await db.all<MailRow>(
+      all
+        ? 'SELECT * FROM v3_mail WHERE character_id = ? AND claimed = 0 ORDER BY created_at ASC'
+        : 'SELECT * FROM v3_mail WHERE character_id = ? AND id = ? AND claimed = 0',
+      ...(all ? [ch.id] : [ch.id, String(b.id ?? '')]),
+    );
+    if (!rows.length) return fail(reply, 400, 'NO_MAIL');
+    const now = Date.now();
+    const rng = new Rng((now ^ randomInt(0, 0x7fffffff)) >>> 0);
+    let gold = 0;
+    let shard = 0;
+    let essence = 0;
+    let stones = 0;
+    let potion = 0;
+    const gearDrops: { id: string; slot: string; grade: string; tier: number; opts: { k: string; v: number }[] }[] = [];
+    for (const m of rows) {
+      const rw = parseMailRewards(m.rewards_json);
+      gold += Math.max(0, Math.floor(Number(rw.gold ?? 0) || 0));
+      shard += Math.max(0, Math.floor(Number(rw.shard ?? 0) || 0));
+      essence += Math.max(0, Math.floor(Number(rw.essence ?? 0) || 0));
+      stones += Math.max(0, Math.floor(Number(rw.gear_stone ?? 0) || 0));
+      potion += Math.max(0, Math.floor(Number(rw.potion_hp ?? 0) || 0));
+      const g = rw.gear as { grade?: string; tier?: number } | undefined;
+      if (g && typeof g === 'object' && st.gear.length < 120) {
+        const grade = (['common', 'rare', 'epic', 'legend'] as const).includes(g.grade as 'common') ? (g.grade as 'common' | 'rare' | 'epic' | 'legend') : 'rare';
+        const it = rollGear(rng, { tier: Math.max(1, Math.min(5, Number(g.tier ?? 1))), forceGrade: grade });
+        st.gear.push(it);
+        gearDrops.push(it);
+      }
+      await db.run('UPDATE v3_mail SET claimed = 1, claimed_at = ? WHERE id = ? AND character_id = ?', now, m.id, ch.id);
+    }
+    if (shard) st.inv.shard = (st.inv.shard ?? 0) + shard;
+    if (essence) st.inv.essence = (st.inv.essence ?? 0) + essence;
+    if (stones) st.inv.gear_stone = (st.inv.gear_stone ?? 0) + stones;
+    if (potion) st.inv.potion_hp = (st.inv.potion_hp ?? 0) + potion;
+    const res = await commit(ch, st, { goldDelta: gold });
+    if (gold > 0) await ledger(db, ch.id, 'mail_reward', gold, { count: rows.length, mailIds: rows.map((r) => r.id) });
+    return {
+      ok: true,
+      claimed: rows.length,
+      reward: { gold, shard, essence, gear_stone: stones, potion_hp: potion, gearDrops },
+      character: res.character,
+    };
+  });
+
+  // 운영자 발송 엔드포인트 — x-admin-key 헤더 필요 (ADMIN_MAIL_KEY env, 기본값 ashen-operator-2026)
+  app.post('/api/v3/admin/mail', async (req, reply) => {
+    const expect = process.env.ADMIN_MAIL_KEY ?? 'ashen-operator-2026';
+    const key = String(req.headers['x-admin-key'] ?? '');
+    if (!key || key !== expect) return fail(reply, 403, 'ADMIN_KEY');
+    const b = (req.body ?? {}) as { login?: string; name?: string; all?: boolean; title?: string; body?: string; rewards?: Record<string, unknown> };
+    const title = String(b.title ?? '').trim();
+    if (!title) return fail(reply, 400, 'NO_TITLE');
+    const rewards = b.rewards && typeof b.rewards === 'object' ? b.rewards : {};
+    const now = Date.now();
+    let targets: { id: string }[] = [];
+    if (b.all) {
+      targets = await db.all<{ id: string }>('SELECT id FROM characters WHERE is_bot = 0');
+    } else if (b.login) {
+      targets = await db.all<{ id: string }>(
+        'SELECT c.id FROM characters c JOIN accounts a ON a.id = c.account_id WHERE a.login = ? AND c.is_bot = 0',
+        String(b.login).trim().toLowerCase(),
+      );
+    } else if (b.name) {
+      targets = await db.all<{ id: string }>('SELECT id FROM characters WHERE name = ? AND is_bot = 0', String(b.name).trim());
+    }
+    if (!targets.length) return fail(reply, 404, 'NO_TARGET');
+    for (const t of targets) {
+      await db.run(
+        'INSERT INTO v3_mail (id, character_id, title, body, kind, rewards_json, claimed, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)',
+        randomUUID(),
+        t.id,
+        title,
+        String(b.body ?? ''),
+        'gift',
+        JSON.stringify(rewards),
+        now,
+      );
+    }
+    return { ok: true, sent: targets.length };
+  });
+
   // ---------------------------------------------------------------- v3.2 랜덤 옵션 장비
   app.get('/api/v3/gear/list', { preHandler: auth }, async (req) => {
     const { ch, st } = await ctx(req);
@@ -677,7 +810,8 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
         } else {
           void live.broadcast(`${ch.name}님이 ${rt.def.name}을(를) 격파했습니다!`, 'gold').catch(() => undefined);
         }
-        void live.hanakoReact('boss_win', ch.name);
+        const nextMapName = nextMap ? nextMap.name : '';
+        void live.hanakoReact(newConquest && nextMap ? 'gate_clear' : 'boss_win', ch.name, nextMapName);
         return { goldGain: r.gold, comparison: null };
       }
     }
@@ -952,7 +1086,13 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
         void live
           .broadcast(`${ch.name}님이 《심연의 균열》 ${rift.stage}단을 ${rift.clearTimeText}에 돌파했습니다!`, 'gold')
           .catch(() => undefined);
-        void live.hanakoReact('rush_record', ch.name);
+        void live.hanakoReact(rift.stage >= 20 ? 'rift_high' : 'rush_record', ch.name, `${rift.stage}단 ${rift.clearTimeText}`);
+      }
+      const gotLegend = rift.gearDrops.find((g) => g.grade === 'legend');
+      if (gotLegend) {
+        const slotKo = ({ weapon: '무기', armor: '갑옷', ring: '반지', amulet: '목걸이' } as Record<string, string>)[gotLegend.slot] ?? '장비';
+        void live.broadcast(`${ch.name}님이 《심연의 균열》 ${rift.stage}단에서 전설 ${slotKo}를 획득했습니다!`, 'gold').catch(() => undefined);
+        void live.hanakoReact('legend_gear', ch.name, `${gotLegend.tier}티어 ${gotLegend.grade === 'legend' ? '전설' : ''}${({ weapon: '무기', armor: '갑옷', ring: '반지', amulet: '목걸이' } as Record<string, string>)[gotLegend.slot] ?? '장비'}`);
       }
       return {
         ok: true,

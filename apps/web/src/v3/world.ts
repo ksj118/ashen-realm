@@ -313,6 +313,8 @@ export class V3World {
   private hitstopUntil = 0;
   private shake = { amp: 0, start: 0, dur: 0 };
   private shakeEnabled = true;
+  /** v3.2 설정 — 데미지 숫자 표시 */
+  showDamageNumbers = true;
   private combo = 0;
   private comboUntil = 0;
   private comboMilestone = 0;
@@ -423,6 +425,10 @@ export class V3World {
     this.joy.x = x;
     this.joy.y = y;
     this.joy.active = active;
+  }
+
+  setDamageNumbers(on: boolean): void {
+    this.showDamageNumbers = on;
   }
 
   setShakeEnabled(on: boolean): void {
@@ -1259,7 +1265,7 @@ export class V3World {
     m.hp -= applied;
     m.hitFlashUntil = this.time + 70;
     const col = opts.fromBurn ? '#ff9a4a' : crit ? '#ffe066' : opts.isSkill ? '#f2f8ff' : '#ffffff';
-    this.floatNum(`-${applied.toLocaleString('ko-KR')}`, m.x, m.y - m.scaleH * 0.75, col, crit ? 33 : 25, crit);
+    if (this.showDamageNumbers) this.floatNum(`-${applied.toLocaleString('ko-KR')}`, m.x, m.y - m.scaleH * 0.75, col, crit ? 33 : 25, crit);
     if (!opts.silent) {
       if (crit) {
         sfx.play('crit');

@@ -5,33 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0d1220" />
     <title>ASHEN REALM v3.2 · 심연의 균열</title>
-    <script type="module" crossorigin src="/ashen-realm/assets/index-CdrxM8PJ.js"></script>
-    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-D6C4pLid.css">
+    <script type="module" crossorigin src="/ashen-realm/assets/index-VPP1vRpG.js"></script>
+    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-DyCir-HM.css">
   </head>
   <body>
     <div id="app">
       <!-- ================= 로그인 ================= -->
       <div id="auth" class="overlay hidden">
-        <div class="auth-card">
-          <div class="auth-crest">⚔</div>
-          <div class="auth-logo">ASHEN REALM</div>
-          <div class="auth-sub">v3.2 · 심연의 균열</div>
-          <p class="auth-desc">마검사 단일 클래스 · 넓은 맵 몹몰이 · 스킬잼 38종 · 스킨 16벌. 접속하면 모든 진행이 계정에 저장됩니다.</p>
-          <label>아이디<input id="auth-login" autocomplete="username" placeholder="3~24자 아이디" /></label>
-          <label>비밀번호<input id="auth-password" type="password" autocomplete="current-password" placeholder="비밀번호" /></label>
-          <div class="gender-row">
-            <span>스킨 성별 (시작 D등급 스킨 1벌 랜덤)</span>
-            <div class="gender-btns">
-              <button type="button" class="gbtn on" id="gender-f" data-testid="gender-f" data-gender="f">♀ 여성 마검사</button>
-              <button type="button" class="gbtn" id="gender-m" data-testid="gender-m" data-gender="m">♂ 남성 마검사</button>
+        <div class="auth-wrap">
+          <div class="auth-title">
+            <div class="auth-crest">⚔</div>
+            <div class="auth-logo">ASHEN REALM</div>
+            <div class="auth-logo-sub">재의 영역</div>
+          </div>
+          <div class="auth-card">
+            <div class="auth-card-head"><b>LOG IN</b><small>모험가 입장</small></div>
+            <label>아이디<input id="auth-login" autocomplete="username" placeholder="아이디 입력" /></label>
+            <label>비밀번호<input id="auth-password" type="password" autocomplete="current-password" placeholder="비밀번호 입력" /></label>
+            <div class="gender-row">
+              <span>스킨 성별 (시작 D등급 스킨 1벌 랜덤)</span>
+              <div class="gender-btns">
+                <button type="button" class="gbtn on" id="gender-f" data-testid="gender-f" data-gender="f">♀ 여성 마검사</button>
+                <button type="button" class="gbtn" id="gender-m" data-testid="gender-m" data-gender="m">♂ 남성 마검사</button>
+              </div>
             </div>
+            <label class="only-register">캐릭터 이름<input id="auth-name" maxlength="16" placeholder="캐릭터 이름" /></label>
+            <div class="auth-actions">
+              <button class="btn gold big" id="btn-login" data-testid="login">계열 시작 · 로그인</button>
+              <button class="btn primary big" id="btn-register" data-testid="register">회원가입</button>
+            </div>
+            <div class="auth-msg" id="auth-msg"></div>
+            <div class="auth-server" data-testid="auth-server">SERVER 01 · 달빛 초원 <span class="auth-server-on">● 운영 중</span></div>
+            <div class="auth-foot">1인 액션 RPG · v3.2 심연의 균열</div>
           </div>
-          <label class="only-register">캐릭터 이름<input id="auth-name" maxlength="16" placeholder="캐릭터 이름" /></label>
-          <div class="auth-actions">
-            <button class="btn primary big" id="btn-login" data-testid="login">로그인</button>
-            <button class="btn gold big" id="btn-register" data-testid="register">회원가입</button>
-          </div>
-          <div class="auth-msg" id="auth-msg"></div>
         </div>
       </div>
 
@@ -63,6 +69,8 @@
             </div>
             <div class="top-right">
               <span class="server-dot" id="hud-server" title="서버 연결">●</span>
+              <button class="icon-btn mail" id="btn-mail" data-testid="mail" title="우편함">✉️<span class="mail-dot hidden" id="mail-dot" data-testid="mail-dot"></span></button>
+              <button class="icon-btn" id="btn-settings" data-testid="settings" title="설정">⚙️</button>
               <button class="icon-btn" id="btn-community" data-testid="community" title="커뮤니티">💬</button>
               <button class="icon-btn" id="btn-help" data-testid="help" title="도움말">❓</button>
               <button class="icon-btn" id="btn-logout" data-testid="logout" title="로그아웃">🚪</button>
@@ -131,8 +139,15 @@
           <!-- 모바일 가상 조이스틱(좌하단) -->
           <div id="joystick" data-testid="joystick" aria-label="이동 조이스틱"><div class="joy-base"><div class="joy-knob" id="joy-knob"></div></div></div>
         <!-- 하단 스킬 도크 -->
+        <!-- 하단 단일 HP 오브 + 골드 프레임 액션 바 (MP 없음) -->
         <div id="controls" data-testid="controls">
-          <div class="skill-row">
+          <div class="ctrl-bar">
+            <div class="hp-orb" id="hp-orb" data-testid="hp-orb" title="생명력">
+              <div class="hp-orb-fill" id="hp-orb-fill"></div>
+              <div class="hp-orb-txt"><b id="hp-orb-num" data-testid="hp-orb-num">0</b><span id="hp-orb-max">/ 0</span></div>
+            </div>
+            <div class="ctrl-main">
+              <div class="skill-row">
             <button class="skill-btn" id="btn-q" data-testid="skill-Q" data-key="Q">
               <span class="sk-cd" id="cd-q"></span>
               <span class="sk-icon" id="ic-q">⚔</span>
@@ -162,11 +177,13 @@
               <span class="sk-sups" id="sups-r"></span>
             </button>
           </div>
-          <div class="act-row">
+              <div class="act-row">
             <button class="act-btn auto on" id="btn-auto" data-testid="auto-toggle" aria-pressed="true">AUTO ON</button>
             <button class="act-btn" id="btn-attack" data-testid="attack">공격<small>Space</small></button>
             <button class="act-btn potion" id="btn-potion" data-testid="potion">🧪 물약<small id="potion-cnt">0</small></button>
             <button class="act-btn boss" id="btn-boss" data-testid="boss-button">👹 보스</button>
+          </div>
+            </div>
           </div>
         </div>
       </section>

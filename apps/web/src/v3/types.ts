@@ -12,6 +12,8 @@ import type { GearItem, GearSlot, GearTotals } from '../../../../packages/core/s
 export type DerivedSkill = CoreDerivedSkill;
 
 export interface V3PublicState {
+  /** v3.2 — 서버 응답 시각(오래된 폴링 응답이 최신 상태를 덮어쓰지 않게) */
+  serverNow?: number;
   id: string;
   name: string;
   gender: 'm' | 'f';

@@ -153,6 +153,7 @@ export function giveItem(st: V3State, itemId: string, qty = 1): void {
 export interface V3Public {
   id: string;
   name: string;
+  serverNow: number;
   gender: 'm' | 'f';
   level: number;
   xp: number;
@@ -230,6 +231,7 @@ export function publicV3(ch: CharRow, st: V3State, nowMs = Date.now(), extras: {
   return {
     id: ch.id,
     name: ch.name,
+    serverNow: nowMs,
     gender: ch.gender === 'm' ? 'm' : 'f',
     level: Number(ch.level),
     xp: Number(ch.xp),

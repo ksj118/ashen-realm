@@ -461,8 +461,10 @@ export function deriveStats(level: number, st: V3State, nowMs: number): DerivedS
   const leechBp = Math.round(gt.leechPct * 100);
   const dropPm = Math.round(gt.dropPct * 100);
 
+  // v3.2 — 치명타 피해·흡혈·드랍 등 장비 옵션도 전투력에 반영
+  const critMul = 1 + (critBp / 10000) * (critMultBp / 10000 - 1);
   const cp = Math.round(
-    atk * (1 + (atkSpeedPm - 1000) / 10000) * (1 + critBp / 20000) * (1 + cdrPm / 20000) + hpMax * 0.35 + dfn * 6,
+    atk * (1 + (atkSpeedPm - 1000) / 10000) * critMul * (1 + cdrPm / 20000) * (1 + leechBp / 20000 + dropPm / 40000) + hpMax * 0.35 + dfn * 6,
   );
   return {
     atk,
