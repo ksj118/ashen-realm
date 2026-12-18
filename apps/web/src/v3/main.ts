@@ -1447,6 +1447,7 @@ function rerollRushDraft(): void {
 async function onRushEnd(result: RushResult): Promise<void> {
   rushDraft = null;
   window.clearInterval(rushPollTimer);
+  document.body.classList.remove('rush-active');
   $('#rush-hud').classList.add('hidden');
   $('#rush-banner').classList.add('hidden');
   rushResultOpen = true;
@@ -1521,6 +1522,7 @@ function exitRush(): void {
   rushDraft = null;
   rushResultOpen = false;
   window.clearInterval(rushPollTimer);
+  document.body.classList.remove('rush-active');
   $('#rush-hud').classList.add('hidden');
   $('#rush-banner').classList.add('hidden');
   closeModal();
