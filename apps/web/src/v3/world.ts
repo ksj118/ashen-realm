@@ -96,6 +96,8 @@ export class V3World {
   private playerAnim: { kind: 'attack' | 'move'; t: number; dur: number; cfg: SheetCfg } | null = null;
   private playerSheets: { attack?: SheetCfg | null; move?: SheetCfg | null } = {};
   private playerStaticTex: Texture | null = null;
+  /** 정적 원화 폴백 공격 모션(돌진·기울기) — 모션 시트가 없을 때만 사용 */
+  private playerStaticAttack: { t: number; dur: number } | null = null;
 
   private bossRoot = new Container();
   private bossSprite = new Sprite();
@@ -297,8 +299,9 @@ export class V3World {
     const tex = await this.art.skinTex(skinId);
     this.playerStaticTex = tex;
     this.playerSprite.texture = tex;
-    this.playerSprite.width = 170;
-    this.playerSprite.height = 170;
+    this.playerAnim = null;
+    this.playerStaticAttack = null;
+    this.fitPlayerSprite(tex.height, 170);
     this.playerSheets = { attack: null, move: null };
     // (선택) 모션 시트가 있으면 백그라운드로 올려 둔다
     void this.art.skinSheet(skinId, 'attack').then((cfg) => {
@@ -502,6 +505,7 @@ export class V3World {
       this.hitMob(target, dmg, Math.random() < this.charStats.critBp / 10000, 0xffffff);
       sfx.play('slash');
     }
+    this.startAttackMotion(true);
   }
 
   manualCast(slot: SkillKey): boolean {
@@ -539,10 +543,8 @@ export class V3World {
     this.cds[slot] = sk.cdMs;
     this.cdsMax[slot] = Math.max(1, sk.cdMs);
     this.castLock = 380;
-    // 모션 시트가 있으면 공격 프레임 재생
-    if (this.playerSheets.attack) {
-      this.playerAnim = { kind: 'attack', t: 0, dur: Math.min(900, (this.playerSheets.attack.frames / this.playerSheets.attack.fps) * 1000), cfg: this.playerSheets.attack };
-    }
+    // 모션 시트가 있으면 시트 프레임, 없으면 정적 원화 돌진+기울기 폴백 (스킬 VFX가 궤적을 담당)
+    this.startAttackMotion(false);
     this.spawnVfx(sk, target.x, target.y, angle);
     sfx.play(sk.kind === 'ult' ? 'ult' : 'skill');
     // 시각 피해 — 사거리/형태 안의 몹에게 숫자 띄우기(서버 정산과 별개의 연출)
@@ -603,6 +605,61 @@ export class V3World {
   }
 
   // ------------------------------------------------------------------ VFX
+  /**
+   * 공격 모션 시작 — 모션 시트가 있으면 시트 애니메이션,
+   * 없으면 정적 원화 비율을 유지한 채 가벼운 전진 돌진 + 살짝 기울기만 넣는다.
+   */
+  private startAttackMotion(withTrail: boolean): void {
+    if (this.playerSheets.attack) {
+      this.playerAnim = {
+        kind: 'attack',
+        t: 0,
+        dur: Math.min(900, (this.playerSheets.attack.frames / this.playerSheets.attack.fps) * 1000),
+        cfg: this.playerSheets.attack,
+      };
+      this.playerStaticAttack = null;
+      return;
+    }
+    this.playerStaticAttack = { t: 0, dur: withTrail ? 230 : 260 };
+    if (withTrail) this.spawnBasicSlash(this.state.facing);
+  }
+
+  /** 기본 공격 베기 궤적 — 정적 원화 폴백에서도 깔끔한 한 줄 칼자국. */
+  private spawnBasicSlash(facing: number): void {
+    const sx = this.state.x;
+    const sy = this.state.y - 68;
+    const dir = facing >= 0 ? 0 : Math.PI;
+    const g = new Graphics();
+    const life = 230;
+    this.vfx.push({
+      g,
+      age: 0,
+      life,
+      kind: 'basicSlash',
+      container: this.fxLayer,
+      update: (gg, t) => {
+        gg.clear();
+        const fade = 1 - t;
+        const a0 = dir - 1.0 + t * 0.45;
+        const a1 = dir + 1.0;
+        const R = 112;
+        const sx0 = sx + Math.cos(a0) * R;
+        const sy0 = sy + Math.sin(a0) * R;
+        const sx1 = sx + Math.cos(a0 + 0.12) * R * 0.86;
+        const sy1 = sy + Math.sin(a0 + 0.12) * R * 0.86;
+        gg.moveTo(sx0, sy0).arc(sx, sy, R, a0, a1).stroke({ width: 10 * fade + 2, color: 0xffffff, alpha: 0.9 * fade });
+        gg.moveTo(sx1, sy1).arc(sx, sy, R * 0.86, a0 + 0.12, a1 - 0.08).stroke({ width: 5 * fade + 1, color: 0x9fdcff, alpha: 0.75 * fade });
+      },
+    });
+    this.fxLayer.addChild(g);
+  }
+
+  /** 스프라이트를 목표 높이에 가로세로 비율 그대로 맞춘다(좌우 반전은 부호만 바꾼다). */
+  private fitPlayerSprite(texH: number, targetH: number): void {
+    const s = targetH / Math.max(1, texH);
+    this.playerSprite.scale.set(this.state.facing >= 0 ? s : -s, s);
+  }
+
   spawnVfx(sk: DerivedSkill, tx: number, ty: number, angle: number): void {
     const v = sk.vfx;
     const sx = this.state.x;
@@ -906,6 +963,7 @@ export class V3World {
             this.hitMob(target, dmg, Math.random() < this.charStats.critBp / 10000, 0xffffff);
             this.castLock = 120;
             sfx.play('slash');
+            this.startAttackMotion(true);
           }
         }
       }
@@ -966,39 +1024,70 @@ export class V3World {
   private updatePlayerSprite(dt: number, moving: boolean): void {
     this.playerRoot.position.set(this.state.x, this.state.y);
     this.playerRoot.zIndex = 60 + Math.round(this.state.y);
-    this.playerSprite.scale.x = this.state.facing >= 0 ? 1 : -1;
+    const face = this.state.facing >= 0 ? 1 : -1;
+
     if (this.playerAnim) {
       const a = this.playerAnim;
       a.t += dt;
       const f = Math.floor((a.t / a.dur) * a.cfg.frames);
       if (a.t >= a.dur) {
         this.playerAnim = null;
-        if (this.playerStaticTex) {
-          this.playerSprite.texture = this.playerStaticTex;
-          this.playerSprite.height = 170;
-          this.playerSprite.width = 170;
-        }
+        this.restorePlayerStatic();
       } else {
         this.playerSprite.texture = frameTexture(a.cfg, Math.min(a.cfg.frames - 1, f));
-        this.playerSprite.height = 190;
-        this.playerSprite.width = (a.cfg.tex.width / a.cfg.cols / (a.cfg.tex.height / a.cfg.rows)) * 190;
+        this.fitPlayerSprite(a.cfg.tex.height / a.cfg.rows, 190);
+        this.playerSprite.x = 0;
+        this.playerSprite.y = 0;
+        this.playerSprite.rotation = 0;
       }
-    } else if (moving && this.playerSheets.move) {
+      return;
+    }
+    if (moving && this.playerSheets.move) {
       const cfg = this.playerSheets.move;
       const f = Math.floor((this.time / 1000) * cfg.fps);
       this.playerSprite.texture = frameTexture(cfg, f);
-      this.playerSprite.height = 170;
-      this.playerSprite.width = (cfg.tex.width / cfg.cols / (cfg.tex.height / cfg.rows)) * 170;
-    } else {
-      if (this.playerStaticTex && this.playerSprite.texture !== this.playerStaticTex) {
-        this.playerSprite.texture = this.playerStaticTex;
-        this.playerSprite.height = 170;
-        this.playerSprite.width = 170;
-      }
-      // 숨쉬기
-      const bob = moving ? Math.sin(this.time * 0.015) * 5 : Math.sin(this.time * 0.004) * 2.5;
-      this.playerSprite.y = -Math.abs(bob);
+      this.fitPlayerSprite(cfg.tex.height / cfg.rows, 170);
+      this.playerSprite.x = 0;
+      this.playerSprite.y = 0;
+      this.playerSprite.rotation = 0;
+      return;
     }
+    // 정적 원화 — 시트 공격이 끝났으면 정적 텍스처로 복귀
+    if (this.playerStaticTex) {
+      if (this.playerSprite.texture !== this.playerStaticTex) this.playerSprite.texture = this.playerStaticTex;
+      this.fitPlayerSprite(this.playerStaticTex.height, 170);
+    }
+    // 정적 원화 폴백 공격: 비율(scaleX/scaleY 절대값)은 유지한 채 전진 돌진 + 살짝 기울기만
+    let lunge = 0;
+    let tilt = 0;
+    if (this.playerStaticAttack) {
+      const sa = this.playerStaticAttack;
+      sa.t += dt;
+      if (sa.t >= sa.dur) {
+        this.playerStaticAttack = null;
+      } else {
+        const p = Math.min(1, sa.t / sa.dur);
+        // 0~35%: 빠르게 전진, 35~100%: 부드럽게 복귀
+        const reach = p < 0.35 ? Math.sin((p / 0.35) * Math.PI * 0.5) : Math.cos(((p - 0.35) / 0.65) * Math.PI * 0.5);
+        lunge = reach * 26;
+        tilt = Math.sin(p * Math.PI) * 0.12;
+      }
+    }
+    this.playerSprite.x = face * lunge;
+    this.playerSprite.rotation = face * tilt;
+    // 숨쉬기 (공격 중에는 바닥에 정착)
+    const bob = moving ? Math.sin(this.time * 0.015) * 5 : Math.sin(this.time * 0.004) * 2.5;
+    this.playerSprite.y = this.playerStaticAttack ? 0 : -Math.abs(bob);
+  }
+
+  private restorePlayerStatic(): void {
+    if (this.playerStaticTex) {
+      this.playerSprite.texture = this.playerStaticTex;
+      this.fitPlayerSprite(this.playerStaticTex.height, 170);
+    }
+    this.playerSprite.x = 0;
+    this.playerSprite.y = 0;
+    this.playerSprite.rotation = 0;
   }
 
   private drawBossTelegraph(): void {
