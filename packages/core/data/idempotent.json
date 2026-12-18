@@ -1,0 +1,94 @@
+{
+"snap": {
+"t": 43200000,
+"rng": "8234497886216144816",
+"gold": 15930,
+"xp": 2375,
+"level": 22,
+"kills": 5385,
+"deaths": 156,
+"mats": [
+[
+"gem",
+55
+],
+[
+"herb",
+0
+],
+[
+"leather",
+43
+],
+[
+"mana",
+38
+],
+[
+"ore",
+92
+],
+[
+"runeshard",
+5
+],
+[
+"wood",
+42
+]
+],
+"gear": [
+[
+3,
+565929000,
+38871000
+]
+],
+"hp": 2385,
+"hp_max": 4704,
+"next_at": 43200150,
+"act_i": 1,
+"pack": [
+1606
+],
+"mob_acc": 650,
+"dots": [],
+"pot_cd": 0,
+"potions": 45,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 26285188,
+"gather": 0,
+"ramp": 38871000,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 225,
+"xp_gained": 16155,
+"sk_cd": [
+1000,
+200,
+9400,
+0
+],
+"sk_used": [
+11751,
+5400,
+3480,
+0
+],
+"buff": [
+"haste",
+300,
+6400
+],
+"shield": 0
+},
+"idempotent": true,
+"tier": 3,
+"seed": 31,
+"build": "twin.bladedancer.core_burst",
+"hours": 12
+}

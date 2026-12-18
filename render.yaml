@@ -1,0 +1,31 @@
+# ASHEN REALM API — Render Blueprint (무료 Web Service · 신용카드 불필요)
+#   저장소 루트의 이 파일을 Render 가 읽어 서비스를 만든다.
+#   DB 는 Neon 무료 PostgreSQL 을 쓰고, DATABASE_URL 은 Render 대시보드에서 직접 입력한다(sync: false).
+services:
+  - type: web
+    name: ashen-realm-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_DRIVER
+        value: postgres
+      # Neon 대시보드 → Connect → Connection string(psql/Node) 값을 붙여넣는다. 예: postgresql://user:pass@ep-xxx.region.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # Neon 은 TLS 필수 — 인증서 체인 검증 없이 암호화만 한다
+      - key: PG_SSL
+        value: no-verify
+      - key: PG_POOL_MAX
+        value: "5"
+      # 프론트엔드(GitHub Pages) 오리진만 허용. 로컬 개발(localhost·127.0.0.1 모든 포트)은 서버가 자동 허용.
+      - key: CORS_ORIGINS
+        value: https://ksj118.github.io
+      - key: HOST
+        value: 0.0.0.0

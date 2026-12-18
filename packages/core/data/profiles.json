@@ -1,0 +1,10598 @@
+{
+"greatsword.berserker.core_precision": {
+"build_id": "greatsword.berserker.core_precision",
+"label": "대검·광전사 정밀",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 130,
+"hp": 1209,
+"dfn": 9,
+"crit_bp": 1700,
+"crit_mult_bp": 18360,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"greatsword.berserker.core_element": {
+"build_id": "greatsword.berserker.core_element",
+"label": "대검·광전사 원소",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 139,
+"hp": 1126,
+"dfn": 9,
+"crit_bp": 1100,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"bleed": 35,
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"greatsword.berserker.core_dot": {
+"build_id": "greatsword.berserker.core_dot",
+"label": "대검·광전사 지속",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 146,
+"hp": 1209,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 131,
+"poison": 100
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"선혈 폭주",
+"중첩 독상"
+]
+},
+"greatsword.berserker.core_guard": {
+"build_id": "greatsword.berserker.core_guard",
+"label": "대검·광전사 수호",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 145,
+"hp": 1194,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"greatsword.berserker.core_burst": {
+"build_id": "greatsword.berserker.core_burst",
+"label": "대검·광전사 폭주",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 1100,
+"atk": 130,
+"hp": 1184,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1100
+],
+[
+"atk",
+1100
+],
+[
+"atk",
+1100
+],
+[
+"skill",
+1500
+],
+[
+"atk",
+1100
+],
+[
+"atk",
+1100
+]
+],
+"synergy_notes": [
+"자해 폭딜",
+"가속"
+]
+},
+"greatsword.berserker.core_spread": {
+"build_id": "greatsword.berserker.core_spread",
+"label": "대검·광전사 광역",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 1200,
+"atk": 133,
+"hp": 1209,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 5280,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35,
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"greatsword.guardian.core_precision": {
+"build_id": "greatsword.guardian.core_precision",
+"label": "대검·수호자 정밀",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1650,
+"atk": 193,
+"hp": 1215,
+"dfn": 18,
+"crit_bp": 1700,
+"crit_mult_bp": 18360,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"greatsword.guardian.core_element": {
+"build_id": "greatsword.guardian.core_element",
+"label": "대검·수호자 원소",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1650,
+"atk": 204,
+"hp": 1215,
+"dfn": 18,
+"crit_bp": 1100,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": []
+},
+"greatsword.guardian.core_dot": {
+"build_id": "greatsword.guardian.core_dot",
+"label": "대검·수호자 지속",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1650,
+"atk": 214,
+"hp": 1215,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"greatsword.guardian.core_guard": {
+"build_id": "greatsword.guardian.core_guard",
+"label": "대검·수호자 수호",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1650,
+"atk": 213,
+"hp": 1289,
+"dfn": 22,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 5200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": [
+"반격 방벽",
+"철벽 수호"
+]
+},
+"greatsword.guardian.core_burst": {
+"build_id": "greatsword.guardian.core_burst",
+"label": "대검·수호자 폭주",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 1400,
+"atk": 194,
+"hp": 1190,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1400
+],
+[
+"atk",
+1400
+],
+[
+"atk",
+1400
+],
+[
+"skill",
+1950
+],
+[
+"atk",
+1400
+],
+[
+"atk",
+1400
+]
+],
+"synergy_notes": [
+"가속"
+]
+},
+"greatsword.guardian.core_spread": {
+"build_id": "greatsword.guardian.core_spread",
+"label": "대검·수호자 광역",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 1450,
+"atk": 196,
+"hp": 1215,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 5280,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"twin.bladedancer.core_precision": {
+"build_id": "twin.bladedancer.core_precision",
+"label": "쌍검·검무가 정밀",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 500,
+"atk": 59,
+"hp": 1118,
+"dfn": 5,
+"crit_bp": 2400,
+"crit_mult_bp": 17280,
+"pen_bp": 2200,
+"dr_bp": 600,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"twin.bladedancer.core_element": {
+"build_id": "twin.bladedancer.core_element",
+"label": "쌍검·검무가 원소",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 500,
+"atk": 63,
+"hp": 1087,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": [
+"감전 연쇄"
+]
+},
+"twin.bladedancer.core_dot": {
+"build_id": "twin.bladedancer.core_dot",
+"label": "쌍검·검무가 지속",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 500,
+"atk": 64,
+"hp": 1118,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"twin.bladedancer.core_guard": {
+"build_id": "twin.bladedancer.core_guard",
+"label": "쌍검·검무가 수호",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 500,
+"atk": 64,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": []
+},
+"twin.bladedancer.core_burst": {
+"build_id": "twin.bladedancer.core_burst",
+"label": "쌍검·검무가 폭주",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 400,
+"atk": 55,
+"hp": 1094,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"skill",
+550
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+]
+],
+"synergy_notes": [
+"무한 연격",
+"가속"
+]
+},
+"twin.bladedancer.core_spread": {
+"build_id": "twin.bladedancer.core_spread",
+"label": "쌍검·검무가 광역",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 400,
+"atk": 55,
+"hp": 1118,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 0,
+"aoe_bp": 5280,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"skill",
+550
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+]
+],
+"synergy_notes": [
+"무한 연격",
+"확산 화염"
+]
+},
+"twin.assassin.core_precision": {
+"build_id": "twin.assassin.core_precision",
+"label": "쌍검·암살자 정밀",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 600,
+"atk": 62,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 3680,
+"crit_mult_bp": 19872,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": [
+"급소",
+"일격",
+"약점"
+]
+},
+"twin.assassin.core_element": {
+"build_id": "twin.assassin.core_element",
+"label": "쌍검·암살자 원소",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 600,
+"atk": 71,
+"hp": 1073,
+"dfn": 5,
+"crit_bp": 2600,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": []
+},
+"twin.assassin.core_dot": {
+"build_id": "twin.assassin.core_dot",
+"label": "쌍검·암살자 지속",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 600,
+"atk": 78,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"twin.assassin.core_guard": {
+"build_id": "twin.assassin.core_guard",
+"label": "쌍검·암살자 수호",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 600,
+"atk": 71,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": []
+},
+"twin.assassin.core_burst": {
+"build_id": "twin.assassin.core_burst",
+"label": "쌍검·암살자 폭주",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 500,
+"atk": 59,
+"hp": 1129,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": [
+"가속"
+]
+},
+"twin.assassin.core_spread": {
+"build_id": "twin.assassin.core_spread",
+"label": "쌍검·암살자 광역",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 550,
+"atk": 63,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 5280,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+],
+[
+"skill",
+750
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"longbow.sniper.core_precision": {
+"build_id": "longbow.sniper.core_precision",
+"label": "장궁·저격수 정밀",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1150,
+"atk": 87,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 3400,
+"crit_mult_bp": 18900,
+"pen_bp": 4080,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 2178,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": [
+"관통 저격",
+"약점"
+]
+},
+"longbow.sniper.core_element": {
+"build_id": "longbow.sniper.core_element",
+"label": "장궁·저격수 원소",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1150,
+"atk": 107,
+"hp": 1060,
+"dfn": 5,
+"crit_bp": 2800,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": [
+"빙결 저격"
+]
+},
+"longbow.sniper.core_dot": {
+"build_id": "longbow.sniper.core_dot",
+"label": "장궁·저격수 지속",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1150,
+"atk": 100,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"longbow.sniper.core_guard": {
+"build_id": "longbow.sniper.core_guard",
+"label": "장궁·저격수 수호",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1150,
+"atk": 99,
+"hp": 1124,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 1200,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": []
+},
+"longbow.sniper.core_burst": {
+"build_id": "longbow.sniper.core_burst",
+"label": "장궁·저격수 폭주",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 950,
+"atk": 90,
+"hp": 1115,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+950
+],
+[
+"atk",
+950
+],
+[
+"atk",
+950
+],
+[
+"skill",
+1300
+],
+[
+"atk",
+950
+],
+[
+"atk",
+950
+]
+],
+"synergy_notes": [
+"가속"
+]
+},
+"longbow.sniper.core_spread": {
+"build_id": "longbow.sniper.core_spread",
+"label": "장궁·저격수 광역",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 1000,
+"atk": 99,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 5280,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"longbow.ranger.core_precision": {
+"build_id": "longbow.ranger.core_precision",
+"label": "장궁·속사수 정밀",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 900,
+"atk": 93,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 3000,
+"crit_mult_bp": 18900,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"longbow.ranger.core_element": {
+"build_id": "longbow.ranger.core_element",
+"label": "장궁·속사수 원소",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 900,
+"atk": 100,
+"hp": 1073,
+"dfn": 5,
+"crit_bp": 2400,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 3500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"longbow.ranger.core_dot": {
+"build_id": "longbow.ranger.core_dot",
+"label": "장궁·속사수 지속",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 900,
+"atk": 105,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"longbow.ranger.core_guard": {
+"build_id": "longbow.ranger.core_guard",
+"label": "장궁·속사수 수호",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 900,
+"atk": 104,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"longbow.ranger.core_burst": {
+"build_id": "longbow.ranger.core_burst",
+"label": "장궁·속사수 폭주",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 700,
+"atk": 84,
+"hp": 1129,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+700
+],
+[
+"atk",
+700
+],
+[
+"atk",
+700
+],
+[
+"skill",
+950
+],
+[
+"atk",
+700
+],
+[
+"atk",
+700
+]
+],
+"synergy_notes": [
+"속사",
+"가속"
+]
+},
+"longbow.ranger.core_spread": {
+"build_id": "longbow.ranger.core_spread",
+"label": "장궁·속사수 광역",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 750,
+"atk": 92,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 8663,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"skill",
+1050
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+]
+],
+"synergy_notes": [
+"확산 사격",
+"속사",
+"확산 화염"
+]
+},
+"staff.pyromancer.core_precision": {
+"build_id": "staff.pyromancer.core_precision",
+"label": "지팡이·화염술사 정밀",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 135,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 17820,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"staff.pyromancer.core_element": {
+"build_id": "staff.pyromancer.core_element",
+"label": "지팡이·화염술사 원소",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 145,
+"hp": 1073,
+"dfn": 5,
+"crit_bp": 1400,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 3800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 137,
+"frost": 23
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"화염 폭발"
+]
+},
+"staff.pyromancer.core_dot": {
+"build_id": "staff.pyromancer.core_dot",
+"label": "지팡이·화염술사 지속",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 152,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 55,
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"staff.pyromancer.core_guard": {
+"build_id": "staff.pyromancer.core_guard",
+"label": "지팡이·화염술사 수호",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 151,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"staff.pyromancer.core_burst": {
+"build_id": "staff.pyromancer.core_burst",
+"label": "지팡이·화염술사 폭주",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 1100,
+"atk": 131,
+"hp": 1129,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1100
+],
+[
+"atk",
+1100
+],
+[
+"atk",
+1100
+],
+[
+"skill",
+1500
+],
+[
+"atk",
+1100
+],
+[
+"atk",
+1100
+]
+],
+"synergy_notes": [
+"가속"
+]
+},
+"staff.pyromancer.core_spread": {
+"build_id": "staff.pyromancer.core_spread",
+"label": "지팡이·화염술사 광역",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 1200,
+"atk": 139,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 8712,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 137
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": [
+"불길 확산",
+"화염 폭발",
+"확산 화염"
+]
+},
+"staff.cryomancer.core_precision": {
+"build_id": "staff.cryomancer.core_precision",
+"label": "지팡이·빙결술사 정밀",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 151,
+"hp": 1116,
+"dfn": 7,
+"crit_bp": 2000,
+"crit_mult_bp": 17820,
+"pen_bp": 2200,
+"dr_bp": 900,
+"lifesteal_bp": 0,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"staff.cryomancer.core_element": {
+"build_id": "staff.cryomancer.core_element",
+"label": "지팡이·빙결술사 원소",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 165,
+"hp": 1108,
+"dfn": 7,
+"crit_bp": 1400,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 2200,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"frost": 38,
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"동결"
+]
+},
+"staff.cryomancer.core_dot": {
+"build_id": "staff.cryomancer.core_dot",
+"label": "지팡이·빙결술사 지속",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 179,
+"hp": 1116,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 900,
+"lifesteal_bp": 300,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 22,
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"staff.cryomancer.core_guard": {
+"build_id": "staff.cryomancer.core_guard",
+"label": "지팡이·빙결술사 수호",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 178,
+"hp": 1203,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"성에"
+]
+},
+"staff.cryomancer.core_burst": {
+"build_id": "staff.cryomancer.core_burst",
+"label": "지팡이·빙결술사 폭주",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 1150,
+"atk": 159,
+"hp": 1093,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 900,
+"lifesteal_bp": 0,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": [
+"가속"
+]
+},
+"staff.cryomancer.core_spread": {
+"build_id": "staff.cryomancer.core_spread",
+"label": "지팡이·빙결술사 광역",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 1200,
+"atk": 164,
+"hp": 1116,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 900,
+"lifesteal_bp": 0,
+"aoe_bp": 5940,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20,
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"mace.destroyer.core_precision": {
+"build_id": "mace.destroyer.core_precision",
+"label": "둔기·파괴자 정밀",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1500,
+"atk": 136,
+"hp": 1217,
+"dfn": 12,
+"crit_bp": 1900,
+"crit_mult_bp": 17280,
+"pen_bp": 5875,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": [
+"방어구 분쇄",
+"약점"
+]
+},
+"mace.destroyer.core_element": {
+"build_id": "mace.destroyer.core_element",
+"label": "둔기·파괴자 원소",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1500,
+"atk": 146,
+"hp": 1133,
+"dfn": 12,
+"crit_bp": 1300,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": []
+},
+"mace.destroyer.core_dot": {
+"build_id": "mace.destroyer.core_dot",
+"label": "둔기·파괴자 지속",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1500,
+"atk": 154,
+"hp": 1217,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"mace.destroyer.core_guard": {
+"build_id": "mace.destroyer.core_guard",
+"label": "둔기·파괴자 수호",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1500,
+"atk": 153,
+"hp": 1201,
+"dfn": 13,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": []
+},
+"mace.destroyer.core_burst": {
+"build_id": "mace.destroyer.core_burst",
+"label": "둔기·파괴자 폭주",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 1250,
+"atk": 148,
+"hp": 1192,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1250
+],
+[
+"atk",
+1250
+],
+[
+"atk",
+1250
+],
+[
+"skill",
+1750
+],
+[
+"atk",
+1250
+],
+[
+"atk",
+1250
+]
+],
+"synergy_notes": [
+"분쇄 강타",
+"가속"
+]
+},
+"mace.destroyer.core_spread": {
+"build_id": "mace.destroyer.core_spread",
+"label": "둔기·파괴자 광역",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 1350,
+"atk": 149,
+"hp": 1217,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 5280,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"mace.templar.core_precision": {
+"build_id": "mace.templar.core_precision",
+"label": "둔기·성전사 정밀",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1450,
+"atk": 168,
+"hp": 1214,
+"dfn": 16,
+"crit_bp": 1900,
+"crit_mult_bp": 17280,
+"pen_bp": 2200,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"mace.templar.core_element": {
+"build_id": "mace.templar.core_element",
+"label": "둔기·성전사 원소",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1450,
+"atk": 185,
+"hp": 1181,
+"dfn": 16,
+"crit_bp": 1300,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": []
+},
+"mace.templar.core_dot": {
+"build_id": "mace.templar.core_dot",
+"label": "둔기·성전사 지속",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1450,
+"atk": 192,
+"hp": 1214,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": [
+"성혈",
+"중첩 독상"
+]
+},
+"mace.templar.core_guard": {
+"build_id": "mace.templar.core_guard",
+"label": "둔기·성전사 수호",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1450,
+"atk": 191,
+"hp": 1252,
+"dfn": 17,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 3100,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": [
+"성역"
+]
+},
+"mace.templar.core_burst": {
+"build_id": "mace.templar.core_burst",
+"label": "둔기·성전사 폭주",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 1200,
+"atk": 166,
+"hp": 1189,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": [
+"가속"
+]
+},
+"mace.templar.core_spread": {
+"build_id": "mace.templar.core_spread",
+"label": "둔기·성전사 광역",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 1300,
+"atk": 177,
+"hp": 1214,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 5280,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+],
+[
+"skill",
+1800
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"grimoire.arcanist.core_precision": {
+"build_id": "grimoire.arcanist.core_precision",
+"label": "마도서·비전술사 정밀",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 1000,
+"atk": 93,
+"hp": 1182,
+"dfn": 7,
+"crit_bp": 2800,
+"crit_mult_bp": 17820,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"grimoire.arcanist.core_element": {
+"build_id": "grimoire.arcanist.core_element",
+"label": "마도서·비전술사 원소",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 1000,
+"atk": 101,
+"hp": 1100,
+"dfn": 7,
+"crit_bp": 2420,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 40,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": [
+"비전 연쇄"
+]
+},
+"grimoire.arcanist.core_dot": {
+"build_id": "grimoire.arcanist.core_dot",
+"label": "마도서·비전술사 지속",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 1000,
+"atk": 108,
+"hp": 1182,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": [
+"중첩 독상"
+]
+},
+"grimoire.arcanist.core_guard": {
+"build_id": "grimoire.arcanist.core_guard",
+"label": "마도서·비전술사 수호",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 1000,
+"atk": 107,
+"hp": 1167,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": []
+},
+"grimoire.arcanist.core_burst": {
+"build_id": "grimoire.arcanist.core_burst",
+"label": "마도서·비전술사 폭주",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 800,
+"atk": 93,
+"hp": 1157,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"skill",
+1100
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+]
+],
+"synergy_notes": [
+"비전 가속",
+"가속"
+]
+},
+"grimoire.arcanist.core_spread": {
+"build_id": "grimoire.arcanist.core_spread",
+"label": "마도서·비전술사 광역",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 850,
+"atk": 95,
+"hp": 1182,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 6160,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+],
+[
+"skill",
+1150
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+]
+],
+"synergy_notes": [
+"확산 화염"
+]
+},
+"grimoire.summoner.core_precision": {
+"build_id": "grimoire.summoner.core_precision",
+"label": "마도서·소환사 정밀",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"crit",
+"pierce",
+"precision"
+],
+"axis": "단일 화력",
+"kind": "core",
+"interval_ms": 900,
+"atk": 68,
+"hp": 1162,
+"dfn": 7,
+"crit_bp": 2300,
+"crit_mult_bp": 17820,
+"pen_bp": 2200,
+"dr_bp": 400,
+"lifesteal_bp": 0,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"약점"
+]
+},
+"grimoire.summoner.core_element": {
+"build_id": "grimoire.summoner.core_element",
+"label": "마도서·소환사 원소",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"flame",
+"frost",
+"shock"
+],
+"axis": "원소/다중",
+"kind": "core",
+"interval_ms": 900,
+"atk": 71,
+"hp": 1114,
+"dfn": 7,
+"crit_bp": 1700,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 3200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 58,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"grimoire.summoner.core_dot": {
+"build_id": "grimoire.summoner.core_dot",
+"label": "마도서·소환사 지속",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"poison",
+"bleed",
+"leech"
+],
+"axis": "지속 피해",
+"kind": "core",
+"interval_ms": 900,
+"atk": 81,
+"hp": 1162,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 400,
+"lifesteal_bp": 300,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 100,
+"bleed": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"독 소환",
+"중첩 독상"
+]
+},
+"grimoire.summoner.core_guard": {
+"build_id": "grimoire.summoner.core_guard",
+"label": "마도서·소환사 수호",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"counter",
+"bulwark",
+"ward"
+],
+"axis": "생존/반격",
+"kind": "core",
+"interval_ms": 900,
+"atk": 73,
+"hp": 1181,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"grimoire.summoner.core_burst": {
+"build_id": "grimoire.summoner.core_burst",
+"label": "마도서·소환사 폭주",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"haste",
+"overload",
+"momentum"
+],
+"axis": "고속 화력",
+"kind": "core",
+"interval_ms": 750,
+"atk": 66,
+"hp": 1138,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 400,
+"lifesteal_bp": 0,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"skill",
+1050
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+]
+],
+"synergy_notes": [
+"가속"
+]
+},
+"grimoire.summoner.core_spread": {
+"build_id": "grimoire.summoner.core_spread",
+"label": "마도서·소환사 광역",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"spread",
+"flame",
+"haste"
+],
+"axis": "다수 처리",
+"kind": "core",
+"interval_ms": 800,
+"atk": 68,
+"hp": 1162,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 400,
+"lifesteal_bp": 0,
+"aoe_bp": 7920,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"skill",
+1100
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+]
+],
+"synergy_notes": [
+"군세",
+"확산 화염"
+]
+},
+"greatsword.berserker.hyb_spellblade": {
+"build_id": "greatsword.berserker.hyb_spellblade",
+"label": "대검·광전사 마검",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 1200,
+"atk": 132,
+"hp": 1209,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35,
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": []
+},
+"greatsword.berserker.hyb_warden": {
+"build_id": "greatsword.berserker.hyb_warden",
+"label": "대검·광전사 파수꾼",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 145,
+"hp": 1166,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"greatsword.berserker.hyb_plague": {
+"build_id": "greatsword.berserker.hyb_plague",
+"label": "대검·광전사 역병",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 1200,
+"atk": 133,
+"hp": 1209,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35,
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": []
+},
+"greatsword.berserker.hyb_bloodrage": {
+"build_id": "greatsword.berserker.hyb_bloodrage",
+"label": "대검·광전사 혈광",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 147,
+"hp": 1184,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 121
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"선혈 폭주",
+"자해 폭딜"
+]
+},
+"greatsword.berserker.hyb_storm": {
+"build_id": "greatsword.berserker.hyb_storm",
+"label": "대검·광전사 폭풍",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 128,
+"hp": 1209,
+"dfn": 9,
+"crit_bp": 2000,
+"crit_mult_bp": 18360,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"bleed": 35
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"greatsword.berserker.hyb_bastion": {
+"build_id": "greatsword.berserker.hyb_bastion",
+"label": "대검·광전사 철옹성",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 145,
+"hp": 1153,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"greatsword.berserker.hyb_vampire": {
+"build_id": "greatsword.berserker.hyb_vampire",
+"label": "대검·광전사 흡혼",
+"weapon": "greatsword",
+"spec": "berserker",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 145,
+"hp": 1190,
+"dfn": 9,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 945,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 35
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"greatsword.guardian.hyb_spellblade": {
+"build_id": "greatsword.guardian.hyb_spellblade",
+"label": "대검·수호자 마검",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 1450,
+"atk": 195,
+"hp": 1215,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": []
+},
+"greatsword.guardian.hyb_warden": {
+"build_id": "greatsword.guardian.hyb_warden",
+"label": "대검·수호자 파수꾼",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1650,
+"atk": 214,
+"hp": 1258,
+"dfn": 22,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 5200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": [
+"반격 방벽"
+]
+},
+"greatsword.guardian.hyb_plague": {
+"build_id": "greatsword.guardian.hyb_plague",
+"label": "대검·수호자 역병",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 1450,
+"atk": 196,
+"hp": 1215,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": []
+},
+"greatsword.guardian.hyb_bloodrage": {
+"build_id": "greatsword.guardian.hyb_bloodrage",
+"label": "대검·수호자 혈광",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1650,
+"atk": 215,
+"hp": 1190,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": []
+},
+"greatsword.guardian.hyb_storm": {
+"build_id": "greatsword.guardian.hyb_storm",
+"label": "대검·수호자 폭풍",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1650,
+"atk": 192,
+"hp": 1215,
+"dfn": 18,
+"crit_bp": 2000,
+"crit_mult_bp": 18360,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": []
+},
+"greatsword.guardian.hyb_bastion": {
+"build_id": "greatsword.guardian.hyb_bastion",
+"label": "대검·수호자 철옹성",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1650,
+"atk": 213,
+"hp": 1245,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": [
+"철벽 수호"
+]
+},
+"greatsword.guardian.hyb_vampire": {
+"build_id": "greatsword.guardian.hyb_vampire",
+"label": "대검·수호자 흡혼",
+"weapon": "greatsword",
+"spec": "guardian",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1650,
+"atk": 214,
+"hp": 1280,
+"dfn": 18,
+"crit_bp": 500,
+"crit_mult_bp": 17000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 1800,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+],
+[
+"skill",
+2300
+],
+[
+"atk",
+1650
+],
+[
+"atk",
+1650
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"twin.bladedancer.hyb_spellblade": {
+"build_id": "twin.bladedancer.hyb_spellblade",
+"label": "쌍검·검무가 마검",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 400,
+"atk": 53,
+"hp": 1118,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 2200,
+"dr_bp": 600,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"skill",
+550
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+]
+],
+"synergy_notes": [
+"무한 연격"
+]
+},
+"twin.bladedancer.hyb_warden": {
+"build_id": "twin.bladedancer.hyb_warden",
+"label": "쌍검·검무가 파수꾼",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 500,
+"atk": 64,
+"hp": 1126,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": []
+},
+"twin.bladedancer.hyb_plague": {
+"build_id": "twin.bladedancer.hyb_plague",
+"label": "쌍검·검무가 역병",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 400,
+"atk": 55,
+"hp": 1118,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+],
+[
+"skill",
+550
+],
+[
+"atk",
+400
+],
+[
+"atk",
+400
+]
+],
+"synergy_notes": [
+"무한 연격"
+]
+},
+"twin.bladedancer.hyb_bloodrage": {
+"build_id": "twin.bladedancer.hyb_bloodrage",
+"label": "쌍검·검무가 혈광",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 500,
+"atk": 64,
+"hp": 1094,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": []
+},
+"twin.bladedancer.hyb_storm": {
+"build_id": "twin.bladedancer.hyb_storm",
+"label": "쌍검·검무가 폭풍",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 500,
+"atk": 59,
+"hp": 1118,
+"dfn": 5,
+"crit_bp": 2700,
+"crit_mult_bp": 17280,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": [
+"감전 연쇄"
+]
+},
+"twin.bladedancer.hyb_bastion": {
+"build_id": "twin.bladedancer.hyb_bastion",
+"label": "쌍검·검무가 철옹성",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 500,
+"atk": 63,
+"hp": 1113,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": []
+},
+"twin.bladedancer.hyb_vampire": {
+"build_id": "twin.bladedancer.hyb_vampire",
+"label": "쌍검·검무가 흡혼",
+"weapon": "twin",
+"spec": "bladedancer",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 500,
+"atk": 64,
+"hp": 1145,
+"dfn": 5,
+"crit_bp": 1200,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+],
+[
+"skill",
+700
+],
+[
+"atk",
+500
+],
+[
+"atk",
+500
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"twin.assassin.hyb_spellblade": {
+"build_id": "twin.assassin.hyb_spellblade",
+"label": "쌍검·암살자 마검",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 550,
+"atk": 62,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+],
+[
+"skill",
+750
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+]
+],
+"synergy_notes": []
+},
+"twin.assassin.hyb_warden": {
+"build_id": "twin.assassin.hyb_warden",
+"label": "쌍검·암살자 파수꾼",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 600,
+"atk": 71,
+"hp": 1111,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": []
+},
+"twin.assassin.hyb_plague": {
+"build_id": "twin.assassin.hyb_plague",
+"label": "쌍검·암살자 역병",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 550,
+"atk": 67,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+],
+[
+"skill",
+750
+],
+[
+"atk",
+550
+],
+[
+"atk",
+550
+]
+],
+"synergy_notes": []
+},
+"twin.assassin.hyb_bloodrage": {
+"build_id": "twin.assassin.hyb_bloodrage",
+"label": "쌍검·암살자 혈광",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 600,
+"atk": 72,
+"hp": 1129,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": []
+},
+"twin.assassin.hyb_storm": {
+"build_id": "twin.assassin.hyb_storm",
+"label": "쌍검·암살자 폭풍",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 600,
+"atk": 62,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 4025,
+"crit_mult_bp": 19872,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": [
+"급소"
+]
+},
+"twin.assassin.hyb_bastion": {
+"build_id": "twin.assassin.hyb_bastion",
+"label": "쌍검·암살자 철옹성",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 600,
+"atk": 71,
+"hp": 1099,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": []
+},
+"twin.assassin.hyb_vampire": {
+"build_id": "twin.assassin.hyb_vampire",
+"label": "쌍검·암살자 흡혼",
+"weapon": "twin",
+"spec": "assassin",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 600,
+"atk": 71,
+"hp": 1135,
+"dfn": 5,
+"crit_bp": 2000,
+"crit_mult_bp": 18400,
+"pen_bp": 0,
+"dr_bp": 945,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+],
+[
+"skill",
+800
+],
+[
+"atk",
+600
+],
+[
+"atk",
+600
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"longbow.sniper.hyb_spellblade": {
+"build_id": "longbow.sniper.hyb_spellblade",
+"label": "장궁·저격수 마검",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 1000,
+"atk": 97,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 4080,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 1320,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": [
+"관통 저격"
+]
+},
+"longbow.sniper.hyb_warden": {
+"build_id": "longbow.sniper.hyb_warden",
+"label": "장궁·저격수 파수꾼",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1150,
+"atk": 100,
+"hp": 1097,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 1200,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": [
+"빙결 저격"
+]
+},
+"longbow.sniper.hyb_plague": {
+"build_id": "longbow.sniper.hyb_plague",
+"label": "장궁·저격수 역병",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 1000,
+"atk": 92,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": []
+},
+"longbow.sniper.hyb_bloodrage": {
+"build_id": "longbow.sniper.hyb_bloodrage",
+"label": "장궁·저격수 혈광",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1150,
+"atk": 100,
+"hp": 1115,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": []
+},
+"longbow.sniper.hyb_storm": {
+"build_id": "longbow.sniper.hyb_storm",
+"label": "장궁·저격수 폭풍",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1150,
+"atk": 94,
+"hp": 1138,
+"dfn": 5,
+"crit_bp": 3700,
+"crit_mult_bp": 18900,
+"pen_bp": 1200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": []
+},
+"longbow.sniper.hyb_bastion": {
+"build_id": "longbow.sniper.hyb_bastion",
+"label": "장궁·저격수 철옹성",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1150,
+"atk": 98,
+"hp": 1085,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 4080,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 1320,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": [
+"관통 저격"
+]
+},
+"longbow.sniper.hyb_vampire": {
+"build_id": "longbow.sniper.hyb_vampire",
+"label": "장궁·저격수 흡혼",
+"weapon": "longbow",
+"spec": "sniper",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1150,
+"atk": 100,
+"hp": 1120,
+"dfn": 5,
+"crit_bp": 2200,
+"crit_mult_bp": 17500,
+"pen_bp": 1200,
+"dr_bp": 945,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 1200,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+],
+[
+"skill",
+1600
+],
+[
+"atk",
+1150
+],
+[
+"atk",
+1150
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"longbow.ranger.hyb_spellblade": {
+"build_id": "longbow.ranger.hyb_spellblade",
+"label": "장궁·속사수 마검",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 750,
+"atk": 91,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 3500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"skill",
+1050
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+]
+],
+"synergy_notes": [
+"속사"
+]
+},
+"longbow.ranger.hyb_warden": {
+"build_id": "longbow.ranger.hyb_warden",
+"label": "장궁·속사수 파수꾼",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 104,
+"hp": 1111,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"longbow.ranger.hyb_plague": {
+"build_id": "longbow.ranger.hyb_plague",
+"label": "장궁·속사수 역병",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 750,
+"atk": 92,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 5375,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+],
+[
+"skill",
+1050
+],
+[
+"atk",
+750
+],
+[
+"atk",
+750
+]
+],
+"synergy_notes": [
+"확산 사격",
+"속사"
+]
+},
+"longbow.ranger.hyb_bloodrage": {
+"build_id": "longbow.ranger.hyb_bloodrage",
+"label": "장궁·속사수 혈광",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 105,
+"hp": 1129,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"longbow.ranger.hyb_storm": {
+"build_id": "longbow.ranger.hyb_storm",
+"label": "장궁·속사수 폭풍",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 91,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 3300,
+"crit_mult_bp": 18900,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"longbow.ranger.hyb_bastion": {
+"build_id": "longbow.ranger.hyb_bastion",
+"label": "장궁·속사수 철옹성",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 103,
+"hp": 1099,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 5375,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"확산 사격"
+]
+},
+"longbow.ranger.hyb_vampire": {
+"build_id": "longbow.ranger.hyb_vampire",
+"label": "장궁·속사수 흡혼",
+"weapon": "longbow",
+"spec": "ranger",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 104,
+"hp": 1135,
+"dfn": 5,
+"crit_bp": 1800,
+"crit_mult_bp": 17500,
+"pen_bp": 0,
+"dr_bp": 945,
+"lifesteal_bp": 300,
+"aoe_bp": 1500,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"staff.pyromancer.hyb_spellblade": {
+"build_id": "staff.pyromancer.hyb_spellblade",
+"label": "지팡이·화염술사 마검",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 1200,
+"atk": 138,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 3800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 137
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": [
+"화염 폭발"
+]
+},
+"staff.pyromancer.hyb_warden": {
+"build_id": "staff.pyromancer.hyb_warden",
+"label": "지팡이·화염술사 파수꾼",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 151,
+"hp": 1111,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51,
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"staff.pyromancer.hyb_plague": {
+"build_id": "staff.pyromancer.hyb_plague",
+"label": "지팡이·화염술사 역병",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 1200,
+"atk": 139,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 5520,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51,
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": [
+"불길 확산"
+]
+},
+"staff.pyromancer.hyb_bloodrage": {
+"build_id": "staff.pyromancer.hyb_bloodrage",
+"label": "지팡이·화염술사 혈광",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 152,
+"hp": 1129,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51,
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"staff.pyromancer.hyb_storm": {
+"build_id": "staff.pyromancer.hyb_storm",
+"label": "지팡이·화염술사 폭풍",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 133,
+"hp": 1153,
+"dfn": 5,
+"crit_bp": 2300,
+"crit_mult_bp": 17820,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"burn": 51
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"staff.pyromancer.hyb_bastion": {
+"build_id": "staff.pyromancer.hyb_bastion",
+"label": "지팡이·화염술사 철옹성",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 150,
+"hp": 1099,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 5520,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"불길 확산"
+]
+},
+"staff.pyromancer.hyb_vampire": {
+"build_id": "staff.pyromancer.hyb_vampire",
+"label": "지팡이·화염술사 흡혼",
+"weapon": "staff",
+"spec": "pyromancer",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 151,
+"hp": 1135,
+"dfn": 5,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 945,
+"lifesteal_bp": 300,
+"aoe_bp": 1800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 51
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"staff.cryomancer.hyb_spellblade": {
+"build_id": "staff.cryomancer.hyb_spellblade",
+"label": "지팡이·빙결술사 마검",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 1200,
+"atk": 163,
+"hp": 1116,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 900,
+"lifesteal_bp": 0,
+"aoe_bp": 2600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20,
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": []
+},
+"staff.cryomancer.hyb_warden": {
+"build_id": "staff.cryomancer.hyb_warden",
+"label": "지팡이·빙결술사 파수꾼",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 178,
+"hp": 1175,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 2200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 38
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"동결",
+"성에"
+]
+},
+"staff.cryomancer.hyb_plague": {
+"build_id": "staff.cryomancer.hyb_plague",
+"label": "지팡이·빙결술사 역병",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 1200,
+"atk": 164,
+"hp": 1116,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 900,
+"lifesteal_bp": 0,
+"aoe_bp": 3400,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20,
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+],
+[
+"skill",
+1650
+],
+[
+"atk",
+1200
+],
+[
+"atk",
+1200
+]
+],
+"synergy_notes": []
+},
+"staff.cryomancer.hyb_bloodrage": {
+"build_id": "staff.cryomancer.hyb_bloodrage",
+"label": "지팡이·빙결술사 혈광",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 180,
+"hp": 1093,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 900,
+"lifesteal_bp": 300,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20,
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"staff.cryomancer.hyb_storm": {
+"build_id": "staff.cryomancer.hyb_storm",
+"label": "지팡이·빙결술사 폭풍",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 149,
+"hp": 1116,
+"dfn": 7,
+"crit_bp": 2300,
+"crit_mult_bp": 17820,
+"pen_bp": 0,
+"dr_bp": 900,
+"lifesteal_bp": 0,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {
+"frost": 20
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"staff.cryomancer.hyb_bastion": {
+"build_id": "staff.cryomancer.hyb_bastion",
+"label": "지팡이·빙결술사 철옹성",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 178,
+"hp": 1135,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 3400,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"staff.cryomancer.hyb_vampire": {
+"build_id": "staff.cryomancer.hyb_vampire",
+"label": "지팡이·빙결술사 흡혼",
+"weapon": "staff",
+"spec": "cryomancer",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 178,
+"hp": 1195,
+"dfn": 7,
+"crit_bp": 800,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1200,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 20
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"성에",
+"재생"
+]
+},
+"mace.destroyer.hyb_spellblade": {
+"build_id": "mace.destroyer.hyb_spellblade",
+"label": "둔기·파괴자 마검",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 148,
+"hp": 1217,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 5875,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": [
+"방어구 분쇄"
+]
+},
+"mace.destroyer.hyb_warden": {
+"build_id": "mace.destroyer.hyb_warden",
+"label": "둔기·파괴자 파수꾼",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1500,
+"atk": 153,
+"hp": 1173,
+"dfn": 13,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": []
+},
+"mace.destroyer.hyb_plague": {
+"build_id": "mace.destroyer.hyb_plague",
+"label": "둔기·파괴자 역병",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 1350,
+"atk": 149,
+"hp": 1217,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+],
+[
+"skill",
+1850
+],
+[
+"atk",
+1350
+],
+[
+"atk",
+1350
+]
+],
+"synergy_notes": []
+},
+"mace.destroyer.hyb_bloodrage": {
+"build_id": "mace.destroyer.hyb_bloodrage",
+"label": "둔기·파괴자 혈광",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1500,
+"atk": 155,
+"hp": 1192,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": [
+"분쇄 강타"
+]
+},
+"mace.destroyer.hyb_storm": {
+"build_id": "mace.destroyer.hyb_storm",
+"label": "둔기·파괴자 폭풍",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1500,
+"atk": 136,
+"hp": 1217,
+"dfn": 12,
+"crit_bp": 2200,
+"crit_mult_bp": 17280,
+"pen_bp": 2500,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": []
+},
+"mace.destroyer.hyb_bastion": {
+"build_id": "mace.destroyer.hyb_bastion",
+"label": "둔기·파괴자 철옹성",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1500,
+"atk": 152,
+"hp": 1160,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 5875,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": [
+"방어구 분쇄"
+]
+},
+"mace.destroyer.hyb_vampire": {
+"build_id": "mace.destroyer.hyb_vampire",
+"label": "둔기·파괴자 흡혼",
+"weapon": "mace",
+"spec": "destroyer",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1500,
+"atk": 153,
+"hp": 1198,
+"dfn": 12,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2500,
+"dr_bp": 945,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 600,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+],
+[
+"skill",
+2100
+],
+[
+"atk",
+1500
+],
+[
+"atk",
+1500
+]
+],
+"synergy_notes": [
+"재생"
+]
+},
+"mace.templar.hyb_spellblade": {
+"build_id": "mace.templar.hyb_spellblade",
+"label": "둔기·성전사 마검",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 1300,
+"atk": 176,
+"hp": 1214,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2200,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 2000,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+],
+[
+"skill",
+1800
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+]
+],
+"synergy_notes": []
+},
+"mace.templar.hyb_warden": {
+"build_id": "mace.templar.hyb_warden",
+"label": "둔기·성전사 파수꾼",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1450,
+"atk": 191,
+"hp": 1223,
+"dfn": 17,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 3100,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": [
+"성역"
+]
+},
+"mace.templar.hyb_plague": {
+"build_id": "mace.templar.hyb_plague",
+"label": "둔기·성전사 역병",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 1300,
+"atk": 177,
+"hp": 1214,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+],
+[
+"skill",
+1800
+],
+[
+"atk",
+1300
+],
+[
+"atk",
+1300
+]
+],
+"synergy_notes": []
+},
+"mace.templar.hyb_bloodrage": {
+"build_id": "mace.templar.hyb_bloodrage",
+"label": "둔기·성전사 혈광",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1450,
+"atk": 193,
+"hp": 1189,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": [
+"성혈"
+]
+},
+"mace.templar.hyb_storm": {
+"build_id": "mace.templar.hyb_storm",
+"label": "둔기·성전사 폭풍",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1450,
+"atk": 167,
+"hp": 1214,
+"dfn": 16,
+"crit_bp": 2200,
+"crit_mult_bp": 17280,
+"pen_bp": 0,
+"dr_bp": 600,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": []
+},
+"mace.templar.hyb_bastion": {
+"build_id": "mace.templar.hyb_bastion",
+"label": "둔기·성전사 철옹성",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1450,
+"atk": 191,
+"hp": 1209,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": []
+},
+"mace.templar.hyb_vampire": {
+"build_id": "mace.templar.hyb_vampire",
+"label": "둔기·성전사 흡혼",
+"weapon": "mace",
+"spec": "templar",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1450,
+"atk": 191,
+"hp": 1243,
+"dfn": 16,
+"crit_bp": 700,
+"crit_mult_bp": 16000,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 0,
+"single_bp": 0,
+"counter_bp": 900,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+],
+[
+"skill",
+2000
+],
+[
+"atk",
+1450
+],
+[
+"atk",
+1450
+]
+],
+"synergy_notes": [
+"성역",
+"성혈",
+"재생"
+]
+},
+"grimoire.arcanist.hyb_spellblade": {
+"build_id": "grimoire.arcanist.hyb_spellblade",
+"label": "마도서·비전술사 마검",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 850,
+"atk": 93,
+"hp": 1182,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 2800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+],
+[
+"skill",
+1150
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+]
+],
+"synergy_notes": []
+},
+"grimoire.arcanist.hyb_warden": {
+"build_id": "grimoire.arcanist.hyb_warden",
+"label": "마도서·비전술사 파수꾼",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 1000,
+"atk": 107,
+"hp": 1140,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": []
+},
+"grimoire.arcanist.hyb_plague": {
+"build_id": "grimoire.arcanist.hyb_plague",
+"label": "마도서·비전술사 역병",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 850,
+"atk": 95,
+"hp": 1182,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 3600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+],
+[
+"skill",
+1150
+],
+[
+"atk",
+850
+],
+[
+"atk",
+850
+]
+],
+"synergy_notes": []
+},
+"grimoire.arcanist.hyb_bloodrage": {
+"build_id": "grimoire.arcanist.hyb_bloodrage",
+"label": "마도서·비전술사 혈광",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 1000,
+"atk": 108,
+"hp": 1157,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 300,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": []
+},
+"grimoire.arcanist.hyb_storm": {
+"build_id": "grimoire.arcanist.hyb_storm",
+"label": "마도서·비전술사 폭풍",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 1000,
+"atk": 92,
+"hp": 1182,
+"dfn": 7,
+"crit_bp": 3410,
+"crit_mult_bp": 17820,
+"pen_bp": 0,
+"dr_bp": 0,
+"lifesteal_bp": 0,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 40,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": [
+"비전 연쇄",
+"비전 가속"
+]
+},
+"grimoire.arcanist.hyb_bastion": {
+"build_id": "grimoire.arcanist.hyb_bastion",
+"label": "마도서·비전술사 철옹성",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 1000,
+"atk": 106,
+"hp": 1127,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 3600,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": []
+},
+"grimoire.arcanist.hyb_vampire": {
+"build_id": "grimoire.arcanist.hyb_vampire",
+"label": "마도서·비전술사 흡혼",
+"weapon": "grimoire",
+"spec": "arcanist",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 1000,
+"atk": 107,
+"hp": 1163,
+"dfn": 7,
+"crit_bp": 1600,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 945,
+"lifesteal_bp": 300,
+"aoe_bp": 800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 0,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 40,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+],
+[
+"skill",
+1400
+],
+[
+"atk",
+1000
+],
+[
+"atk",
+1000
+]
+],
+"synergy_notes": [
+"비전 가속",
+"재생"
+]
+},
+"grimoire.summoner.hyb_spellblade": {
+"build_id": "grimoire.summoner.hyb_spellblade",
+"label": "마도서·소환사 마검",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"flame",
+"pierce",
+"haste"
+],
+"axis": "근접+원소",
+"kind": "hybrid",
+"interval_ms": 800,
+"atk": 67,
+"hp": 1162,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 400,
+"lifesteal_bp": 0,
+"aoe_bp": 3200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"burn": 58
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"skill",
+1100
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+]
+],
+"synergy_notes": []
+},
+"grimoire.summoner.hyb_warden": {
+"build_id": "grimoire.summoner.hyb_warden",
+"label": "마도서·소환사 파수꾼",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"frost",
+"counter",
+"ward"
+],
+"axis": "제어+반격",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 73,
+"hp": 1153,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 2200,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 1000,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"frost": 18
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"grimoire.summoner.hyb_plague": {
+"build_id": "grimoire.summoner.hyb_plague",
+"label": "마도서·소환사 역병",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"poison",
+"spread",
+"haste"
+],
+"axis": "다수 지속",
+"kind": "hybrid",
+"interval_ms": 800,
+"atk": 75,
+"hp": 1162,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 400,
+"lifesteal_bp": 0,
+"aoe_bp": 4800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"poison": 93
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+],
+[
+"skill",
+1100
+],
+[
+"atk",
+800
+],
+[
+"atk",
+800
+]
+],
+"synergy_notes": [
+"독 소환",
+"군세"
+]
+},
+"grimoire.summoner.hyb_bloodrage": {
+"build_id": "grimoire.summoner.hyb_bloodrage",
+"label": "마도서·소환사 혈광",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"bleed",
+"overload",
+"leech"
+],
+"axis": "폭주 지속",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 73,
+"hp": 1138,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 400,
+"lifesteal_bp": 300,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 1200,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {
+"bleed": 86
+},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"grimoire.summoner.hyb_storm": {
+"build_id": "grimoire.summoner.hyb_storm",
+"label": "마도서·소환사 폭풍",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"shock",
+"crit",
+"momentum"
+],
+"axis": "치명 연쇄",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 67,
+"hp": 1162,
+"dfn": 7,
+"crit_bp": 2600,
+"crit_mult_bp": 17820,
+"pen_bp": 0,
+"dr_bp": 400,
+"lifesteal_bp": 0,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 900,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": []
+},
+"grimoire.summoner.hyb_bastion": {
+"build_id": "grimoire.summoner.hyb_bastion",
+"label": "마도서·소환사 철옹성",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"bulwark",
+"pierce",
+"spread"
+],
+"axis": "방어+광역",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 72,
+"hp": 1141,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 2200,
+"dr_bp": 1000,
+"lifesteal_bp": 0,
+"aoe_bp": 4800,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 120,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"군세"
+]
+},
+"grimoire.summoner.hyb_vampire": {
+"build_id": "grimoire.summoner.hyb_vampire",
+"label": "마도서·소환사 흡혼",
+"weapon": "grimoire",
+"spec": "summoner",
+"runes": [
+"ward",
+"leech",
+"momentum"
+],
+"axis": "회복 지속",
+"kind": "hybrid",
+"interval_ms": 900,
+"atk": 73,
+"hp": 1173,
+"dfn": 7,
+"crit_bp": 1100,
+"crit_mult_bp": 16500,
+"pen_bp": 0,
+"dr_bp": 1000,
+"lifesteal_bp": 300,
+"aoe_bp": 1200,
+"single_bp": 0,
+"counter_bp": 0,
+"regen_pm": 140,
+"ramp_pm": 0,
+"summon_pm": 300,
+"self_dmg_bp": 0,
+"stun_bp": 0,
+"slow_bp": 0,
+"chain_bp": 0,
+"combo_pm": 0,
+"dot": {},
+"actions": [
+[
+"move",
+1000
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+],
+[
+"skill",
+1250
+],
+[
+"atk",
+900
+],
+[
+"atk",
+900
+]
+],
+"synergy_notes": [
+"재생"
+]
+}
+}

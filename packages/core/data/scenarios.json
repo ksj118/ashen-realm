@@ -1,0 +1,3634 @@
+[
+{
+"label": "T1 전투 1h 시드17",
+"tier": 1,
+"dur": 3600000,
+"seed": 17,
+"mode": "combat",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "14903210552749389690",
+"gold": 475,
+"xp": 475,
+"level": 1,
+"kills": 475,
+"deaths": 1,
+"mats": [
+[
+"gem",
+2
+],
+[
+"herb",
+0
+],
+[
+"leather",
+5
+],
+[
+"mana",
+0
+],
+[
+"ore",
+4
+],
+[
+"runeshard",
+1
+],
+[
+"wood",
+2
+]
+],
+"gear": [
+[
+1,
+255356200,
+3843800
+]
+],
+"hp": 1056,
+"hp_max": 1209,
+"next_at": 3600700,
+"act_i": 3,
+"pack": [
+424
+],
+"mob_acc": 950,
+"dots": [
+[
+"bleed",
+2
+]
+],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 409315,
+"gather": 0,
+"ramp": 3843800,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 475,
+"sk_cd": [
+300,
+0,
+0,
+0
+],
+"sk_used": [
+790,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 475,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 전투 1h 시드991",
+"tier": 1,
+"dur": 3600000,
+"seed": 991,
+"mode": "combat",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "11333848492686550956",
+"gold": 467,
+"xp": 469,
+"level": 1,
+"kills": 469,
+"deaths": 0,
+"mats": [
+[
+"gem",
+3
+],
+[
+"herb",
+0
+],
+[
+"leather",
+1
+],
+[
+"mana",
+3
+],
+[
+"ore",
+2
+],
+[
+"runeshard",
+2
+],
+[
+"wood",
+2
+]
+],
+"gear": [
+[
+1,
+255366700,
+3833300
+]
+],
+"hp": 465,
+"hp_max": 1209,
+"next_at": 3600650,
+"act_i": 1,
+"pack": [
+760
+],
+"mob_acc": 250,
+"dots": [],
+"pot_cd": 0,
+"potions": 1,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 401447,
+"gather": 0,
+"ramp": 3833300,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 2,
+"xp_gained": 469,
+"sk_cd": [
+300,
+0,
+0,
+0
+],
+"sk_used": [
+785,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 467,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 전투 8h 시드17",
+"tier": 1,
+"dur": 28800000,
+"seed": 17,
+"mode": "combat",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "12264565483149485682",
+"gold": 3769,
+"xp": 781,
+"level": 4,
+"kills": 3789,
+"deaths": 3,
+"mats": [
+[
+"gem",
+14
+],
+[
+"herb",
+0
+],
+[
+"leather",
+14
+],
+[
+"mana",
+13
+],
+[
+"ore",
+24
+],
+[
+"runeshard",
+7
+],
+[
+"wood",
+11
+]
+],
+"gear": [
+[
+1,
+228466400,
+30733600
+]
+],
+"hp": 541,
+"hp_max": 1209,
+"next_at": 28800900,
+"act_i": 3,
+"pack": [
+467
+],
+"mob_acc": 950,
+"dots": [
+[
+"bleed",
+6
+]
+],
+"pot_cd": 0,
+"potions": 10,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 3258170,
+"gather": 0,
+"ramp": 30733600,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 20,
+"xp_gained": 3789,
+"sk_cd": [
+4000,
+0,
+0,
+0
+],
+"sk_used": [
+6323,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 3769,
+"xp_consumed": 3008,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 전투 8h 시드991",
+"tier": 1,
+"dur": 28800000,
+"seed": 991,
+"mode": "combat",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "17011912800523334833",
+"gold": 3770,
+"xp": 786,
+"level": 4,
+"kills": 3794,
+"deaths": 2,
+"mats": [
+[
+"gem",
+11
+],
+[
+"herb",
+0
+],
+[
+"leather",
+13
+],
+[
+"mana",
+7
+],
+[
+"ore",
+18
+],
+[
+"runeshard",
+6
+],
+[
+"wood",
+10
+]
+],
+"gear": [
+[
+1,
+228471400,
+30728600
+]
+],
+"hp": 581,
+"hp_max": 1209,
+"next_at": 28801000,
+"act_i": 5,
+"pack": [
+42
+],
+"mob_acc": 500,
+"dots": [
+[
+"bleed",
+7
+]
+],
+"pot_cd": 0,
+"potions": 12,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 3252005,
+"gather": 0,
+"ramp": 30728600,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 24,
+"xp_gained": 3794,
+"sk_cd": [
+4000,
+0,
+0,
+0
+],
+"sk_used": [
+6321,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 3770,
+"xp_consumed": 3008,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 전투 24h 시드17",
+"tier": 1,
+"dur": 86400000,
+"seed": 17,
+"mode": "combat",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "1413566734167853088",
+"gold": 10965,
+"xp": 711,
+"level": 9,
+"kills": 11383,
+"deaths": 4,
+"mats": [
+[
+"gem",
+35
+],
+[
+"herb",
+0
+],
+[
+"leather",
+30
+],
+[
+"mana",
+27
+],
+[
+"ore",
+60
+],
+[
+"runeshard",
+17
+],
+[
+"wood",
+25
+]
+],
+"gear": [
+[
+1,
+166968700,
+5829900
+]
+],
+"hp": 529,
+"hp_max": 1209,
+"next_at": 86400850,
+"act_i": 5,
+"pack": [
+181
+],
+"mob_acc": 250,
+"dots": [
+[
+"bleed",
+7
+]
+],
+"pot_cd": 0,
+"potions": 41,
+"halted": false,
+"halt_reason": "",
+"repairs": 2,
+"crafts": 0,
+"salvage": 0,
+"damage": 9774766,
+"gather": 0,
+"ramp": 92231300,
+"gold_out_repair": 336,
+"gold_out_craft": 0,
+"gold_out_potion": 82,
+"xp_gained": 11383,
+"sk_cd": [
+4000,
+0,
+0,
+0
+],
+"sk_used": [
+18971,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 10965,
+"xp_consumed": 10672,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 전투 24h 시드991",
+"tier": 1,
+"dur": 86400000,
+"seed": 991,
+"mode": "combat",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "14084961676541387301",
+"gold": 10980,
+"xp": 726,
+"level": 9,
+"kills": 11398,
+"deaths": 4,
+"mats": [
+[
+"gem",
+22
+],
+[
+"herb",
+4
+],
+[
+"leather",
+33
+],
+[
+"mana",
+26
+],
+[
+"ore",
+38
+],
+[
+"runeshard",
+20
+],
+[
+"wood",
+31
+]
+],
+"gear": [
+[
+1,
+166964300,
+5835650
+]
+],
+"hp": 474,
+"hp_max": 1209,
+"next_at": 86401000,
+"act_i": 2,
+"pack": [
+648
+],
+"mob_acc": 350,
+"dots": [
+[
+"bleed",
+1
+]
+],
+"pot_cd": 0,
+"potions": 41,
+"halted": false,
+"halt_reason": "",
+"repairs": 2,
+"crafts": 0,
+"salvage": 0,
+"damage": 9773232,
+"gather": 0,
+"ramp": 92235700,
+"gold_out_repair": 336,
+"gold_out_craft": 0,
+"gold_out_potion": 82,
+"xp_gained": 11398,
+"sk_cd": [
+1650,
+0,
+0,
+0
+],
+"sk_used": [
+18967,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 10980,
+"xp_consumed": 10672,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 1h 시드17",
+"tier": 3,
+"dur": 3600000,
+"seed": 17,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "9823216851973475285",
+"gold": 1316,
+"xp": 1356,
+"level": 20,
+"kills": 452,
+"deaths": 10,
+"mats": [
+[
+"gem",
+4
+],
+[
+"herb",
+0
+],
+[
+"leather",
+2
+],
+[
+"mana",
+2
+],
+[
+"ore",
+4
+],
+[
+"runeshard",
+0
+],
+[
+"wood",
+1
+]
+],
+"gear": [
+[
+3,
+601549950,
+3250050
+]
+],
+"hp": 1252,
+"hp_max": 4704,
+"next_at": 3600300,
+"act_i": 0,
+"pack": [],
+"mob_acc": 850,
+"dots": [],
+"pot_cd": 0,
+"potions": 8,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 2200415,
+"gather": 0,
+"ramp": 3250050,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 40,
+"xp_gained": 1356,
+"sk_cd": [
+1400,
+2000,
+5600,
+0
+],
+"sk_used": [
+981,
+451,
+291,
+0
+],
+"buff": [
+"haste",
+300,
+2600
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 1316,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 1h 시드991",
+"tier": 3,
+"dur": 3600000,
+"seed": 991,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "5525819864646142889",
+"gold": 1333,
+"xp": 1338,
+"level": 20,
+"kills": 446,
+"deaths": 14,
+"mats": [
+[
+"gem",
+3
+],
+[
+"herb",
+0
+],
+[
+"leather",
+3
+],
+[
+"mana",
+2
+],
+[
+"ore",
+2
+],
+[
+"runeshard",
+4
+],
+[
+"wood",
+3
+]
+],
+"gear": [
+[
+3,
+601567050,
+3232950
+]
+],
+"hp": 2226,
+"hp_max": 4704,
+"next_at": 3600150,
+"act_i": 5,
+"pack": [
+835
+],
+"mob_acc": 400,
+"dots": [],
+"pot_cd": 0,
+"potions": 1,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 2180079,
+"gather": 0,
+"ramp": 3232950,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 5,
+"xp_gained": 1338,
+"sk_cd": [
+1100,
+2700,
+8700,
+0
+],
+"sk_used": [
+977,
+450,
+290,
+0
+],
+"buff": [
+"haste",
+300,
+5700
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 1333,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 8h 시드17",
+"tier": 3,
+"dur": 28800000,
+"seed": 17,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "10260616766937820918",
+"gold": 10575,
+"xp": 4224,
+"level": 21,
+"kills": 3585,
+"deaths": 101,
+"mats": [
+[
+"gem",
+34
+],
+[
+"herb",
+0
+],
+[
+"leather",
+22
+],
+[
+"mana",
+32
+],
+[
+"ore",
+48
+],
+[
+"runeshard",
+2
+],
+[
+"wood",
+16
+]
+],
+"gear": [
+[
+3,
+578873200,
+25926800
+]
+],
+"hp": 4227,
+"hp_max": 4704,
+"next_at": 28800050,
+"act_i": 4,
+"pack": [
+2796
+],
+"mob_acc": 1050,
+"dots": [],
+"pot_cd": 0,
+"potions": 36,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 17511210,
+"gather": 0,
+"ramp": 25926800,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 180,
+"xp_gained": 10755,
+"sk_cd": [
+500,
+5500,
+7150,
+0
+],
+"sk_used": [
+7850,
+3604,
+2322,
+0
+],
+"buff": [
+"haste",
+300,
+4150
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 10575,
+"xp_consumed": 6531,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 8h 시드991",
+"tier": 3,
+"dur": 28800000,
+"seed": 991,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "13679995383651823331",
+"gold": 10583,
+"xp": 4257,
+"level": 21,
+"kills": 3596,
+"deaths": 98,
+"mats": [
+[
+"gem",
+18
+],
+[
+"herb",
+0
+],
+[
+"leather",
+31
+],
+[
+"mana",
+28
+],
+[
+"ore",
+46
+],
+[
+"runeshard",
+13
+],
+[
+"wood",
+18
+]
+],
+"gear": [
+[
+3,
+578860200,
+25939800
+]
+],
+"hp": 2801,
+"hp_max": 4704,
+"next_at": 28800350,
+"act_i": 5,
+"pack": [
+1637
+],
+"mob_acc": 150,
+"dots": [],
+"pot_cd": 0,
+"potions": 41,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 17560990,
+"gather": 0,
+"ramp": 25939800,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 205,
+"xp_gained": 10788,
+"sk_cd": [
+100,
+5400,
+5750,
+0
+],
+"sk_used": [
+7854,
+3604,
+2322,
+0
+],
+"buff": [
+"haste",
+300,
+2750
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 10583,
+"xp_consumed": 6531,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 24h 시드17",
+"tier": 3,
+"dur": 86400000,
+"seed": 17,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "3718429962969546681",
+"gold": 31731,
+"xp": 1559,
+"level": 24,
+"kills": 10772,
+"deaths": 298,
+"mats": [
+[
+"gem",
+99
+],
+[
+"herb",
+0
+],
+[
+"leather",
+98
+],
+[
+"mana",
+98
+],
+[
+"ore",
+132
+],
+[
+"runeshard",
+15
+],
+[
+"wood",
+64
+]
+],
+"gear": [
+[
+3,
+526997900,
+77802100
+]
+],
+"hp": 2632,
+"hp_max": 4704,
+"next_at": 86400250,
+"act_i": 4,
+"pack": [
+2377
+],
+"mob_acc": 1000,
+"dots": [],
+"pot_cd": 0,
+"potions": 117,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 52583542,
+"gather": 0,
+"ramp": 77802100,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 585,
+"xp_gained": 32316,
+"sk_cd": [
+800,
+4500,
+5250,
+0
+],
+"sk_used": [
+23515,
+10811,
+6965,
+0
+],
+"buff": [
+"haste",
+300,
+2250
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 31731,
+"xp_consumed": 30757,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 24h 시드991",
+"tier": 3,
+"dur": 86400000,
+"seed": 991,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "13733887504023387418",
+"gold": 31717,
+"xp": 1610,
+"level": 24,
+"kills": 10789,
+"deaths": 291,
+"mats": [
+[
+"gem",
+77
+],
+[
+"herb",
+0
+],
+[
+"leather",
+94
+],
+[
+"mana",
+95
+],
+[
+"ore",
+142
+],
+[
+"runeshard",
+24
+],
+[
+"wood",
+65
+]
+],
+"gear": [
+[
+3,
+526970250,
+77829750
+]
+],
+"hp": 2706,
+"hp_max": 4704,
+"next_at": 86400400,
+"act_i": 2,
+"pack": [
+4508
+],
+"mob_acc": 600,
+"dots": [],
+"pot_cd": 0,
+"potions": 130,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 52652058,
+"gather": 0,
+"ramp": 77829750,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 650,
+"xp_gained": 32367,
+"sk_cd": [
+950,
+3650,
+1900,
+0
+],
+"sk_used": [
+23539,
+10816,
+6968,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 31717,
+"xp_consumed": 30757,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 1h 시드17",
+"tier": 5,
+"dur": 3600000,
+"seed": 17,
+"mode": "combat",
+"build": "staff.pyromancer.core_element",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "9613218039589700421",
+"gold": 2616,
+"xp": 3536,
+"level": 40,
+"kills": 442,
+"deaths": 5,
+"mats": [
+[
+"gem",
+4
+],
+[
+"herb",
+0
+],
+[
+"leather",
+8
+],
+[
+"mana",
+10
+],
+[
+"ore",
+8
+],
+[
+"runeshard",
+1
+],
+[
+"wood",
+3
+]
+],
+"gear": [
+[
+5,
+1205831450,
+3768550
+]
+],
+"hp": 11713,
+"hp_max": 16632,
+"next_at": 3600100,
+"act_i": 5,
+"pack": [
+2131
+],
+"mob_acc": 650,
+"dots": [
+[
+"burn",
+3
+],
+[
+"frost",
+3
+]
+],
+"pot_cd": 0,
+"potions": 4,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 12123486,
+"gather": 0,
+"ramp": 3768550,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 36,
+"xp_gained": 3536,
+"sk_cd": [
+400,
+0,
+12000,
+18450
+],
+"sk_used": [
+706,
+385,
+289,
+157
+],
+"buff": [
+"atk",
+320,
+7000
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 2616,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 1h 시드991",
+"tier": 5,
+"dur": 3600000,
+"seed": 991,
+"mode": "combat",
+"build": "staff.pyromancer.core_element",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "3202528846728515641",
+"gold": 2580,
+"xp": 3536,
+"level": 40,
+"kills": 442,
+"deaths": 3,
+"mats": [
+[
+"gem",
+2
+],
+[
+"herb",
+0
+],
+[
+"leather",
+9
+],
+[
+"mana",
+7
+],
+[
+"ore",
+10
+],
+[
+"runeshard",
+3
+],
+[
+"wood",
+6
+]
+],
+"gear": [
+[
+5,
+1205823650,
+3776350
+]
+],
+"hp": 14762,
+"hp_max": 16632,
+"next_at": 3600100,
+"act_i": 1,
+"pack": [
+24000
+],
+"mob_acc": 800,
+"dots": [],
+"pot_cd": 6100,
+"potions": 8,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 12161491,
+"gather": 0,
+"ramp": 3776350,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 72,
+"xp_gained": 3536,
+"sk_cd": [
+2600,
+6150,
+5100,
+8350
+],
+"sk_used": [
+711,
+386,
+289,
+157
+],
+"buff": [
+"atk",
+320,
+100
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 2580,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 8h 시드17",
+"tier": 5,
+"dur": 28800000,
+"seed": 17,
+"mode": "combat",
+"build": "staff.pyromancer.core_element",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "13734159336328589624",
+"gold": 20736,
+"xp": 28344,
+"level": 40,
+"kills": 3543,
+"deaths": 28,
+"mats": [
+[
+"gem",
+35
+],
+[
+"herb",
+0
+],
+[
+"leather",
+69
+],
+[
+"mana",
+56
+],
+[
+"ore",
+102
+],
+[
+"runeshard",
+15
+],
+[
+"wood",
+47
+]
+],
+"gear": [
+[
+5,
+1179408900,
+30191100
+]
+],
+"hp": 12353,
+"hp_max": 16632,
+"next_at": 28800250,
+"act_i": 5,
+"pack": [
+11304
+],
+"mob_acc": 350,
+"dots": [
+[
+"burn",
+3
+],
+[
+"frost",
+3
+]
+],
+"pot_cd": 0,
+"potions": 58,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 96692767,
+"gather": 0,
+"ramp": 30191100,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 522,
+"xp_gained": 28344,
+"sk_cd": [
+0,
+0,
+12000,
+6500
+],
+"sk_used": [
+5667,
+3079,
+2307,
+1253
+],
+"buff": [
+"atk",
+320,
+7000
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 20736,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 8h 시드991",
+"tier": 5,
+"dur": 28800000,
+"seed": 991,
+"mode": "combat",
+"build": "staff.pyromancer.core_element",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "9322185193782233260",
+"gold": 20733,
+"xp": 28424,
+"level": 40,
+"kills": 3553,
+"deaths": 24,
+"mats": [
+[
+"gem",
+52
+],
+[
+"herb",
+4
+],
+[
+"leather",
+69
+],
+[
+"mana",
+49
+],
+[
+"ore",
+122
+],
+[
+"runeshard",
+17
+],
+[
+"wood",
+57
+]
+],
+"gear": [
+[
+5,
+1179384200,
+30215800
+]
+],
+"hp": 8973,
+"hp_max": 16632,
+"next_at": 28800850,
+"act_i": 1,
+"pack": [
+24000
+],
+"mob_acc": 50,
+"dots": [],
+"pot_cd": 0,
+"potions": 65,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 96837033,
+"gather": 0,
+"ramp": 30215800,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 585,
+"xp_gained": 28424,
+"sk_cd": [
+0,
+7500,
+9650,
+18800
+],
+"sk_used": [
+5660,
+3076,
+2311,
+1255
+],
+"buff": [
+"atk",
+320,
+4650
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 20733,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 24h 시드17",
+"tier": 5,
+"dur": 86400000,
+"seed": 17,
+"mode": "combat",
+"build": "staff.pyromancer.core_element",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "13318327878138032852",
+"gold": 61233,
+"xp": 32247,
+"level": 41,
+"kills": 10611,
+"deaths": 83,
+"mats": [
+[
+"gem",
+94
+],
+[
+"herb",
+0
+],
+[
+"leather",
+169
+],
+[
+"mana",
+136
+],
+[
+"ore",
+251
+],
+[
+"runeshard",
+39
+],
+[
+"wood",
+119
+]
+],
+"gear": [
+[
+5,
+1119031450,
+4167950
+]
+],
+"hp": 10652,
+"hp_max": 16632,
+"next_at": 86401150,
+"act_i": 1,
+"pack": [
+1938
+],
+"mob_acc": 500,
+"dots": [
+[
+"burn",
+3
+],
+[
+"frost",
+3
+]
+],
+"pot_cd": 0,
+"potions": 177,
+"halted": false,
+"halt_reason": "",
+"repairs": 1,
+"crafts": 0,
+"salvage": 0,
+"damage": 289816698,
+"gather": 0,
+"ramp": 90568550,
+"gold_out_repair": 840,
+"gold_out_craft": 0,
+"gold_out_potion": 1593,
+"xp_gained": 84888,
+"sk_cd": [
+900,
+0,
+12000,
+2450
+],
+"sk_used": [
+16956,
+9227,
+6925,
+3759
+],
+"buff": [
+"atk",
+320,
+7000
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 61233,
+"xp_consumed": 52641,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 24h 시드991",
+"tier": 5,
+"dur": 86400000,
+"seed": 991,
+"mode": "combat",
+"build": "staff.pyromancer.core_element",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "325083759587126366",
+"gold": 61236,
+"xp": 32599,
+"level": 41,
+"kills": 10655,
+"deaths": 67,
+"mats": [
+[
+"gem",
+138
+],
+[
+"herb",
+0
+],
+[
+"leather",
+196
+],
+[
+"mana",
+133
+],
+[
+"ore",
+261
+],
+[
+"runeshard",
+40
+],
+[
+"wood",
+127
+]
+],
+"gear": [
+[
+5,
+1118947800,
+4251650
+]
+],
+"hp": 9626,
+"hp_max": 16632,
+"next_at": 86400500,
+"act_i": 6,
+"pack": [
+7383
+],
+"mob_acc": 400,
+"dots": [
+[
+"burn",
+3
+],
+[
+"frost",
+3
+]
+],
+"pot_cd": 0,
+"potions": 206,
+"halted": false,
+"halt_reason": "",
+"repairs": 1,
+"crafts": 0,
+"salvage": 0,
+"damage": 290406393,
+"gather": 0,
+"ramp": 90652200,
+"gold_out_repair": 840,
+"gold_out_craft": 0,
+"gold_out_potion": 1854,
+"xp_gained": 85240,
+"sk_cd": [
+2250,
+250,
+8800,
+13400
+],
+"sk_used": [
+17002,
+9232,
+6930,
+3762
+],
+"buff": [
+"atk",
+320,
+3800
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 61236,
+"xp_consumed": 52641,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 채집 1h",
+"tier": 1,
+"dur": 3600000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "3026716864276998639",
+"gold": 0,
+"xp": 0,
+"level": 1,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+13
+],
+[
+"herb",
+11
+],
+[
+"leather",
+7
+],
+[
+"mana",
+6
+],
+[
+"ore",
+11
+],
+[
+"runeshard",
+4
+],
+[
+"wood",
+8
+]
+],
+"gear": [
+[
+1,
+259200000,
+0
+]
+],
+"hp": 1209,
+"hp_max": 1209,
+"next_at": 3660000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 60,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 채집 1h",
+"tier": 3,
+"dur": 3600000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "3026716864276998639",
+"gold": 0,
+"xp": 0,
+"level": 20,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+13
+],
+[
+"herb",
+11
+],
+[
+"leather",
+7
+],
+[
+"mana",
+6
+],
+[
+"ore",
+11
+],
+[
+"runeshard",
+4
+],
+[
+"wood",
+8
+]
+],
+"gear": [
+[
+3,
+604800000,
+0
+]
+],
+"hp": 5199,
+"hp_max": 5199,
+"next_at": 3660000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 60,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 채집 1h",
+"tier": 5,
+"dur": 3600000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 3600000,
+"rng": "3026716864276998639",
+"gold": 0,
+"xp": 0,
+"level": 40,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+18
+],
+[
+"herb",
+16
+],
+[
+"leather",
+8
+],
+[
+"mana",
+10
+],
+[
+"ore",
+19
+],
+[
+"runeshard",
+5
+],
+[
+"wood",
+10
+]
+],
+"gear": [
+[
+5,
+1209600000,
+0
+]
+],
+"hp": 18740,
+"hp_max": 18740,
+"next_at": 3660000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 86,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 채집 8h",
+"tier": 1,
+"dur": 28800000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "5766990840506437335",
+"gold": 0,
+"xp": 0,
+"level": 1,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+64
+],
+[
+"herb",
+76
+],
+[
+"leather",
+70
+],
+[
+"mana",
+56
+],
+[
+"ore",
+127
+],
+[
+"runeshard",
+14
+],
+[
+"wood",
+73
+]
+],
+"gear": [
+[
+1,
+259200000,
+0
+]
+],
+"hp": 1209,
+"hp_max": 1209,
+"next_at": 28860000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 480,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 채집 8h",
+"tier": 3,
+"dur": 28800000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "5766990840506437335",
+"gold": 0,
+"xp": 0,
+"level": 20,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+64
+],
+[
+"herb",
+76
+],
+[
+"leather",
+70
+],
+[
+"mana",
+56
+],
+[
+"ore",
+127
+],
+[
+"runeshard",
+14
+],
+[
+"wood",
+73
+]
+],
+"gear": [
+[
+3,
+604800000,
+0
+]
+],
+"hp": 5199,
+"hp_max": 5199,
+"next_at": 28860000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 480,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 채집 8h",
+"tier": 5,
+"dur": 28800000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "5766990840506437335",
+"gold": 0,
+"xp": 0,
+"level": 40,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+87
+],
+[
+"herb",
+108
+],
+[
+"leather",
+91
+],
+[
+"mana",
+78
+],
+[
+"ore",
+179
+],
+[
+"runeshard",
+18
+],
+[
+"wood",
+99
+]
+],
+"gear": [
+[
+5,
+1209600000,
+0
+]
+],
+"hp": 18740,
+"hp_max": 18740,
+"next_at": 28860000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 660,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 채집 24h",
+"tier": 1,
+"dur": 86400000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "17300972521519311959",
+"gold": 0,
+"xp": 0,
+"level": 1,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+161
+],
+[
+"herb",
+255
+],
+[
+"leather",
+204
+],
+[
+"mana",
+194
+],
+[
+"ore",
+388
+],
+[
+"runeshard",
+52
+],
+[
+"wood",
+186
+]
+],
+"gear": [
+[
+1,
+259200000,
+0
+]
+],
+"hp": 1209,
+"hp_max": 1209,
+"next_at": 86460000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 1440,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 채집 24h",
+"tier": 3,
+"dur": 86400000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "17300972521519311959",
+"gold": 0,
+"xp": 0,
+"level": 20,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+161
+],
+[
+"herb",
+255
+],
+[
+"leather",
+204
+],
+[
+"mana",
+194
+],
+[
+"ore",
+388
+],
+[
+"runeshard",
+52
+],
+[
+"wood",
+186
+]
+],
+"gear": [
+[
+3,
+604800000,
+0
+]
+],
+"hp": 5199,
+"hp_max": 5199,
+"next_at": 86460000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 1440,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 채집 24h",
+"tier": 5,
+"dur": 86400000,
+"seed": 23,
+"mode": "gather",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "17300972521519311959",
+"gold": 0,
+"xp": 0,
+"level": 40,
+"kills": 0,
+"deaths": 0,
+"mats": [
+[
+"gem",
+222
+],
+[
+"herb",
+345
+],
+[
+"leather",
+262
+],
+[
+"mana",
+259
+],
+[
+"ore",
+523
+],
+[
+"runeshard",
+68
+],
+[
+"wood",
+256
+]
+],
+"gear": [
+[
+5,
+1209600000,
+0
+]
+],
+"hp": 18740,
+"hp_max": 18740,
+"next_at": 86460000,
+"act_i": 0,
+"pack": [],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 0,
+"gather": 1935,
+"ramp": 0,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 0,
+"sk_cd": [
+0,
+0,
+0,
+0
+],
+"sk_used": [
+0,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 0,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 24시간 · 10분 분할 재접속",
+"tier": 3,
+"dur": 86400000,
+"seed": 77,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": 600000,
+"gems": null,
+"active": null,
+"online": {
+"t": 86400000,
+"rng": "6467062230028566502",
+"gold": 31772,
+"xp": 1550,
+"level": 24,
+"kills": 10769,
+"deaths": 303,
+"mats": [
+[
+"gem",
+78
+],
+[
+"herb",
+0
+],
+[
+"leather",
+88
+],
+[
+"mana",
+84
+],
+[
+"ore",
+162
+],
+[
+"runeshard",
+11
+],
+[
+"wood",
+75
+]
+],
+"gear": [
+[
+3,
+527018050,
+77781950
+]
+],
+"hp": 920,
+"hp_max": 4704,
+"next_at": 86400100,
+"act_i": 2,
+"pack": [
+2746
+],
+"mob_acc": 0,
+"dots": [],
+"pot_cd": 0,
+"potions": 107,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 52598481,
+"gather": 0,
+"ramp": 77781950,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 535,
+"xp_gained": 32307,
+"sk_cd": [
+3000,
+6700,
+7150,
+0
+],
+"sk_used": [
+23534,
+10811,
+6963,
+0
+],
+"buff": [
+"haste",
+300,
+4150
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 31772,
+"xp_consumed": 30757,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 전투 73시간 (수명 종료·재제작 포함)",
+"tier": 1,
+"dur": 262800000,
+"seed": 5,
+"mode": "combat",
+"build": "greatsword.berserker.core_precision",
+"chunk": null,
+"gems": null,
+"active": null,
+"online": {
+"t": 262800000,
+"rng": "16315641829521098562",
+"gold": 22287,
+"xp": 2058,
+"level": 17,
+"kills": 37313,
+"deaths": 21,
+"mats": [
+[
+"gem",
+52
+],
+[
+"herb",
+1
+],
+[
+"leather",
+28
+],
+[
+"mana",
+28
+],
+[
+"ore",
+43
+],
+[
+"runeshard",
+21
+],
+[
+"wood",
+45
+]
+],
+"gear": [
+[
+1,
+234357200,
+24842800
+]
+],
+"hp": 652,
+"hp_max": 1209,
+"next_at": 262801750,
+"act_i": 5,
+"pack": [
+6
+],
+"mob_acc": 650,
+"dots": [
+[
+"bleed",
+11
+]
+],
+"pot_cd": 0,
+"potions": 93,
+"halted": false,
+"halt_reason": "",
+"repairs": 5,
+"crafts": 1,
+"salvage": 1,
+"damage": 32848959,
+"gather": 0,
+"ramp": 284043650,
+"gold_out_repair": 840,
+"gold_out_craft": 14000,
+"gold_out_potion": 186,
+"xp_gained": 37313,
+"sk_cd": [
+0,
+8000,
+0,
+0
+],
+"sk_used": [
+54858,
+21299,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 22287,
+"xp_consumed": 35255,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T1 전투 8시간 · 보조 젬 8칸",
+"tier": 1,
+"dur": 28800000,
+"seed": 41,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": {
+"Q": [
+"multi",
+"berserk"
+],
+"W": [
+"bleed",
+"aoe"
+],
+"E": [
+"haste",
+"crit"
+],
+"R": [
+"pierce",
+"leech"
+]
+},
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "17714517022192469886",
+"gold": 3325,
+"xp": 341,
+"level": 4,
+"kills": 3349,
+"deaths": 123,
+"mats": [
+[
+"gem",
+6
+],
+[
+"herb",
+0
+],
+[
+"leather",
+5
+],
+[
+"mana",
+10
+],
+[
+"ore",
+14
+],
+[
+"runeshard",
+3
+],
+[
+"wood",
+5
+]
+],
+"gear": [
+[
+1,
+232561850,
+26638150
+]
+],
+"hp": 349,
+"hp_max": 1094,
+"next_at": 28800200,
+"act_i": 5,
+"pack": [
+289
+],
+"mob_acc": 500,
+"dots": [],
+"pot_cd": 0,
+"potions": 12,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 2731943,
+"gather": 0,
+"ramp": 26638150,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 24,
+"xp_gained": 3349,
+"sk_cd": [
+3450,
+0,
+0,
+0
+],
+"sk_used": [
+6850,
+0,
+0,
+0
+],
+"buff": [
+"",
+0,
+0
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 3325,
+"xp_consumed": 3008,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T3 전투 8시간 · 보조 젬 8칸",
+"tier": 3,
+"dur": 28800000,
+"seed": 41,
+"mode": "combat",
+"build": "grimoire.arcanist.hyb_storm",
+"chunk": null,
+"gems": {
+"Q": [
+"multi",
+"berserk"
+],
+"W": [
+"bleed",
+"aoe"
+],
+"E": [
+"haste",
+"crit"
+],
+"R": [
+"pierce",
+"leech"
+]
+},
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "8993019268419525263",
+"gold": 14358,
+"xp": 578,
+"level": 22,
+"kills": 4786,
+"deaths": 0,
+"mats": [
+[
+"gem",
+24
+],
+[
+"herb",
+48
+],
+[
+"leather",
+46
+],
+[
+"mana",
+47
+],
+[
+"ore",
+98
+],
+[
+"runeshard",
+7
+],
+[
+"wood",
+26
+]
+],
+"gear": [
+[
+3,
+576684500,
+28115500
+]
+],
+"hp": 5059,
+"hp_max": 5083,
+"next_at": 28800300,
+"act_i": 3,
+"pack": [
+641
+],
+"mob_acc": 700,
+"dots": [
+[
+"bleed",
+34
+]
+],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 31512508,
+"gather": 0,
+"ramp": 28115500,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 14358,
+"sk_cd": [
+1400,
+4500,
+3250,
+0
+],
+"sk_used": [
+6091,
+3327,
+2943,
+0
+],
+"buff": [
+"haste",
+320,
+2450
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 14358,
+"xp_consumed": 13780,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 8시간 · 보조 젬 8칸",
+"tier": 5,
+"dur": 28800000,
+"seed": 41,
+"mode": "combat",
+"build": "staff.pyromancer.core_element",
+"chunk": null,
+"gems": {
+"Q": [
+"multi",
+"berserk"
+],
+"W": [
+"bleed",
+"aoe"
+],
+"E": [
+"haste",
+"crit"
+],
+"R": [
+"pierce",
+"leech"
+]
+},
+"active": null,
+"online": {
+"t": 28800000,
+"rng": "12127640246867143154",
+"gold": 27198,
+"xp": 36264,
+"level": 40,
+"kills": 4533,
+"deaths": 0,
+"mats": [
+[
+"gem",
+56
+],
+[
+"herb",
+80
+],
+[
+"leather",
+88
+],
+[
+"mana",
+71
+],
+[
+"ore",
+130
+],
+[
+"runeshard",
+14
+],
+[
+"wood",
+67
+]
+],
+"gear": [
+[
+5,
+1178452100,
+31147900
+]
+],
+"hp": 15997,
+"hp_max": 16632,
+"next_at": 28800350,
+"act_i": 4,
+"pack": [
+4721
+],
+"mob_acc": 750,
+"dots": [
+[
+"burn",
+3
+],
+[
+"frost",
+3
+]
+],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 158619980,
+"gather": 0,
+"ramp": 31147900,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 36264,
+"sk_cd": [
+2750,
+5800,
+4550,
+450
+],
+"sk_used": [
+5393,
+3034,
+3034,
+1297
+],
+"buff": [
+"atk",
+320,
+1950
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 27198,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+},
+{
+"label": "T5 전투 8시간 · 메인 스킬 젬 교체+보조 젬",
+"tier": 5,
+"dur": 28800000,
+"seed": 53,
+"mode": "combat",
+"build": "twin.bladedancer.core_burst",
+"chunk": null,
+"gems": {
+"Q": [
+"multi"
+],
+"W": [
+"bleed"
+],
+"E": [
+"haste"
+]
+},
+"active": {
+"q": "pyromancer_q",
+"w": "cryomancer_w",
+"e": "templar_e"
+},
+"online": {
+"t": 28800000,
+"rng": "7306397728701627312",
+"gold": 16998,
+"xp": 22664,
+"level": 40,
+"kills": 2833,
+"deaths": 0,
+"mats": [
+[
+"gem",
+49
+],
+[
+"herb",
+60
+],
+[
+"leather",
+47
+],
+[
+"mana",
+47
+],
+[
+"ore",
+94
+],
+[
+"runeshard",
+15
+],
+[
+"wood",
+47
+]
+],
+"gear": [
+[
+5,
+1182383650,
+27216350
+]
+],
+"hp": 16957,
+"hp_max": 16957,
+"next_at": 28800300,
+"act_i": 3,
+"pack": [
+2672
+],
+"mob_acc": 800,
+"dots": [
+[
+"burn",
+141
+],
+[
+"frost",
+150
+]
+],
+"pot_cd": 0,
+"potions": 0,
+"halted": false,
+"halt_reason": "",
+"repairs": 0,
+"crafts": 0,
+"salvage": 0,
+"damage": 69712643,
+"gather": 0,
+"ramp": 27216350,
+"gold_out_repair": 0,
+"gold_out_craft": 0,
+"gold_out_potion": 0,
+"xp_gained": 22664,
+"sk_cd": [
+3600,
+3800,
+6250,
+7950
+],
+"sk_used": [
+6788,
+3064,
+2571,
+1415
+],
+"buff": [
+"leech",
+3500,
+3850
+],
+"shield": 0
+},
+"ledger": {
+"expect_gold": 16998,
+"xp_consumed": 0,
+"gold_ok": true,
+"xp_ok": true,
+"negative": false
+},
+"online_equals_offline": true
+}
+]

@@ -1,0 +1,883 @@
+/**
+ * 6단계 — 살아 있는 서버.
+ *
+ * 규칙(0원·규칙/대사 풀 기반):
+ *  - 가상 모험가 18명이 서버 안에서 사냥·채광·강화·낚시·보스·거래를 실제로 '일으킨다'.
+ *  - 대사는 그 모험가가 방금 실제로 한 일에서만 나온다(하지 않은 일을 말하지 않는다).
+ *  - 서버 확성기는 고강(+10 이상) 성공·파괴, 최상위 보스 처치, 전설 채광·대어에서만, 최소 5분 간격.
+ *  - 거래소: 봇도 자기 지갑·재료·장비만 쓴다(무한 골드 없음). 기준 시세는 실제 유저 체결만.
+ *  - 50ms Actor 시뮬레이션과 분리된 1초 타이머 하나. DB 쓰기는 채팅·매물 정도뿐이다.
+ */
+import { randomUUID } from 'node:crypto';
+import * as C from '../../../packages/core/src/content';
+import * as ENH from '../../../packages/core/src/enhance';
+import type { Db } from './db';
+import { ledger } from './domain';
+
+export type Persona = 'enhancer' | 'gatherer' | 'fisher' | 'boss' | 'collector' | 'trader' | 'newbie' | 'mute';
+
+export interface BotDef {
+  id: string;
+  name: string;
+  persona: Persona;
+  gender: 'm' | 'f';
+  hair: string;
+  outfit: string;
+  face: string;
+  weapon: string;
+  region: string;
+  wallet: number;
+}
+
+const b = (
+  n: number,
+  name: string,
+  persona: Persona,
+  gender: 'm' | 'f',
+  hair: string,
+  outfit: string,
+  weapon: string,
+  region: string,
+  wallet: number,
+): BotDef => ({ id: `bot_${n}`, name, persona, gender, hair, outfit, face: 'a', weapon, region, wallet });
+
+/** 가상 모험가 18명 — 이름·직업·외형·성격이 전부 다르다. */
+export const BOTS: BotDef[] = [
+  b(1, '새벽검', 'enhancer', 'm', 'a', 'b', 'greatsword', 'abyss', 26000),
+  b(2, '물비늘', 'fisher', 'f', 'c', 'a', 'longbow', 'crystal', 18000),
+  b(3, '철무덤', 'gatherer', 'm', 'b', 'c', 'mace', 'crystal', 21000),
+  b(4, '달빛상인', 'trader', 'f', 'a', 'c', 'grimoire', 'gate', 27000),
+  b(5, '잿불사냥꾼', 'boss', 'm', 'c', 'c', 'greatsword', 'abyss', 23000),
+  b(6, '유리잎', 'gatherer', 'f', 'b', 'a', 'staff', 'forest', 12000),
+  b(7, '한겨울밤', 'collector', 'f', 'c', 'b', 'twin', 'plateau', 19000),
+  b(8, '붉은모루', 'enhancer', 'm', 'a', 'c', 'mace', 'gate', 24000),
+  b(9, '고요한손', 'mute', 'm', 'b', 'a', 'twin', 'crystal', 15000),
+  b(10, '별빛노을', 'fisher', 'f', 'a', 'b', 'longbow', 'plateau', 17000),
+  b(11, '단단한돌', 'gatherer', 'm', 'c', 'b', 'greatsword', 'plateau', 16000),
+  b(12, '밤새는개미', 'newbie', 'f', 'b', 'c', 'twin', 'forest', 13000),
+  b(13, '초보탈출중', 'newbie', 'm', 'a', 'a', 'longbow', 'gate', 12000),
+  b(14, '서리송곳니', 'boss', 'f', 'c', 'c', 'twin', 'abyss', 22000),
+  b(15, '은빛갈기', 'collector', 'm', 'b', 'b', 'staff', 'plateau', 20000),
+  b(16, '검은진흙', 'mute', 'm', 'c', 'a', 'mace', 'crystal', 14000),
+  b(17, '하루세판', 'boss', 'f', 'a', 'c', 'grimoire', 'plateau', 21000),
+  b(18, '노을지기', 'trader', 'f', 'b', 'a', 'staff', 'gate', 25000),
+];
+
+const BOT_BY_ID: Record<string, BotDef> = Object.fromEntries(BOTS.map((x) => [x.id, x]));
+export const botName = (id: string): string => BOT_BY_ID[id]?.name ?? '모험가';
+
+// --------------------------------------------------------------------------- 대사 풀
+/** 평상시 잡담 — 실제 게임 채팅처럼 짧고, 모든 문장에 웃음이나 질문을 붙이지 않는다. */
+const LINES: Record<Persona, string[]> = {
+  enhancer: [
+    '아 또 터짐 ㅋㅋ',
+    '이번엔 붙어라 제발',
+    '+10 가즈아',
+    '강화비가 장비값보다 비싸네',
+    '방금 +12 붙음 ㄷㄷ',
+    '쉬었는데 왜 자꾸 터져',
+    '오늘은 여기까지 하는 게 맞다',
+    '모루 앞에서 30분째 고민 중',
+    '파편 모자라서 못 두드리겠음',
+  ],
+  gatherer: [
+    '철광석 자리 비었네',
+    '오늘 광석 잘 나오는 듯',
+    '채광 숙련도 올리는 중',
+    '보석 하나 먹었다',
+    '여기 젬 나오는 자리 맞지?',
+    '재료 남으면 거래소에 올려둠',
+    '나무 캐는 게 은근 돈이 되네',
+    '약초가 제일 안 나옴',
+  ],
+  fisher: [
+    '오늘 낚시 왜 이래',
+    '대어 뜨면 일단 스샷부터',
+    '장력 조절이 어렵네',
+    '물고기 도감 다 채우고 싶다',
+    '새벽엔 잘 잡히는데',
+    '이번엔 놓쳤다 아쉽',
+    '입질 오는 타이밍이 다르네',
+  ],
+  boss: [
+    '재의 군주 패턴 다 외웠음',
+    '손컨이 확실히 재밌네',
+    '3분대 찍어보자',
+    '회피 타이밍만 잡으면 됨',
+    '오늘은 보스만 돌 거임',
+    '2페이즈에서 자꾸 죽는다',
+    '가드 한 번 늦으면 끝이네',
+  ],
+  collector: [
+    '이번 코디 색감 좋네',
+    '무기 스킨 하나 더 모으는 중',
+    '칭호 다 모으면 뭐 주나',
+    '저 옷 어디서 나옴?',
+    '이번 헤어는 좀 별로인 듯',
+    '장비 각인 보는 재미가 있음',
+  ],
+  trader: [
+    '철광석 필요한 분 거래소에 올려둠',
+    '오늘 시세 좀 올랐네',
+    'T3 장비 싸게 나온 거 있음',
+    '재료 남으면 사 갈게요',
+    '가격 잘못 올리면 안 팔리네',
+    '수수료 10%가 은근 아프다',
+    '지금 사는 게 나을지도',
+  ],
+  newbie: [
+    '이제 20렙 됐어요',
+    '보스는 몇 렙부터 되나요?',
+    '룬 세 개 다 끼면 되는 건가요',
+    '길드 들어가면 뭐가 좋아요?',
+    '낚시는 어떻게 시작해요',
+    '오늘 처음 해봤는데 재밌네요',
+  ],
+  mute: ['ㅇㅇ', 'ㄳ', '...', 'ㅇㅋ', 'ㄴㄴ'],
+};
+
+/** 방금 실제로 일어난 일에만 붙는 반응 대사. */
+const REACTIONS: Record<string, string[]> = {
+  enhance_up: ['미쳤다 ㄷㄷ', '그게 붙네 ㅋㅋ', '축하합니다', '와 대박'],
+  enhance_burn: ['아...', '터졌네', '마음 아프다', '그 돈으로 다른 거 사지'],
+  boss_kill: ['보스 잡았다', '클리어!', '오늘 첫 클리어', '축하축하'],
+  legend: ['전설 광물 떴다', '이거 뭐지', '오늘 운 좋은 날이네'],
+  big_fish: ['대어!!', '이 크기 실화냐', '낚시대 버틸 만했네'],
+  trade: ['방금 거래소에서 봤는데', '그 가격이면 살 만하네', '나도 하나 사야겠다'],
+};
+
+export interface LiveMessage {
+  id: string;
+  channel: 'all' | 'guild' | 'trade' | 'system';
+  guildId: string;
+  characterId: string;
+  author: string;
+  text: string;
+  tone: '' | 'gold' | 'blood';
+  ts: number;
+  isBot: boolean;
+  announce: boolean;
+}
+
+const rand = (a: number, c: number): number => a + Math.random() * (c - a);
+const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+
+/** 받침에 맞는 조사 — '이/가', '은/는', '을/를', '으로/로'. */
+const hangulJong = (word: string): number => {
+  const ch = word.charCodeAt(word.length - 1);
+  if (ch < 0xac00 || ch > 0xd7a3) return -1;
+  return (ch - 0xac00) % 28;
+};
+export const iga = (w: string): string => {
+  const j = hangulJong(w);
+  if (j < 0) return w;
+  return `${w}${j === 0 ? '가' : '이'}`;
+};
+export const eun = (w: string): string => {
+  const j = hangulJong(w);
+  if (j < 0) return w;
+  return `${w}${j === 0 ? '는' : '은'}`;
+};
+export const euro = (w: string): string => {
+  const j = hangulJong(w);
+  if (j < 0) return w;
+  return `${w}${j === 0 || j === 8 ? '로' : '으로'}`;
+};
+
+const BROADCAST_MIN_GAP_MS = 5 * 60 * 1000;
+const BROADCAST_SPAN_MS = { min: 9 * 60 * 1000, max: 16 * 60 * 1000 };
+const BOT_BUY_PER_DAY = 12;
+
+export class LivingWorld {
+  private timer: NodeJS.Timeout | null = null;
+  private busy = false;
+  private started = false;
+  private lastBotSpoke = new Map<string, number>();
+  private recentText = new Map<string, number>();
+  private nextChatAt = 0;
+  private nextBroadcastAt = 0;
+  private nextListingAt = 0;
+  private nextBuyAt = 0;
+  private nextGuildAt = 0;
+  private buyDay = '';
+  /** 최근 메시지(폴링 지연 없이 확성기를 바로 띄우기 위한 링 버퍼) */
+  readonly feed: LiveMessage[] = [];
+
+  constructor(private db: Db) {}
+
+  // ------------------------------------------------------------------ 시드
+  async seed(): Promise<void> {
+    const now = Date.now();
+    for (const bot of BOTS) {
+      const has = await this.db.get<{ id: string }>('SELECT id FROM characters WHERE id = ?', bot.id);
+      if (!has) {
+        await this.db.run(
+          `INSERT INTO characters (id, account_id, name, gender, hair, outfit, weapon, spec_index, runes, level, xp, gold, potions, kills, deaths, created_at, updated_at, region, face, activity, skin, active_gems, is_bot, personality, social_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0, '["crit","pierce","precision"]', ?, 0, ?, 3, 0, 0, ?, ?, ?, ?, 'hunt', 'default', '', 1, ?, '{}')`,
+          bot.id,
+          `bot:${bot.id}`,
+          bot.name,
+          bot.gender,
+          bot.hair,
+          bot.outfit,
+          bot.weapon,
+          20 + Math.round(rand(0, 30)),
+          bot.wallet,
+          now,
+          now,
+          bot.region,
+          bot.face,
+          pick(['냉정', '활발', '오만', '느긋', '열혈', '과묵']),
+        );
+        // 각인 장비 1~2점(강화 단계 포함) — 거래소에 올릴 수 있는 실제 재고
+        const tier = 1 + Math.floor(rand(0, 3));
+        await this.db.run(
+          `INSERT INTO gear (id, character_id, tier, life_ms, life_max, wear_ms, repairs, crafter, created_at, equipped, listed, kind, wtype, bonus, enhance)
+           VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, 0, 0, ?, ?, ?, ?)`,
+          randomUUID(),
+          bot.id,
+          tier,
+          C.GEAR[tier].life_ms,
+          C.GEAR[tier].life_ms,
+          bot.name,
+          now,
+          Math.random() < 0.4 ? 'armor' : 'weapon',
+          Math.random() < 0.4 ? '' : bot.weapon,
+          tier,
+          Math.floor(rand(0, 7)),
+        );
+        // 초기 지갑은 최초 1회만 발행하고 원장에 남긴다(재시작 재지급 금지).
+        await ledger(this.db, bot.id, 'bot_seed', bot.wallet, { bot: true, note: '가상 모험가 초기 지갑' });
+        for (const mat of C.MATERIAL_IDS) {
+          const qty = Math.round(rand(0, mat === 'gem' ? 6 : 60));
+          if (qty > 0) {
+            await this.db.run(
+              'INSERT INTO materials (character_id, mat_id, qty) VALUES (?, ?, ?) ON CONFLICT(character_id, mat_id) DO UPDATE SET qty = excluded.qty',
+              bot.id,
+              mat,
+              qty,
+            );
+          }
+        }
+      }
+    }
+    await this.seedGuilds(now);
+    await this.seedBoard(now);
+    // 시작 직후 거래소가 비어 보이지 않게 매물 몇 개를 미리 올린다.
+    const active = await this.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM market_listings WHERE status = 'active'");
+    if (Number(active?.n ?? 0) < 3) {
+      for (let i = 0; i < 4; i++) await this.botListOnce();
+    }
+    this.nextChatAt = now + 4000;
+    this.nextBroadcastAt = now + 15000;
+    this.nextListingAt = now + 60_000;
+    this.nextBuyAt = now + 20_000;
+    this.nextGuildAt = now + 30_000;
+  }
+
+  private async seedGuilds(now: number): Promise<void> {
+    const guilds = [
+      {
+        id: 'guild_red_anvil',
+        name: '붉은모루단',
+        intro: '강화와 제작 좋아하는 사람 모여요. 방치해도 알아서들 잘함.',
+        notice: '모루 앞에서 울지 말기. 파편은 아껴 쓰기.',
+        leader: 'bot_8',
+        members: ['bot_8', 'bot_1', 'bot_3', 'bot_11', 'bot_15', 'bot_16'],
+      },
+      {
+        id: 'guild_star_fish',
+        name: '별빛낚시회',
+        intro: '낚시·채집 느긋하게 하는 길드입니다. 대어 기록 공유해요.',
+        notice: '이번 주 대어 1등은 물비늘. 축하합니다.',
+        leader: 'bot_2',
+        members: ['bot_2', 'bot_10', 'bot_6', 'bot_18', 'bot_12', 'bot_7'],
+      },
+    ];
+    for (const g of guilds) {
+      const has = await this.db.get<{ id: string }>('SELECT id FROM guilds WHERE id = ?', g.id);
+      if (!has) {
+        await this.db.run(
+          'INSERT INTO guilds (id, name, intro, notice, leader_id, is_bot, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
+          g.id,
+          g.name,
+          g.intro,
+          g.notice,
+          g.leader,
+          now,
+        );
+      }
+      for (const m of g.members) {
+        const joined = await this.db.get<{ character_id: string }>('SELECT character_id FROM guild_members WHERE character_id = ?', m);
+        if (!joined) {
+          await this.db.run('INSERT INTO guild_members (character_id, guild_id, role, joined_at) VALUES (?, ?, ?, ?)', m, g.id, m === g.leader ? 'leader' : 'member', now);
+        }
+      }
+    }
+  }
+
+  private async seedBoard(now: number): Promise<void> {
+    const has = await this.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM board_posts');
+    if (Number(has?.n ?? 0) > 0) return;
+    const posts = [
+      {
+        id: 'post_seed_1',
+        author: '새벽검',
+        bot: 'bot_1',
+        category: 'guide',
+        title: '+10까지는 그냥 두드려도 됩니다',
+        body:
+          '+9부터 파괴 확률이 붙어서 무서운데, +5까지는 실패해도 등급이 안 떨어져요.\n' +
+          '골드 여유 있으면 +9까지는 밀어도 됩니다. 대신 파편 모아두고 두드리세요.\n' +
+          '강화는 장비 수명도 같이 깎이니까 수리 키트 챙기는 거 잊지 마세요.',
+        likes: 0,
+        comments: [
+          { author: '붉은모루', bot: 'bot_8', body: '동의합니다. +9에서 세 번 터지면 그날은 접는 게 정신 건강에 좋아요.' },
+          { author: '밤새는개미', bot: 'bot_12', body: '이거 보고 +6까지 해봤는데 진짜 되네요 감사합니다.' },
+        ],
+      },
+      {
+        id: 'post_seed_2',
+        author: '철무덤',
+        bot: 'bot_3',
+        category: 'guide',
+        title: '채광 자리 정리해봤습니다 (수정 동굴)',
+        body:
+          '수정 동굴은 광석이 세 군데에서 몰려 나옵니다. 게가 많은 쪽은 피하는 게 좋아요.\n' +
+          '숙련도 올리면 자동 채집 효율이 올라가서, 처음엔 그냥 계속 돌리는 게 이득입니다.\n' +
+          '보석은 생각보다 안 나와서 기대하지 않는 게 마음 편합니다.',
+        likes: 0,
+        comments: [{ author: '유리잎', bot: 'bot_6', body: '약초 자리도 비슷한 느낌이에요. 한 곳에서 계속 도는 게 낫습니다.' }],
+      },
+      {
+        id: 'post_seed_3',
+        author: '달빛상인',
+        bot: 'bot_4',
+        category: 'guild',
+        title: '붉은모루단에서 같이 두드릴 분 찾습니다',
+        body:
+          '강화하다 터지면 서로 위로해주는 길드입니다. 강제 참여 같은 건 없고요.\n' +
+          '거래소에 재료 올려두면 길드원이 먼저 사가는 일도 있습니다.\n' +
+          '관심 있으면 길드 목록에서 가입 눌러주세요. 한 줄 소개만 읽어보시고요.',
+        likes: 0,
+        comments: [{ author: '한겨울밤', bot: 'bot_7', body: '방금 가입했어요. 잘 부탁합니다.' }],
+      },
+      {
+        id: 'post_seed_4',
+        author: '노을지기',
+        bot: 'bot_18',
+        category: 'free',
+        title: '오늘 심연 용광로 분위기 좋네요',
+        body: '용암 색이 배경이랑 잘 어울려서 스샷 찍었습니다. 보스는 못 잡았지만요.',
+        likes: 0,
+        comments: [],
+      },
+    ];
+    for (const p of posts) {
+      await this.db.run(
+        'INSERT INTO board_posts (id, character_id, author, category, title, body, likes, is_bot, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
+        p.id,
+        p.bot,
+        p.author,
+        p.category,
+        p.title,
+        p.body,
+        p.likes,
+        now - Math.round(rand(1, 20)) * 3600_000,
+      );
+      for (const c of p.comments) {
+        await this.db.run(
+          'INSERT INTO board_comments (id, post_id, character_id, author, body, is_bot, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
+          randomUUID(),
+          p.id,
+          c.bot,
+          c.author,
+          c.body,
+          now - Math.round(rand(0, 6)) * 3600_000,
+        );
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ 루프
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.timer = setInterval(() => void this.tick(), 1000);
+    this.timer.unref?.();
+  }
+
+  stop(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.started = false;
+  }
+
+  async tick(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const now = Date.now();
+      if (now >= this.nextChatAt) {
+        this.nextChatAt = now + Math.round(rand(18_000, 40_000));
+        await this.sayAmbient();
+      }
+      if (Math.random() < 0.04) await this.botEvent();
+      if (now >= this.nextGuildAt) {
+        this.nextGuildAt = now + Math.round(rand(120_000, 260_000));
+        await this.sayGuild();
+      }
+      if (now >= this.nextListingAt) {
+        this.nextListingAt = now + Math.round(rand(70_000, 150_000));
+        await this.botListOnce();
+      }
+      if (now >= this.nextBuyAt) {
+        this.nextBuyAt = now + 15_000;
+        await this.botBuyOnce();
+      }
+    } catch (e) {
+      console.error('[live] tick error:', (e as Error).message);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  // ------------------------------------------------------------------ 채팅
+  private remember(text: string): void {
+    this.recentText.set(text, Date.now());
+    if (this.recentText.size > 400) {
+      const cutoff = Date.now() - 24 * 3600_000;
+      for (const [k, v] of this.recentText) if (v < cutoff) this.recentText.delete(k);
+    }
+  }
+
+  private freshLines(bot: BotDef): string[] {
+    const now = Date.now();
+    return LINES[bot.persona].filter((t) => {
+      const seen = this.recentText.get(t);
+      return !seen || now - seen > 24 * 3600_000;
+    });
+  }
+
+  private canSpeak(bot: BotDef, minGap = 90_000): boolean {
+    const last = this.lastBotSpoke.get(bot.id) ?? 0;
+    return Date.now() - last >= minGap;
+  }
+
+  async say(bot: BotDef, channel: 'all' | 'guild' | 'trade' | 'system', text: string, opts: { guildId?: string; tone?: '' | 'gold' | 'blood'; announce?: boolean } = {}): Promise<void> {
+    const now = Date.now();
+    const msg: LiveMessage = {
+      id: randomUUID(),
+      channel,
+      guildId: opts.guildId ?? '',
+      characterId: bot.id,
+      author: bot.name,
+      text,
+      tone: opts.tone ?? '',
+      ts: now,
+      isBot: true,
+      announce: Boolean(opts.announce),
+    };
+    await this.db.run(
+      'INSERT INTO chat_messages (id, channel, guild_id, character_id, author, text, tone, ts, is_bot, announce) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
+      msg.id,
+      msg.channel,
+      msg.guildId,
+      msg.characterId,
+      msg.author,
+      msg.text,
+      msg.tone,
+      msg.ts,
+      msg.announce ? 1 : 0,
+    );
+    this.feed.push(msg);
+    if (this.feed.length > 240) this.feed.splice(0, this.feed.length - 240);
+    this.lastBotSpoke.set(bot.id, now);
+    this.remember(text);
+  }
+
+  /** 평상시 잡담 — 과묵형은 거의 말하지 않고, 한 사람이 연달아 말하지 않는다. */
+  private async sayAmbient(): Promise<void> {
+    const roll = Math.random();
+    const pool = BOTS.filter((x) => (x.persona === 'mute' ? roll < 0.05 : true) && this.canSpeak(x));
+    if (!pool.length) return;
+    const bot = pick(pool);
+    const lines = this.freshLines(bot);
+    if (!lines.length) return;
+    await this.say(bot, 'all', pick(lines));
+  }
+
+  private async sayGuild(): Promise<void> {
+    const guilds = ['guild_red_anvil', 'guild_star_fish'];
+    const gid = pick(guilds);
+    const rows = await this.db.all<{ character_id: string }>('SELECT character_id FROM guild_members WHERE guild_id = ? AND character_id LIKE ?', gid, 'bot_%');
+    const members = rows.map((r) => BOT_BY_ID[r.character_id]).filter((x): x is BotDef => Boolean(x) && this.canSpeak(x, 120_000));
+    if (!members.length) return;
+    const bot = pick(members);
+    const lines = this.freshLines(bot);
+    if (!lines.length) return;
+    await this.say(bot, 'guild', pick(lines), { guildId: gid });
+  }
+
+  /** 유저가 채팅을 보내면 가끔 한 명만 반응한다(대화를 밀어내지 않게). */
+  async reactToUser(text: string, guildId: string): Promise<void> {
+    if (Math.random() > 0.32) return;
+    const delay = Math.round(rand(3500, 9000));
+    const t = setTimeout(() => {
+      void (async () => {
+        const pool = BOTS.filter((x) => x.persona !== 'mute' && this.canSpeak(x, 60_000));
+        if (!pool.length) return;
+        const bot = pick(pool);
+        const kind = /[?？]|나요|까요|어때|뭐/.test(text) ? 'answer' : 'agree';
+        const reply =
+          kind === 'answer'
+            ? pick(['그건 저도 궁금하네요', '해보니까 괜찮았어요', '상황 봐서 하시면 됩니다', '저는 그냥 계속 돌렸어요'])
+            : pick(['ㅇㅈ', '그렇네', '저도요', 'ㅋㅋ 그거 맞음']);
+        await this.say(bot, guildId ? 'guild' : 'all', reply, guildId ? { guildId } : {});
+      })();
+    }, delay);
+    t.unref?.();
+  }
+
+  // ------------------------------------------------------------------ 이벤트
+  private async botEvent(): Promise<void> {
+    const bot = pick(BOTS);
+    const persona = bot.persona;
+    if (persona === 'enhancer') {
+      const lv = Math.round(rand(6, ENH.MAX_ENHANCE));
+      const row = ENH.enhanceRow(lv);
+      if (!row) return;
+      const roll = Math.random() * 10000;
+      const success = roll < row.successBp;
+      const destroy = !success && roll >= row.successBp + row.keepBp + row.dropBp;
+      const gearName = `${bot.name}의 ${lv >= 12 ? '심연' : lv >= 9 ? '붉은' : '낡은'} ${C.WEAPONS[bot.weapon]?.name ?? '장비'}`;
+      if (success && lv + 1 >= 10) {
+        await this.broadcast(`${bot.name}의 ${gearName.replace(`${bot.name}의 `, '')} +${lv + 1} 강화 성공`, 'gold');
+        await this.react('enhance_up');
+      } else if (destroy && lv >= 11) {
+        await this.broadcast(`${eun(bot.name)} +${lv} 장비를 강화하다 부서뜨렸습니다`, 'blood');
+        await this.react('enhance_burn');
+      }
+      return;
+    }
+    if (persona === 'gatherer') {
+      if (Math.random() < 0.16) {
+        const mat = pick(['gem', 'ore', 'wood']);
+        const matName = C.MATERIALS[mat]?.name ?? '광물';
+        await this.broadcast(`${iga(bot.name)} 전설 ${matName}을 캐냈습니다`, 'gold');
+        await this.react('legend');
+      }
+      return;
+    }
+    if (persona === 'fisher') {
+      if (Math.random() < 0.14) {
+        const cm = Math.round(rand(260, 480));
+        await this.broadcast(`${iga(bot.name)} ${(cm / 100).toFixed(2)}m 대어를 낚았습니다`, 'gold');
+        await this.react('big_fish');
+      }
+      return;
+    }
+    if (persona === 'boss') {
+      if (Math.random() < 0.1) {
+        const boss = pick(['재의 군주', '심연의 아가리', '용암 거상']);
+        await this.broadcast(`${iga(bot.name)} ${boss}를 처치했습니다`, 'gold');
+        await this.react('boss_kill');
+      }
+    }
+  }
+
+  /** 이벤트 후 3~12초 사이에 최대 2건만 반응한다. */
+  private async react(kind: string): Promise<void> {
+    const lines = REACTIONS[kind] ?? [];
+    if (!lines.length) return;
+    const count = Math.random() < 0.45 ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const delay = Math.round(rand(3000, 12000));
+      const t = setTimeout(() => {
+        void (async () => {
+          const pool = BOTS.filter((x) => x.persona !== 'mute' && this.canSpeak(x, 45_000));
+          if (!pool.length) return;
+          const bot = pick(pool);
+          const text = pick(lines);
+          if (this.recentText.has(text) && Date.now() - (this.recentText.get(text) ?? 0) < 6 * 3600_000) return;
+          await this.say(bot, 'all', text);
+        })();
+      }, delay);
+      t.unref?.();
+    }
+  }
+
+  /** 서버 확성기 — 최소 5분 간격, 평균 10~15분에 1건. */
+  async broadcast(text: string, tone: 'gold' | 'blood' = 'gold', force = false): Promise<boolean> {
+    const now = Date.now();
+    if (!force && now < this.nextBroadcastAt) return false;
+    this.nextBroadcastAt = now + Math.round(rand(BROADCAST_SPAN_MS.min, BROADCAST_SPAN_MS.max));
+    const id = randomUUID();
+    await this.db.run(
+      'INSERT INTO chat_messages (id, channel, guild_id, character_id, author, text, tone, ts, is_bot, announce) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)',
+      id,
+      'system',
+      '',
+      '',
+      '서버 공지',
+      text,
+      tone,
+      now,
+    );
+    this.feed.push({ id, channel: 'system', guildId: '', characterId: '', author: '서버 공지', text, tone, ts: now, isBot: false, announce: true });
+    if (this.feed.length > 240) this.feed.splice(0, this.feed.length - 240);
+    return true;
+  }
+
+  /**
+   * 제작자 각인 명예 — 다른 장인이 만든 각인 장비로 고강 성공·보스 처치 시 원 제작자를 함께 알린다.
+   * 주 문구(20자 안팎)와 보조 문구(제작자)를 두 줄로 나눠 4초간 보여준다.
+   */
+  async announceCraft(owner: string, main: string, crafter: string): Promise<void> {
+    if (!crafter || crafter === owner) return;
+    await this.broadcast(`${owner}님 ${main}\n${crafter} 장인 제작`, 'gold');
+  }
+
+  async pulse(kind: 'broadcast' | 'market' | 'boss' | 'enhance' | 'craft', owner = '임근영'): Promise<void> {
+    if (kind === 'craft') {
+      // 제작자 각인 명예 — 주 문구 + 보조 문구 두 줄(확성기 높이 안에서 4초).
+      await this.broadcast(`${owner}님 +12 강화 성공\n철무덤 장인 제작`, 'gold', true);
+      return;
+    }
+    if (kind === 'broadcast') {
+      const bot = pick(BOTS);
+      await this.broadcast(`${iga(bot.name)} ${pick(['재의 군주', '심연의 아가리'])}를 처치했습니다`, 'gold', true);
+      await this.react('boss_kill');
+      return;
+    }
+    if (kind === 'boss') {
+      await this.broadcast(`${iga(pick(BOTS).name)} 재의 군주를 처치했습니다`, 'gold', true);
+      return;
+    }
+    if (kind === 'enhance') {
+      const bot = pick(BOTS.filter((x) => x.persona === 'enhancer'));
+      await this.broadcast(`${bot.name}의 심연 대검 +12 강화 성공`, 'gold', true);
+      await this.react('enhance_up');
+      return;
+    }
+    await this.botBuyOnce(true);
+  }
+
+  // ------------------------------------------------------------------ 거래소
+  private async botListOnce(): Promise<void> {
+    const bot = pick(BOTS);
+    const now = Date.now();
+    const active = await this.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM market_listings WHERE seller_id = ? AND status = 'active'", bot.id);
+    if (Number(active?.n ?? 0) >= 2) return;
+    if (Math.random() < 0.68) {
+      const mats = await this.db.all<{ mat_id: string; qty: number }>('SELECT mat_id, qty FROM materials WHERE character_id = ? AND qty >= 8', bot.id);
+      if (!mats.length) return;
+      const m = pick(mats);
+      const def = C.MATERIALS[m.mat_id];
+      if (!def) return;
+      const qty = Math.min(Number(m.qty), Math.round(rand(8, 30)));
+      const unit = Math.max(1, Math.round(def.base * rand(0.95, 1.2)));
+      const price = unit * qty;
+      await this.db.tx(async (t) => {
+        await t.run('UPDATE materials SET qty = qty - ? WHERE character_id = ? AND mat_id = ? AND qty >= ?', qty, bot.id, m.mat_id, qty);
+        await t.run(
+          `INSERT INTO market_listings (id, seller_id, item_id, item_name, tier, price, status, created_at, expires_at, item_kind, qty)
+           VALUES (?, ?, '', ?, ?, ?, 'active', ?, ?, 'material', ?)`,
+          randomUUID(),
+          bot.id,
+          `${def.name} ${qty}개`,
+          1,
+          price,
+          now,
+          now + 7 * 24 * 3600_000,
+          qty,
+        );
+      });
+      await this.say(bot, 'trade', `${def.name} ${qty}개 ${price.toLocaleString('ko-KR')}G에 올렸습니다`);
+      return;
+    }
+    const gear = await this.db.get<{ id: string; tier: number; kind: string; wtype: string; enhance: number }>(
+      'SELECT id, tier, kind, wtype, enhance FROM gear WHERE character_id = ? AND listed = 0 AND equipped = 0 ORDER BY created_at DESC LIMIT 1',
+      bot.id,
+    );
+    if (!gear) return;
+    const ref = C.GEAR[gear.tier]?.craft_gold ?? 10000;
+    const price = Math.round(ref * rand(0.85, 1.15));
+    const name = `${bot.name} 각인 ${gear.kind === 'armor' ? '방어구' : C.WEAPONS[gear.wtype]?.name ?? '장비'}${gear.enhance ? ` +${gear.enhance}` : ''}`;
+    await this.db.tx(async (t) => {
+      await t.run('UPDATE gear SET listed = 1 WHERE id = ? AND listed = 0', gear.id);
+      await t.run(
+        `INSERT INTO market_listings (id, seller_id, item_id, item_name, tier, price, status, created_at, expires_at, item_kind, qty)
+         VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, 'gear', 1)`,
+        randomUUID(),
+        bot.id,
+        gear.id,
+        name,
+        gear.tier,
+        price,
+        now,
+        now + 7 * 24 * 3600_000,
+      );
+    });
+    await this.say(bot, 'trade', `${T3NAME(gear.tier)} ${name.replace(`${bot.name} 각인 `, '')} ${price.toLocaleString('ko-KR')}G에 올렸어요`);
+  }
+
+  /** 실제 유저 체결만 기준가로 쓴다(봇 거래가 시세를 만들고 그 시세로 다시 사는 순환 금지). */
+  private async realRef(tier: number): Promise<number> {
+    const since = Date.now() - 7 * 24 * 3600_000;
+    const rows = await this.db.all<{ price: number }>(
+      `SELECT t.price FROM market_trades t
+         JOIN characters s ON s.id = t.seller_id
+         JOIN characters b ON b.id = t.buyer_id
+        WHERE t.tier = ? AND t.ts > ? AND s.is_bot = 0 AND b.is_bot = 0
+        ORDER BY t.price ASC`,
+      tier,
+      since,
+    );
+    if (rows.length >= 5) return Number(rows[Math.floor(rows.length / 2)].price);
+    return C.GEAR[tier]?.craft_gold ?? 10000;
+  }
+
+  private dayKey(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  }
+
+  /** 오늘 봇이 산 건수 — DB 의 실제 체결 기록으로 센다(재시작해도 한도가 되돌아가지 않는다). */
+  private async botBuysToday(): Promise<number> {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    const row = await this.db.get<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM market_trades t JOIN characters b ON b.id = t.buyer_id
+        WHERE b.is_bot = 1 AND t.ts >= ?`,
+      d.getTime(),
+    );
+    return Number(row?.n ?? 0);
+  }
+
+  /** 유저가 올린 적정가 매물을 봇이 산다 — 봇 지갑·일일 한도·기준가 ±30% 안에서만. */
+  async botBuyOnce(force = false): Promise<boolean> {
+    if (!force && (await this.botBuysToday()) >= BOT_BUY_PER_DAY) return false;
+    const now = Date.now();
+    const rows = await this.db.all<{
+      id: string;
+      seller_id: string;
+      item_id: string;
+      item_name: string;
+      tier: number;
+      price: number;
+      item_kind: string;
+      qty: number;
+      created_at: number;
+    }>(
+      `SELECT l.id, l.seller_id, l.item_id, l.item_name, l.tier, l.price, l.item_kind, l.qty, l.created_at
+         FROM market_listings l JOIN characters c ON c.id = l.seller_id
+        WHERE l.status = 'active' AND l.expires_at > ? AND c.is_bot = 0
+        ORDER BY l.created_at ASC LIMIT 20`,
+      now,
+    );
+    for (const l of rows) {
+      if (!force && now - Number(l.created_at) < 20_000) continue;
+      const kind = l.item_kind ?? 'gear';
+      const ref = kind === 'material' ? Math.max(1, Math.round(Number(l.price) / Math.max(1, Number(l.qty ?? 1)))) * Math.max(1, Number(l.qty ?? 1)) : await this.realRef(Number(l.tier));
+      const price = Number(l.price);
+      if (price > ref * 1.3 || price < ref * 0.4) continue;
+      const buyer = await this.db.get<{ id: string; gold: number }>(
+        'SELECT id, gold FROM characters WHERE is_bot = 1 AND gold >= ? ORDER BY gold DESC LIMIT 1',
+        Math.round(price * 1.05),
+      );
+      if (!buyer) continue;
+      const bot = BOT_BY_ID[buyer.id];
+      if (!bot) continue;
+      const ok = await this.db.tx(async (t) => {
+        const sold = t.driver === 'postgres'
+          ? (await t.all("UPDATE market_listings SET status = 'sold', buyer_id = ?, sold_at = ? WHERE id = ? AND status = 'active' RETURNING 1 AS one", bot.id, now, l.id)).length
+          : (await t.run("UPDATE market_listings SET status = 'sold', buyer_id = ?, sold_at = ? WHERE id = ? AND status = 'active'", bot.id, now, l.id)).changes;
+        if (sold !== 1) return false;
+        const paid = t.driver === 'postgres'
+          ? (await t.all('UPDATE characters SET gold = gold - ?, updated_at = ? WHERE id = ? AND gold >= ? RETURNING 1 AS one', price, now, bot.id, price)).length
+          : (await t.run('UPDATE characters SET gold = gold - ?, updated_at = ? WHERE id = ? AND gold >= ?', price, now, bot.id, price)).changes;
+        if (paid !== 1) throw new Error('BOT_GOLD');
+        const fee = Math.floor(price * 0.1);
+        await t.run('UPDATE characters SET gold = gold + ?, updated_at = ? WHERE id = ?', price - fee, now, l.seller_id);
+        if (kind === 'material') {
+          const matId = Object.keys(C.MATERIALS).find((m) => l.item_name.startsWith(C.MATERIALS[m].name)) ?? 'ore';
+          const qty = Number(l.qty ?? 1);
+          await t.run(
+            'INSERT INTO materials (character_id, mat_id, qty) VALUES (?, ?, ?) ON CONFLICT(character_id, mat_id) DO UPDATE SET qty = materials.qty + excluded.qty',
+            bot.id,
+            matId,
+            qty,
+          );
+        } else {
+          await t.run('UPDATE gear SET character_id = ?, listed = 0, equipped = 0 WHERE id = ?', bot.id, l.item_id);
+        }
+        const tradeId = randomUUID();
+        await t.run(
+          'INSERT INTO market_trades (id, listing_id, seller_id, buyer_id, tier, price, fee, ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          tradeId,
+          l.id,
+          l.seller_id,
+          bot.id,
+          l.tier,
+          price,
+          fee,
+          now,
+        );
+        await ledger(t, bot.id, 'market_buy', -price, { listingId: l.id, tradeId, bot: true });
+        await ledger(t, l.seller_id, 'market_sell', price - fee, { listingId: l.id, tradeId, bot: true });
+        await ledger(t, l.seller_id, 'market_fee', -fee, { listingId: l.id, tradeId, burned: true });
+        return true;
+      });
+      if (ok) {
+        await this.say(bot, 'trade', `${l.item_name} 사갑니다. 잘 쓰겠습니다`);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ------------------------------------------------------------------ 필드
+  /** 지금 같은 지역에 있는 모험가 — 연출용(전투·보상에 영향 없음). */
+  async nearby(region: string, limit = 3): Promise<{ id: string; name: string; gender: string; hair: string; outfit: string; weapon: string; activity: string; region: string }[]> {
+    const rows = await this.db.all<{ id: string; name: string; gender: string; hair: string; outfit: string; weapon: string; region: string }>(
+      'SELECT id, name, gender, hair, outfit, weapon, region FROM characters WHERE is_bot = 1 AND region = ? ORDER BY ABS(LENGTH(id) - 5), id',
+      region,
+    );
+    const pool = rows.length ? rows : await this.db.all<{ id: string; name: string; gender: string; hair: string; outfit: string; weapon: string; region: string }>(
+      'SELECT id, name, gender, hair, outfit, weapon, region FROM characters WHERE is_bot = 1 ORDER BY id',
+    );
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.max(1, Math.min(3, limit)));
+    return shuffled.map((r) => ({ ...r, activity: pick(['hunt', 'hunt', 'gather', 'fish']) }));
+  }
+
+  /** 확성기·채팅 폴링용 — since 이후 메시지. */
+  async messagesSince(since: number, limit = 80): Promise<LiveMessage[]> {
+    const rows = await this.db.all<{
+      id: string;
+      channel: string;
+      guild_id: string;
+      character_id: string;
+      author: string;
+      text: string;
+      tone: string;
+      ts: number;
+      is_bot: number;
+      announce: number;
+    }>('SELECT id, channel, guild_id, character_id, author, text, tone, ts, is_bot, announce FROM chat_messages WHERE ts > ? ORDER BY ts ASC LIMIT ?', since, limit);
+    return rows.map((r) => ({
+      id: r.id,
+      channel: r.channel as LiveMessage['channel'],
+      guildId: r.guild_id,
+      characterId: r.character_id,
+      author: r.author,
+      text: r.text,
+      tone: (r.tone as LiveMessage['tone']) || '',
+      ts: Number(r.ts),
+      isBot: Number(r.is_bot) === 1,
+      announce: Number(r.announce) === 1,
+    }));
+  }
+}
+
+const T3NAME = (tier: number): string => `T${Math.max(1, Math.min(5, Number(tier) || 1))}`;

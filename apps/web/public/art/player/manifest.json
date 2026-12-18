@@ -1,0 +1,55 @@
+{
+ "frame": 56,
+ "cols": 8,
+ "anchor": {
+  "x": 28,
+  "y": 50
+ },
+ "anims": {
+  "idle": {
+   "start": 0,
+   "count": 6
+  },
+  "walk": {
+   "start": 6,
+   "count": 8
+  },
+  "swing": {
+   "start": 14,
+   "count": 6
+  },
+  "thrust": {
+   "start": 20,
+   "count": 6
+  },
+  "cast": {
+   "start": 26,
+   "count": 6
+  },
+  "slam": {
+   "start": 32,
+   "count": 6
+  },
+  "book": {
+   "start": 38,
+   "count": 6
+  },
+  "skill": {
+   "start": 44,
+   "count": 8
+  },
+  "dodge": {
+   "start": 52,
+   "count": 6
+  },
+  "hit": {
+   "start": 58,
+   "count": 4
+  },
+  "death": {
+   "start": 62,
+   "count": 8
+  }
+ },
+ "total": 70
+}

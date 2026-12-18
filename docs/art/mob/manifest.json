@@ -1,0 +1,19 @@
+{
+ "frame": 56,
+ "cols": 4,
+ "anims": {
+  "idle": {
+   "start": 0,
+   "count": 4
+  },
+  "hit": {
+   "start": 4,
+   "count": 2
+  },
+  "death": {
+   "start": 6,
+   "count": 4
+  }
+ },
+ "total": 10
+}

@@ -1,0 +1,27 @@
+{
+ "frame": 96,
+ "cols": 5,
+ "anims": {
+  "idle": {
+   "start": 0,
+   "count": 4
+  },
+  "windup": {
+   "start": 4,
+   "count": 4
+  },
+  "attack": {
+   "start": 8,
+   "count": 4
+  },
+  "hurt": {
+   "start": 12,
+   "count": 2
+  },
+  "death": {
+   "start": 14,
+   "count": 4
+  }
+ },
+ "total": 18
+}

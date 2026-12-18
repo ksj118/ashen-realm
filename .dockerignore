@@ -1,0 +1,13 @@
+# 빌드 컨텍스트 최소화 — 서버 번들에 필요한 것만 Dockerfile 이 COPY 한다
+**/node_modules
+**/dist
+docs
+screenshots
+sim
+tests
+tools
+art_src
+.git
+*.md
+*.png
+*.db
