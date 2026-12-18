@@ -78,13 +78,26 @@ export async function openPostgres(url: string, log?: (m: string) => void): Prom
     mod.types.setTypeParser(1700, (v: string) => Number(v)); // numeric
   }
   // Neon·Render 등 관리형 PG 는 TLS 가 필요하다. 접속 URL 의 sslmode=require 를
-  // pg-connection-string 이 해석하지만, URL 에 없을 때를 대비해 PG_SSL 로도 지정한다.
+  // pg-connection-string 이 해석하지만(pg 8.13 부터는 verify-full 로 승격), URL 에 없을 때를 대비해
+  // PG_SSL 로도 지정한다. PG_SSL 을 지정하면 URL 의 sslmode·channel_binding 은 제거해
+  // 명시한 ssl 설정이 connectionString 파싱값에 덮이지 않게 한다.
   //   PG_SSL=no-verify(권장, 자체 서명/풀체인 무관) | require | disable
   const sslMode = (process.env.PG_SSL ?? '').toLowerCase();
-  const ssl: false | { rejectUnauthorized: boolean } | undefined =
-    sslMode === 'disable' ? false : sslMode === 'no-verify' || sslMode === 'require' ? { rejectUnauthorized: false } : undefined;
+  let connUrl = url;
+  let ssl: false | { rejectUnauthorized: boolean } | undefined;
+  if (sslMode) {
+    try {
+      const u = new URL(url);
+      u.searchParams.delete('sslmode');
+      u.searchParams.delete('channel_binding');
+      connUrl = u.toString();
+    } catch {
+      /* URL 파싱 불가 시 원본 그대로 */
+    }
+    ssl = sslMode === 'disable' ? false : { rejectUnauthorized: false };
+  }
   const pool = new PoolCtor({
-    connectionString: url,
+    connectionString: connUrl,
     ...(ssl !== undefined ? { ssl } : {}),
     max: Number(process.env.PG_POOL_MAX ?? 10),
     idleTimeoutMillis: 30_000,
