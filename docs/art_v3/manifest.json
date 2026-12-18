@@ -1,0 +1,80 @@
+{
+ "version": "v3-static-20261218",
+ "note": "현재 정적 스프라이트만 등록. ludo-ai 모션 시트(스킬·이동·공격) 양산 시 이 manifest.json 에 sheets 항목이 추가됩니다.",
+ "skins": {
+  "A_f1": {
+   "static": "skins/A_f1_static.png"
+  },
+  "A_f2": {
+   "static": "skins/A_f2_static.png"
+  },
+  "A_m1": {
+   "static": "skins/A_m1_static.png"
+  },
+  "A_m2": {
+   "static": "skins/A_m2_static.png"
+  },
+  "B_f1": {
+   "static": "skins/B_f1_static.png"
+  },
+  "B_f2": {
+   "static": "skins/B_f2_static.png"
+  },
+  "B_m1": {
+   "static": "skins/B_m1_static.png"
+  },
+  "B_m2": {
+   "static": "skins/B_m2_static.png"
+  },
+  "C_f1": {
+   "static": "skins/C_f1_static.png"
+  },
+  "C_f2": {
+   "static": "skins/C_f2_static.png"
+  },
+  "C_m1": {
+   "static": "skins/C_m1_static.png"
+  },
+  "C_m2": {
+   "static": "skins/C_m2_static.png"
+  },
+  "D_f1": {
+   "static": "skins/D_f1_static.png"
+  },
+  "D_f2": {
+   "static": "skins/D_f2_static.png"
+  },
+  "D_m1": {
+   "static": "skins/D_m1_static.png"
+  },
+  "D_m2": {
+   "static": "skins/D_m2_static.png"
+  }
+ },
+ "mobs": {
+  "goblin": {
+   "static": "mobs/mob_goblin_static.png"
+  },
+  "wolf": {
+   "static": "mobs/mob_wolf_static.png"
+  },
+  "skeleton": {
+   "static": "mobs/mob_skeleton_static.png"
+  },
+  "golem": {
+   "static": "mobs/mob_golem_static.png"
+  }
+ },
+ "bosses": {
+  "boss_knight": {
+   "static": "bosses/boss_knight_static.png"
+  },
+  "boss_dragon": {
+   "static": "bosses/boss_dragon_static.png"
+  },
+  "boss_lich": {
+   "static": "bosses/boss_lich_static.png"
+  }
+ },
+ "vfx": {}
+}

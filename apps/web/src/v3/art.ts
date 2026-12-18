@@ -72,15 +72,6 @@ async function tryLoadTex(url: string): Promise<Texture | null> {
   }
 }
 
-async function probe(url: string): Promise<boolean> {
-  try {
-    const r = await fetch(url, { method: 'HEAD' });
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
-
 /** 절차적 폴백 — 색 점 찍은 슬라임/실루엣 (이미지가 없을 때만). */
 export function proceduralTexture(kind: 'mob' | 'boss' | 'skin', color: string, size = 256): Texture {
   const c = document.createElement('canvas');
@@ -160,15 +151,12 @@ export async function loadV3Art(): Promise<V3Art> {
   };
 
   const sheetFor = async (kind: 'skins' | 'mobs' | 'bosses', key: string, anim: string, mEntry?: ManifestSheet | string): Promise<SheetCfg | null> => {
-    if (mEntry) {
-      const c = await sheetFromManifest(mEntry, `${kind}/`);
-      if (c) return c;
-    }
-    const url = artUrl(`${kind}/${key}_${anim}.png`);
-    if (await probe(url)) {
-      return makeSheet(url, 6, 6, 36, 18);
-    }
-    return null;
+    // manifest.json 에 시트 항목이 있을 때만 로드한다(없는 파일 HEAD 프로브 → 404 콘솔 에러 방지).
+    void key;
+    void anim;
+    if (!mEntry) return null;
+    const c = await sheetFromManifest(mEntry, `${kind}/`);
+    return c;
   };
 
   const art: V3Art = {

@@ -55,9 +55,9 @@ export async function listMarketV3(db: Db, viewerId: string): Promise<ListingVie
   }>(
     `SELECT l.id, l.seller_id, l.item_id, l.item_name, l.price, l.item_kind, l.qty, l.created_at, l.expires_at, c.name AS seller_name
        FROM market_listings l LEFT JOIN characters c ON c.id = l.seller_id
-      WHERE l.status = 'active' AND l.expires_at > ? AND l.item_id LIKE '%:%' OR (l.status = 'active' AND l.expires_at > ? AND l.item_kind IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat'))
+      WHERE l.status = 'active' AND l.expires_at > ?
+        AND (l.item_id LIKE 'gem:%' OR l.item_id LIKE 'sup:%' OR l.item_id IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat'))
       ORDER BY l.created_at DESC LIMIT 120`,
-    now,
     now,
   );
   void viewerId;
@@ -222,7 +222,11 @@ const BOT_LIST_POOL: { id: string; minQty: number; maxQty: number }[] = [
 export async function v3BotList(db: Db): Promise<{ botId: string; text: string } | null> {
   const now = Date.now();
   const botId = pick(BOT_IDS);
-  const active = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM market_listings WHERE seller_id = ? AND status = 'active'", botId);
+  const active = await db.get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM market_listings WHERE seller_id = ? AND status = 'active'
+       AND (item_id LIKE 'gem:%' OR item_id LIKE 'sup:%' OR item_id IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat'))`,
+    botId,
+  );
   if (Number(active?.n ?? 0) >= 2) return null;
   const row = pick(BOT_LIST_POOL);
   const def = ITEM_BY_ID[row.id];

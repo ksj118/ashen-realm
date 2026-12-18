@@ -343,6 +343,15 @@ export class LivingWorld {
         await ledger(this.db, bot.id, 'bot_v3_seed', add, { bot: true, note: 'v3 거래소 유동성 지갑' });
       }
     }
+    // v3 거래소 매물 시드 — 서버가 재시작돼도 v3 품목 활성 매물이 6개 미만이면 봇이 채운다
+    const v3Active = await this.db.get<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM market_listings WHERE status = 'active' AND expires_at > ?
+         AND (item_id LIKE 'gem:%' OR item_id LIKE 'sup:%' OR item_id IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat'))`,
+      now,
+    );
+    if (Number(v3Active?.n ?? 0) < 6) {
+      for (let i = 0; i < 8; i++) await this.botListOnce();
+    }
     this.nextChatAt = now + 4000;
     this.nextBroadcastAt = now + 15000;
     this.nextListingAt = now + 60_000;
