@@ -629,6 +629,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     if (rt.phase === 'won') {
       const gear = await loadEquippedGear(db, ch.id);
       if (rt.def.klass === 'apex') await live.broadcast(`${ch.name} ${rt.def.name} 처치`, 'gold');
+      void live.hanakoReact('boss_win', ch.name);
       if (gear?.crafter && gear.crafter !== ch.name) {
         // 보스 처치 각인은 주무기 제작자만 알린다(모든 장비 제작자를 나열하지 않음).
         await live.announceCraft(ch.name, `${rt.def.name} 처치`, gear.crafter);
@@ -1039,6 +1040,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     const r = await claimFishing(db, ch, String(b.sessionId ?? ''), Array.isArray(b.inputs) ? b.inputs : []);
     if (!r.ok) return fail(reply, 409, r.error ?? 'CLAIM_FAILED');
     runtime.invalidate(ch.id);
+    if (r.result?.caught) void live.hanakoReact('big_fish', ch.name);
     return { ok: true, result: r.result, rewards: r.rewards, character: await pub(await reload(ch.id)) };
   });
 
@@ -1093,6 +1095,9 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     } else if (r.destroyed && r.from >= 11) {
       await live.broadcast(`${ch.name}님의 +${r.from} ${itemName} 강화 도중 파괴`, 'blood');
     }
+    // 운영 비서 하나코 — 강화 성공·파괴에만 짧게 축하·응원(90초 쿨다운, 확률 55%)
+    if (r.outcome === 'success' && r.to >= 7) void live.hanakoReact('enhance_up', ch.name);
+    else if (r.destroyed) void live.hanakoReact('enhance_burn', ch.name);
     return {
       ok: true,
       outcome: r.outcome,

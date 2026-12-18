@@ -390,10 +390,13 @@ export class Avatar {
     const gx = wmeta.grip?.[0] ?? 0.5;
     const gy = wmeta.grip?.[1] ?? 0.5;
     this.weapon.anchor.set(gx, gy);
+    const wScale = wmeta.scale ?? 1;
+    this.weapon.scale.set(wmeta.flip ? -wScale : wScale, wScale);
     this.weapon.position.set(0, wmeta.dy ?? 0);
     for (const gh of this.ghosts) {
       gh.texture = wtex as Texture;
       gh.anchor.set(gx, gy);
+      gh.scale.set(wmeta.flip ? -wScale : wScale, wScale);
       gh.position.set(0, wmeta.dy ?? 0);
     }
   }
@@ -599,7 +602,7 @@ export class Avatar {
     const wRot = baseRot + pose.weaponRot;
     this.weapon.rotation = wRot;
     this.weaponWrap.position.set(
-      (this.art.manifest.doll[this.dollKey]?.hand[0] ?? 80) - (this.art.manifest.doll[this.dollKey]?.cx ?? 55) + pose.weaponDx,
+      (this.art.manifest.doll[this.dollKey]?.hand[0] ?? 80) - (this.art.manifest.doll[this.dollKey]?.cx ?? 55) + pose.weaponDx + (wmeta?.dx ?? 0),
       (this.art.manifest.doll[this.dollKey]?.hand[1] ?? 108) - (this.art.manifest.doll[this.dollKey]?.feet_y ?? 170) + pose.weaponDy,
     );
     this.swingSpeed = dt > 0 ? Math.abs(wRot - this.prevWeaponRot) / dt : 0;

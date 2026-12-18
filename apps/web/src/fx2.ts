@@ -29,6 +29,17 @@ export class Fx2 {
   }
 
   private push(obj: Container, ttl: number, tick: Item['tick'], layer: 'back' | 'front' = 'front'): void {
+    // Pixi v8: 컨테이너의 blendMode 는 자식 렌더에 전파되지 않는다 → 자식 Graphics 에 직접 적용
+    if (obj.blendMode === 'add') {
+      obj.blendMode = 'normal';
+      const mark = (n: Container): void => {
+        for (const ch of n.children) {
+          if (ch instanceof Graphics) ch.blendMode = 'add';
+          if (ch instanceof Container) mark(ch);
+        }
+      };
+      mark(obj);
+    }
     (layer === 'back' ? this.back : this.front).addChild(obj);
     this.items.push({ obj, life: 0, ttl, tick });
   }
@@ -89,32 +100,366 @@ export class Fx2 {
   }
 
   // ------------------------------------------------------------- 근접 검기
-  /** 무기별 검기 호(arc) */
+  /** 무기별 검기 호(arc) — 두꺼운 초승달 + 흰 심 + 잔광 파편 */
   addArc(x: number, y: number, dir: 1 | -1, color = 0x9be7ff, size = 1, rotation = 0): void {
     const c = new Container();
+    // 바깥 잔광 3겹
     for (let i = 0; i < 3; i++) {
       const g = new Graphics();
-      const r = (52 - i * 9) * size;
-      g.arc(0, 0, r, -Math.PI * 0.55, Math.PI * 0.55);
-      g.stroke({ width: (10 - i * 3) * size, color, alpha: 0.9 - i * 0.25 });
+      const r = (58 - i * 8) * size;
+      g.arc(0, 0, r, -Math.PI * 0.58, Math.PI * 0.58);
+      g.stroke({ width: (17 - i * 4) * size, color, alpha: 0.13 + i * 0.16 });
       c.addChild(g);
     }
-    // 호 끝의 빛 입자
-    for (let i = 0; i < 6; i++) {
+    // 흰 심 — 칼날이 지나간 자리
+    const core = new Graphics();
+    core.arc(0, 0, 56 * size, -Math.PI * 0.52, Math.PI * 0.52);
+    core.stroke({ width: 5 * size, color: 0xffffff, alpha: 0.95 });
+    c.addChild(core);
+    // 호를 따라 튀는 잔광 파편
+    for (let i = 0; i < 10; i++) {
       const g = new Graphics();
-      const s = 2 + Math.random() * 3;
-      g.circle(0, 0, s).fill({ color, alpha: 0.9 });
-      const a = -Math.PI * 0.5 + Math.random() * Math.PI;
-      g.position.set(Math.cos(a) * 46 * size, Math.sin(a) * 46 * size);
+      const s = 2 + Math.random() * 3.5;
+      g.circle(0, 0, s).fill({ color: i % 3 === 0 ? 0xffffff : color, alpha: 0.9 });
+      const a = -Math.PI * 0.55 + (i / 9) * Math.PI * 1.1;
+      g.position.set(Math.cos(a) * 56 * size, Math.sin(a) * 56 * size);
       c.addChild(g);
     }
     c.position.set(x, y);
     c.scale.x = dir;
     c.rotation = rotation;
-    this.push(c, 260, (o, k) => {
-      o.alpha = 1 - k;
-      o.scale.set(dir * (1 + k * 0.55) * size, (1 + k * 0.55) * size);
+    c.blendMode = 'add';
+    this.push(c, 300, (o, k) => {
+      o.alpha = (1 - k) * (1 - k * 0.35);
+      o.scale.set(dir * (1 + k * 0.7) * size, (1 + k * 0.7) * size);
+      o.rotation = rotation + dir * k * 0.25;
     });
+  }
+
+  /** 대형 검기 — 화면을 크게 가로지르는 두꺼운 참격(화려한 스킬용) */
+  addBigSlash(x: number, y: number, color = 0xa5e8ff, size = 1.4, angle = -0.5, dir: 1 | -1 = 1): void {
+    const c = new Container();
+    for (let i = 0; i < 4; i++) {
+      const g = new Graphics();
+      g.arc(0, 0, (86 - i * 9) * size, -Math.PI * 0.62, Math.PI * 0.62);
+      g.stroke({ width: (26 - i * 5) * size, color, alpha: 0.1 + i * 0.17 });
+      c.addChild(g);
+    }
+    const core = new Graphics();
+    core.arc(0, 0, 82 * size, -Math.PI * 0.56, Math.PI * 0.56);
+    core.stroke({ width: 6.5 * size, color: 0xffffff, alpha: 0.98 });
+    c.addChild(core);
+    // 참격 끝에서 뻗어나가는 가느다란 잔선
+    for (let i = 0; i < 5; i++) {
+      const t = new Graphics();
+      const a = (Math.random() - 0.5) * 1.7;
+      const r0 = 40 * size;
+      const r1 = (110 + Math.random() * 60) * size;
+      t.moveTo(Math.cos(a) * r0, Math.sin(a) * r0).lineTo(Math.cos(a) * r1, Math.sin(a) * r1).stroke({ width: 2.5 * size, color, alpha: 0.65 });
+      c.addChild(t);
+    }
+    c.position.set(x, y);
+    c.scale.x = dir;
+    c.rotation = angle;
+    c.blendMode = 'add';
+    this.push(c, 340, (o, k) => {
+      o.alpha = 1 - k;
+      o.scale.set(dir * (0.55 + k * 1.05) * size, (0.55 + k * 1.05) * size);
+      o.rotation = angle + dir * (k - 0.5) * 0.5;
+    });
+  }
+
+  /** 쌍검·쌍단검 — X자 두 줄 참격 */
+  addCrossSlash(x: number, y: number, color = 0xd8b4fe, size = 1.2): void {
+    this.addBigSlash(x - 6, y - 8, color, size, -0.75, 1);
+    this.later(70, () => this.addBigSlash(x + 6, y + 8, 0xffffff, size * 0.85, 0.75, 1));
+    this.later(120, () => this.addSpark(x, y, 14, color));
+  }
+
+  /** 회전 참격 링 — 8방향 칼날이 몸 주위를 돌며 사방을 벤다 */
+  addSpinRing(x: number, y: number, color = 0xa5e8ff, scale = 1): void {
+    const c = new Container();
+    const ring = new Graphics();
+    ring.ellipse(0, 0, 96, 38).stroke({ width: 7, color, alpha: 0.5 });
+    ring.ellipse(0, 0, 72, 28).stroke({ width: 2, color: 0xffffff, alpha: 0.7 });
+    c.addChild(ring);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const blade = new Graphics();
+      blade.arc(0, 0, 62, -0.55, 0.55).stroke({ width: 9, color: i % 2 ? color : 0xffffff, alpha: 0.95 });
+      blade.rotation = a;
+      blade.position.set(Math.cos(a) * 34, Math.sin(a) * 20);
+      c.addChild(blade);
+    }
+    c.position.set(x, y + 40);
+    c.scale.set(scale);
+    c.blendMode = 'add';
+    this.push(c, 520, (o, k) => {
+      o.rotation += 0.32;
+      const s = scale * (0.55 + Math.min(1, k * 3) * 0.55);
+      o.scale.set(s, s * 0.72);
+      o.alpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+    });
+    this.addDustRing(x, y + 48, color, 0.9 * scale);
+  }
+
+  /** 대지 강타 — 균열·파편·먼지가 터지는 둔기/파괴 계열 */
+  addGroundSlam(x: number, y: number, color = 0xffd8a8, scale = 1): void {
+    this.addShockwave(x, y, color, 260 * scale);
+    this.addShockwave(x, y, 0xffffff, 170 * scale);
+    const crack = new Graphics();
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + Math.random() * 0.2;
+      let r = 12 * scale;
+      let px = Math.cos(a) * r;
+      let py = Math.sin(a) * r * 0.32;
+      crack.moveTo(px, py);
+      for (let s = 0; s < 3; s++) {
+        r += (16 + Math.random() * 22) * scale;
+        px = Math.cos(a + (Math.random() - 0.5) * 0.35) * r;
+        py = Math.sin(a + (Math.random() - 0.5) * 0.35) * r * 0.32;
+        crack.lineTo(px, py);
+      }
+    }
+    crack.stroke({ width: 3.4, color: 0xfff1c4, alpha: 0.9 });
+    crack.position.set(x, y);
+    this.push(crack, 560, (o, k) => {
+      o.alpha = k < 0.55 ? 1 : (1 - k) / 0.45;
+      o.scale.set(0.6 + Math.min(1, k * 4) * 0.5);
+    });
+    this.addDebris(x, y, 0x8b7355, Math.round(14 * scale), scale);
+    this.addDustRing(x, y, 0xd8c8a8, scale * 1.2);
+    this.addSpark(x, y, Math.round(16 * scale), color);
+  }
+
+  /** 돌·뼈 파편 — 중력을 받아 튀었다 떨어진다 */
+  addDebris(x: number, y: number, color = 0x8b7355, count = 12, scale = 1): void {
+    for (let i = 0; i < count; i++) {
+      const g = new Graphics();
+      const s = (3 + Math.random() * 6) * scale;
+      g.poly([-s, s * 0.6, -s * 0.3, -s * 0.8, s * 0.8, -s * 0.4, s * 0.5, s * 0.8]);
+      g.fill({ color: i % 4 === 0 ? 0xcbb89a : color });
+      g.position.set(x + (Math.random() * 30 - 15), y);
+      let vx = (Math.random() - 0.5) * 0.36;
+      let vy = -0.24 - Math.random() * 0.34;
+      const spin = (Math.random() - 0.5) * 0.02;
+      this.push(g, 700 + Math.random() * 420, (o, k, dt) => {
+        o.x += vx * dt;
+        o.y += vy * dt;
+        vy += 0.0012 * dt;
+        vx *= 0.997;
+        o.rotation += spin * dt;
+        o.alpha = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1;
+      }, 'back');
+    }
+  }
+
+  /** 먼지 고리 — 지면을 따라 퍼지는 흙먼지 */
+  addDustRing(x: number, y: number, color = 0xd8c8a8, scale = 1): void {
+    for (let i = 0; i < 2; i++) {
+      const g = new Graphics();
+      g.ellipse(0, 0, 46, 14).fill({ color, alpha: 0.2 - i * 0.07 });
+      g.ellipse(0, 0, 46, 14).stroke({ width: 3, color, alpha: 0.35 - i * 0.1 });
+      g.position.set(x, y + 2);
+      this.push(g, 520 + i * 140, (o, k) => {
+        const s = (0.5 + k * 2.4) * scale;
+        o.scale.set(s, s * 0.5);
+        o.alpha = (1 - k) * (0.4 - i * 0.12);
+      }, 'back');
+    }
+    for (let i = 0; i < 8; i++) {
+      const g = new Graphics();
+      g.circle(0, 0, 4 + Math.random() * 5).fill({ color, alpha: 0.22 });
+      g.position.set(x + (Math.random() * 90 - 45), y - Math.random() * 8);
+      this.push(g, 620 + Math.random() * 300, (o, k, dt) => {
+        o.y -= 0.012 * dt;
+        o.x += (Math.random() - 0.5) * 0.02 * dt;
+        o.alpha = (1 - k) * 0.3;
+        o.scale.set(1 + k * 1.6);
+      }, 'back');
+    }
+  }
+
+  /** 하얀 히트 플래시 — 맞은 자리에 터지는 8갈래 별빛 섬광 */
+  addImpactFlash(x: number, y: number, color = 0xffffff, scale = 1): void {
+    const c = new Container();
+    const star = new Graphics();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const len = (i % 2 === 0 ? 42 : 22) * scale;
+      star.moveTo(0, 0).lineTo(Math.cos(a) * len, Math.sin(a) * len).stroke({ width: (i % 2 === 0 ? 5 : 3) * scale, color: 0xffffff, alpha: 0.95 });
+    }
+    c.addChild(star);
+    const core = new Graphics();
+    core.circle(0, 0, 15 * scale).fill({ color: 0xffffff, alpha: 0.98 });
+    core.circle(0, 0, 24 * scale).fill({ color, alpha: 0.35 });
+    c.addChild(core);
+    c.position.set(x, y);
+    c.blendMode = 'add';
+    this.push(c, 190, (o, k) => {
+      const s = 0.6 + k * 1.1;
+      o.scale.set(s);
+      o.alpha = (1 - k) * (1 - k * 0.4);
+    });
+  }
+
+  /** 활시위 스냅 + 화살 발사 궤적 (궁수) — 줄이 튕겨나가고 화살이 잔상을 끌며 날아간다 */
+  addArrowShot(x1: number, y1: number, x2: number, y2: number, color = 0xa7f3d0, big = false): void {
+    // 활(활시위 포함) — 발사 직후 살짝 튕기는 모션
+    const bow = new Graphics();
+    bow.arc(0, 0, big ? 34 : 26, -Math.PI * 0.5, Math.PI * 0.5).stroke({ width: 4, color: 0xd9c08a, alpha: 0.95 });
+    bow.moveTo(0, -(big ? 34 : 26)).lineTo(-6, 0).lineTo(0, big ? 34 : 26).stroke({ width: 1.6, color: 0xfff4d0, alpha: 0.8 });
+    bow.position.set(x1, y1);
+    this.push(bow, 220, (o, k) => {
+      o.alpha = 1 - k;
+      o.x = x1 - k * 10;
+      o.scale.set(1 + k * 0.25, 1 - k * 0.35);
+    });
+    // 스냅 잔선
+    const snap = new Graphics();
+    snap.moveTo(x1, y1 - (big ? 34 : 26)).lineTo(x1 + 20, y1).stroke({ width: 2, color: 0xffffff, alpha: 0.9 });
+    snap.moveTo(x1, y1 + (big ? 34 : 26)).lineTo(x1 + 20, y1).stroke({ width: 2, color: 0xffffff, alpha: 0.9 });
+    this.push(snap, 160, (o, k) => {
+      o.alpha = 1 - k;
+    });
+    // 화살 — 촉 + 깃 + 잔상 다발
+    const arrow = new Graphics();
+    arrow.moveTo(-26, 0).lineTo(6, 0).stroke({ width: 3, color: 0xf7e7b8, alpha: 1 });
+    arrow.moveTo(6, 0).lineTo(-2, -6).lineTo(-2, 6).closePath().fill(color);
+    arrow.moveTo(-26, 0).lineTo(-34, -7).stroke({ width: 3, color: 0xffffff, alpha: 0.85 });
+    arrow.moveTo(-26, 0).lineTo(-34, 7).stroke({ width: 3, color: 0xffffff, alpha: 0.85 });
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    arrow.rotation = ang;
+    this.push(arrow, 190, (o, k) => {
+      o.position.set(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k - Math.sin(k * Math.PI) * (big ? 8 : 20));
+      o.alpha = k > 0.9 ? (1 - k) * 10 : 1;
+    });
+    for (let i = 0; i < 4; i++) {
+      const trail = new Graphics();
+      trail.moveTo(-18, 0).lineTo(2, 0).stroke({ width: 3, color, alpha: 0.55 - i * 0.1 });
+      trail.rotation = ang;
+      this.push(trail, 200 + i * 30, (o, k) => {
+        const kk = Math.max(0, k - i * 0.09);
+        o.position.set(x1 + (x2 - x1) * kk, y1 + (y2 - y1) * kk - Math.sin(kk * Math.PI) * (big ? 8 : 20));
+        o.alpha = (1 - kk) * (0.5 - i * 0.08);
+      }, 'back');
+    }
+  }
+
+  /** 빙결 창 — 얼음 결정이 날아가 박히고 서리 파편이 터진다 */
+  addIceSpear(x1: number, y1: number, x2: number, y2: number, color = 0x67e8f9): void {
+    const spear = new Graphics();
+    spear.poly([18, 0, 0, -8, -22, -4, -30, 0, -22, 4, 0, 8]);
+    spear.fill({ color: 0xe0fbff, alpha: 0.95 });
+    spear.poly([18, 0, 0, -8, -22, -4, -30, 0, -22, 4, 0, 8]).stroke({ width: 2, color, alpha: 0.95 });
+    spear.poly([10, 0, -6, -4, -14, 0, -6, 4]).fill({ color, alpha: 0.8 });
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    spear.rotation = ang;
+    this.push(spear, 230, (o, k) => {
+      o.position.set(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k);
+      o.alpha = k > 0.9 ? (1 - k) * 10 : 1;
+    });
+    for (let i = 0; i < 5; i++) {
+      const shard = new Graphics();
+      shard.poly([0, -5, 4, 0, 0, 5, -4, 0]).fill({ color, alpha: 0.7 });
+      shard.position.set(x1 + (x2 - x1) * (i / 6), y1 + (y2 - y1) * (i / 6));
+      this.push(shard, 220, (o, k) => {
+        o.alpha = (1 - k) * 0.8;
+        o.scale.set(1 - k * 0.6);
+      }, 'back');
+    }
+    this.later(150, () => {
+      this.addImpactFlash(x2, y2, 0xbdf3ff, 0.9);
+      this.addSpark(x2, y2, 16, 0x9ff0ff);
+      for (let i = 0; i < 7; i++) {
+        const g = new Graphics();
+        const s = 3 + Math.random() * 5;
+        g.poly([0, -s, s * 0.5, 0, 0, s, -s * 0.5, 0]).fill({ color: 0xd6fbff, alpha: 0.9 });
+        g.position.set(x2, y2);
+        let vx = (Math.random() - 0.5) * 0.3;
+        let vy = -0.12 - Math.random() * 0.2;
+        this.push(g, 460, (o, k, dt) => {
+          o.x += vx * dt;
+          o.y += vy * dt;
+          vy += 0.0011 * dt;
+          o.alpha = 1 - k;
+          o.rotation += 0.02 * dt;
+        });
+      }
+    });
+  }
+
+  /** 마법진 소환 탄환 — 문양에서 빛의 탄이 나선으로 솟아 날아간다 */
+  addMagicBolt(x1: number, y1: number, x2: number, y2: number, color = 0xc084fc, count = 3): void {
+    this.addRuneCircle(x1, y1 + 26, color);
+    for (let i = 0; i < count; i++) {
+      this.later(i * 90, () => {
+        const c = new Container();
+        const glow = new Graphics();
+        glow.circle(0, 0, 18).fill({ color, alpha: 0.24 });
+        const core = new Graphics();
+        core.circle(0, 0, 8).fill({ color: 0xffffff, alpha: 0.98 });
+        core.circle(0, 0, 12).stroke({ width: 2, color, alpha: 0.9 });
+        c.addChild(glow, core);
+        c.blendMode = 'add';
+        const bend = (i - (count - 1) / 2) * 34;
+        this.push(c, 330, (o, k) => {
+          const x = x1 + (x2 - x1) * k;
+          const y = y1 + (y2 - y1) * k - Math.sin(k * Math.PI) * 46 + Math.sin(k * Math.PI * 2) * bend * 0.4;
+          o.position.set(x, y);
+          o.alpha = k > 0.92 ? (1 - k) * 12 : 1;
+          o.scale.set(1 + Math.sin(k * Math.PI * 4) * 0.12);
+        });
+      });
+    }
+    this.later(count * 90 + 60, () => {
+      this.addImpactFlash(x2, y2, color, 1.1);
+      this.addExplosion(x2, y2, color, 1.1);
+    });
+  }
+
+  /** 방사형 속도선 — 궁극기 임팩트 순간 화면 밖으로 뻗는 선 */
+  addRadialLines(x: number, y: number, color = 0xffffff, count = 16, scale = 1): void {
+    const c = new Container();
+    const g = new Graphics();
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.1;
+      const r0 = (60 + Math.random() * 40) * scale;
+      const r1 = (280 + Math.random() * 200) * scale;
+      g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * 0.62).lineTo(Math.cos(a) * r1, Math.sin(a) * r1 * 0.62).stroke({ width: 2 + Math.random() * 3, color, alpha: 0.5 + Math.random() * 0.4 });
+    }
+    c.addChild(g);
+    c.position.set(x, y);
+    c.blendMode = 'add';
+    this.push(c, 380, (o, k) => {
+      o.alpha = (1 - k) * 0.9;
+      o.scale.set(0.7 + k * 0.6);
+    });
+  }
+
+  /** 소환진 — 어둠의 문양에서 기둥과 그림자가 솟는다 */
+  addSummonRift(x: number, y: number, color = 0xa3e635): void {
+    this.addRuneCircle(x, y + 60, color);
+    const portal = new Graphics();
+    portal.ellipse(0, 0, 92, 30).fill({ color: 0x120a1c, alpha: 0.85 });
+    portal.ellipse(0, 0, 92, 30).stroke({ width: 4, color, alpha: 0.9 });
+    portal.position.set(x, y + 62);
+    this.push(portal, 700, (o, k) => {
+      o.scale.set(0.6 + Math.min(1, k * 3) * 0.5, 1);
+      o.alpha = k > 0.75 ? (1 - k) / 0.25 : 1;
+    }, 'back');
+    for (let i = 0; i < 6; i++) {
+      this.later(i * 60, () => {
+        const g = new Graphics();
+        g.roundRect(-5, -90, 10, 90, 5).fill({ color, alpha: 0.5 });
+        g.position.set(x + (Math.random() * 150 - 75), y + 60);
+        this.push(g, 520, (o, k) => {
+          o.scale.y = 1 + k * 1.2;
+          o.alpha = (1 - k) * 0.7;
+        });
+        this.addSpark(x + (Math.random() * 150 - 75), y, 4, color);
+      });
+    }
   }
 
   addSpark(x: number, y: number, count = 8, color = 0xffe08a): void {
@@ -304,6 +649,11 @@ export class Fx2 {
       o.alpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
       void label;
     });
+  }
+
+  /** E2E·디버그 — 현재 살아 있는 연출 개수 */
+  get alive(): number {
+    return this.items.length;
   }
 
   update(dt: number): void {

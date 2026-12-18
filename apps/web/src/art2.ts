@@ -24,6 +24,11 @@ export interface WeaponMeta {
   grip: [number, number];
   rot: number;
   dy?: number;
+  dx?: number;
+  /** 원화 방향이 반대일 때 좌우 반전(활: 시위가 캐릭터 쪽, 화살촉이 적 쪽) */
+  flip?: boolean;
+  /** 표시 배율 */
+  scale?: number;
   trail?: number;
 }
 export interface ArtManifest {
@@ -138,7 +143,7 @@ export async function loadArt2(): Promise<Art2> {
       }),
     );
   }
-  for (const m of ['herb', 'leather', 'ore', 'wood', 'mana', 'gem', 'runeshard']) {
+  for (const m of ['herb', 'leather', 'ore', 'wood', 'mana', 'gem', 'runeshard', 'fish', 'shard', 'fabranium']) {
     jobs.push(
       tex(`art2/icon/mat_${m}.png`).then((t) => {
         iconCache.set(`mat_${m}`, t);

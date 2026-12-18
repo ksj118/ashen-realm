@@ -54,16 +54,20 @@ class Monster {
   private animT = 0;
   private windupDur = 600;
   private facing = -1;
+  /** 손맛 패치 — 피격 밀림(넉백) 오프셋 */
+  private kb = 0;
+  private kbDir = 1;
   isBoss = false;
   kind = 'slime';
 
   constructor() {
     this.root.addChild(this.sprite);
     this.sprite.anchor.set(0.5, 1);
+    // 완전한 하얀 히트 플래시 — 어떤 스프라이트든 맞은 순간 새하얗게 번쩍인다.
     this.flash.matrix = [
-      1, 0, 0, 0, 0.85,
-      0, 1, 0, 0, 0.85,
-      0, 0, 1, 0, 0.85,
+      0, 0, 0, 0, 1,
+      0, 0, 0, 0, 1,
+      0, 0, 0, 0, 1,
       0, 0, 0, 1, 0,
     ];
   }
@@ -95,10 +99,16 @@ class Monster {
     this.isBoss = boss;
   }
 
-  playHit(): void {
-    this.flashT = 110;
+  playHit(power = 1): void {
+    this.flashT = power > 1.5 ? 160 : 120;
     this.anim = 'hit';
     this.animT = 0;
+  }
+
+  /** 맞은 방향으로 밀려났다 제자리로 돌아온다 — 때리는 맛의 핵심. */
+  knockback(px = 16): void {
+    this.kb = Math.max(this.kb, Math.min(38, px));
+    this.kbDir = 1;
   }
 
   playDeath(): void {
@@ -182,9 +192,11 @@ class Monster {
         break;
       }
     }
-    this.sprite.position.set(x, y);
+    this.sprite.position.set(x + this.kbDir * this.kb, y);
     this.sprite.scale.set(sx, sy);
     this.sprite.rotation = rot;
+    if (this.kb > 0.15) this.kb *= Math.pow(0.82, dt / 16);
+    else this.kb = 0;
     if (this.flashT > 0) {
       this.flashT -= dt;
       this.sprite.filters = [this.flash];
@@ -204,6 +216,14 @@ export class World2 {
   danger = new Graphics();
   private ultDim = new Graphics();
   private ultDimT = 0;
+  /** 손맛 패치 — 궁극기·대형 폭발 순간의 하얀 화면 섬광 */
+  private whiteFlash = new Graphics();
+  private whiteFlashT = 0;
+  private whiteFlashMax = 1;
+  private whiteFlashAlpha = 0;
+  /** 손맛 패치 — 일반 사냥 회피 대시 상태 */
+  private playerBaseX = 260;
+  private dodgeT = 0;
   private statusFx: { type: string; ms: number; tick: number }[] = [];
   private vignette = new Graphics();
   private tintLayer = new Graphics();
@@ -245,6 +265,13 @@ export class World2 {
   private playerFlash = 0;
   private visualTime = 0;
   private mobScale = 1.9;
+  /** 생활 채집 연출 — 몬스터 대신 광맥·나무·약초·물고기가 놓인다 */
+  private gatherLayer = new Container();
+  private gatherIcon = new Sprite();
+  private gatherGlow = new Graphics();
+  private gatherKind: string | null = null;
+  private gatherT = 0;
+  private gatherSwingAt = 0;
   visLeft = 0;
   visRight = DESIGN_W;
   bossMode = false;
@@ -255,8 +282,9 @@ export class World2 {
     this.art = art;
     this.onEvent = onEvent;
     app.stage.addChild(this.root);
-    this.root.addChild(this.bgLayer, this.ambient, this.entityLayer, this.danger, this.ultDim, this.fx.container, this.tintLayer, this.vignette);
+    this.root.addChild(this.bgLayer, this.ambient, this.entityLayer, this.danger, this.ultDim, this.whiteFlash, this.fx.container, this.tintLayer, this.vignette);
     this.ultDim.visible = false;
+    this.whiteFlash.visible = false;
 
     this.bgLayer.addChild(this.bgSprite, this.bgFade);
     this.vignetteSprite.texture = art.bg('vignette');
@@ -299,6 +327,12 @@ export class World2 {
     this.enemy.setBaseScale(this.mobScale);
     this.entityLayer.addChild(this.enemy.root);
 
+    // 생활 채집 — 대상 광맥·나무·약초 아이콘 + 바닥 빛무리
+    this.gatherIcon.anchor.set(0.5, 1);
+    this.gatherLayer.addChild(this.gatherGlow, this.gatherIcon);
+    this.gatherLayer.visible = false;
+    this.entityLayer.addChild(this.gatherLayer);
+
     // 몹 네임플레이트(이름 + HP 바)
     this.nameplate.addChild(this.hpText, this.hpBar);
     this.nameplate.visible = false;
@@ -312,6 +346,8 @@ export class World2 {
     this.danger.visible = false;
     this.vignette.rect(0, 0, DESIGN_W, DESIGN_H).fill({ color: 0xef4444, alpha: 1 });
     this.vignette.alpha = 0;
+    this.whiteFlash.rect(0, 0, DESIGN_W, DESIGN_H).fill({ color: 0xffffff, alpha: 1 });
+    this.whiteFlash.alpha = 0;
     this.tintLayer.rect(0, 0, DESIGN_W, DESIGN_H).fill({ color: 0xffb45e, alpha: 0.06 });
     this.tintLayer.alpha = 0.5;
 
@@ -563,6 +599,73 @@ export class World2 {
     this.setMob(MOB_BY_TIER[tier] ?? 'goblin');
   }
 
+  /**
+   * 생활 채집 장면 — 몬스터·HP바를 숨기고 그 자리에 채집 대상(광맥·나무·약초·물고기)을 세운다.
+   * kind 가 null 이면 원래 사냥 화면으로 바로 돌아간다.
+   */
+  setGather(kind: string | null): void {
+    const next = kind ?? null;
+    if (this.gatherKind === next) return;
+    this.gatherKind = next;
+    this.gatherT = 0;
+    this.gatherSwingAt = 260;
+    if (!next) {
+      this.gatherLayer.visible = false;
+      this.enemy.root.visible = !this.bossMode;
+      this.shadowEnemy.visible = !this.bossMode;
+      this.nameplate.visible = !this.bossMode && this.enemy.root.visible;
+      return;
+    }
+    this.enemy.root.visible = false;
+    this.shadowEnemy.visible = false;
+    this.nameplate.visible = false;
+    this.gatherLayer.visible = true;
+    const iconKey: Record<string, string> = { mining: 'mat_ore', fishing: 'mat_fish', logging: 'mat_wood', herbalism: 'mat_herb' };
+    const tex = this.art.icon(iconKey[next] ?? 'mat_ore');
+    if (tex) this.gatherIcon.texture = tex;
+    const size = next === 'fishing' ? 96 : 118;
+    const w = tex?.width ?? 64;
+    const h = tex?.height ?? 64;
+    this.gatherIcon.width = size * (w / Math.max(1, h));
+    this.gatherIcon.height = size;
+    this.gatherLayer.position.set(this.enemy.root.position.x, GROUND_Y + 4);
+    this.gatherIcon.tint = 0xffffff;
+    const glowColor = next === 'fishing' ? 0x67e8f9 : next === 'logging' ? 0xa3e635 : next === 'herbalism' ? 0x86efac : 0xffc46b;
+    this.gatherGlow.clear();
+    for (let i = 4; i >= 1; i--) {
+      this.gatherGlow.circle(0, 0, (34 * i) / 4).fill({ color: glowColor, alpha: 0.05 + 0.02 * (4 - i) });
+    }
+    this.gatherGlow.position.set(0, -size * 0.35);
+    // 몬스터 자리로 걸어가 바라본다
+    this.player.setFacing(this.playerBaseX <= this.enemy.root.position.x ? 1 : -1);
+  }
+
+  /** 채집 중 반복 모션 + 파편·물보라 — update() 에서 호출 */
+  private updateGather(dt: number): void {
+    const kind = this.gatherKind;
+    if (!kind) return;
+    this.gatherT += dt;
+    this.gatherSwingAt -= dt;
+    const gx = this.gatherLayer.position.x;
+    this.gatherIcon.position.y = -8 + Math.sin(this.gatherT / 460) * 2;
+    this.gatherGlow.alpha = 0.55 + 0.25 * Math.sin(this.gatherT / 380);
+    if (this.gatherSwingAt <= 0) {
+      this.gatherSwingAt = kind === 'fishing' ? 1400 : 820;
+      if (kind === 'fishing') {
+        this.player.play('skill', 620, 1.05);
+        this.fx.addShockwave(gx, GROUND_Y - 4, 0x9ff0ff, 120);
+        this.fx.addSpark(gx, GROUND_Y - 40, 8, 0xbdf3ff);
+        sfx.layer('splash', { volume: 0.22, rate: 1.1 });
+      } else {
+        this.player.play('attack', 420, 1);
+        const leaf = kind === 'logging' || kind === 'herbalism';
+        this.fx.addSpark(gx, GROUND_Y - 70, 7, leaf ? 0xa3e635 : 0xffd27a);
+        this.fx.addDebris(gx, GROUND_Y - 50, leaf ? 0x4d7c0f : 0x8b7355, 5, 0.55);
+        sfx.play(leaf ? 'slash' : 'enhance_hammer', { volume: kind === 'mining' ? 0.3 : 0.22, rate: leaf ? 1.2 : 0.94, minGapMs: 300 });
+      }
+    }
+  }
+
   setEnemyHp(hp: number, max: number): void {
     const ratio = Math.max(0, Math.min(1, hp / Math.max(1, max)));
     this.enemyHpRatio = ratio;
@@ -617,10 +720,12 @@ export class World2 {
     this.visRight = this.visLeft + w / s;
     const span = this.visRight - this.visLeft;
     this.player.root.position.x = this.visLeft + span * 0.26;
+    this.playerBaseX = this.player.root.position.x;
     const ex = this.visLeft + span * 0.74;
     this.enemy.root.position.x = ex;
     this.boss.root.position.x = ex - 6;
     this.bossAura.position.x = ex - 6;
+    this.gatherLayer.position.x = ex;
     this.shadowPlayer.position.x = this.player.root.position.x;
     this.shadowEnemy.position.x = ex;
     this.shadowBoss.position.x = ex - 6;
@@ -653,23 +758,21 @@ export class World2 {
           break;
         }
         this.player.play('attack', 380);
-        this.enemy.playHit();
+        this.enemy.playHit(crit ? 1.9 : 1.1);
+        this.enemy.knockback(crit ? 26 : 13);
         this.weaponSkillVfx(ex, ey - 70, crit, false);
+        this.fx.addImpactFlash(ex, ey - 70, crit ? 0xffd166 : 0xffffff, crit ? 1.25 : 0.85);
         this.fx.addDamage(ex - 8, ey - 108, dmg, crit);
         this.hitstop = crit ? 80 : 36;
         this.shake = crit ? 6 : 2.8;
-        // 사운드 믹싱: 기본타(중간) · 치명타(별도 레이어 강조)
-        if (crit) {
-          sfx.play('crit', { volume: 1.0, rate: 1.0 });
-          sfx.play(this.motion === 'cast' ? 'hit_metal' : 'hit_heavy', { volume: 0.62, rate: 0.96 });
-        } else {
-          sfx.play(this.motion === 'cast' ? 'hit_metal' : 'hit_light', { volume: 0.62, rate: 0.94 + Math.random() * 0.12 });
-        }
+        // 사운드: 기본타(묵직한 펀치) · 치명타(파쇄+금속 레이어) — 무기군마다 질감이 다르다
+        sfx.hit(crit ? 'crit' : 'light', { weapon: this.player.currentWeapon, volume: crit ? 1.0 : 0.85 });
         break;
       }
       case 'kill': {
         this.enemy.playDeath();
-        sfx.play('enemy_hit', { volume: 0.7, rate: 0.9 });
+        this.fx.addDebris(ex, ey - 50, 0x6f5b45, 8, 0.8);
+        sfx.hit('kill', { weapon: this.player.currentWeapon, volume: 0.9 });
         const drops = (e.drops as [string, number][]) ?? [];
         for (const [mat] of drops.slice(0, 3)) {
           this.fx.lootPop(ex, ey - 40, this.art.icon(`mat_${mat}`), mat);
@@ -684,7 +787,7 @@ export class World2 {
         this.enemy.playAttack();
         this.player.hitFlash();
         this.fx.addDamage(px + 22, GROUND_Y - 120, Number(e.damage), false);
-        sfx.play('player_hurt', { volume: 0.65 });
+        sfx.hit('playerHurt', { volume: 0.95 });
         break;
       }
       case 'death': {
@@ -729,46 +832,105 @@ export class World2 {
     }
   }
 
-  /** 무기·스킬별 연출. skill=true 면 화려한 버전. */
-  weaponSkillVfx(tx: number, ty: number, crit: boolean, skill: boolean): void {
+  /** 무기·스킬별 연출. skill=true 면 화려한 버전. vfx 는 스킬 정의의 계열(slash·thrust·slam·shot·fire·frost·holy·arcane·summon). */
+  weaponSkillVfx(tx: number, ty: number, crit: boolean, skill: boolean, vfx = ''): void {
     const w = this.player.currentWeapon;
     const px = this.player.root.position.x + 30;
     const py = GROUND_Y - 96;
+    const color = crit ? 0xffd166 : 0xa5e8ff;
+    // 1) 무기 질감 — 같은 스킬이라도 무기마다 다르게 보인다
     switch (w) {
       case 'greatsword':
-        this.fx.addArc(tx - 10, ty, 1, crit ? 0xffd166 : 0xa5e8ff, skill ? 1.25 : 1);
-        if (skill) this.fx.addShockwave(tx, GROUND_Y - 2, 0xffe9a8, 170);
+        this.fx.addBigSlash(tx - 10, ty, color, skill ? 1.45 : 1.1, -0.35);
+        this.fx.addImpactFlash(tx, ty + 8, 0xffffff, skill ? 1.15 : 0.8);
+        if (skill) {
+          this.fx.addShockwave(tx, GROUND_Y - 2, 0xffe9a8, 200);
+          this.fx.addDustRing(tx, GROUND_Y + 2, 0xd8c8a8, 1);
+        }
         break;
       case 'twin':
-        this.fx.addArc(tx - 8, ty - 12, 1, 0xd8b4fe, 0.85, -0.5);
-        this.fx.addArc(tx - 8, ty + 10, 1, 0xf0abfc, 0.85, 0.5);
+        if (skill) {
+          this.fx.addCrossSlash(tx - 8, ty, 0xd8b4fe, 1.55);
+          this.fx.addSpark(tx, ty, 18, 0xf0abfc);
+        } else {
+          this.fx.addArc(tx - 8, ty - 12, 1, 0xd8b4fe, 0.95, -0.5);
+          this.fx.addArc(tx - 8, ty + 10, 1, 0xf0abfc, 0.95, 0.5);
+          this.fx.addImpactFlash(tx, ty, 0xf5d0fe, 0.6);
+        }
         break;
       case 'longbow':
-        this.fx.addArrow(px, py, tx, ty);
+        this.fx.addArrowShot(px, py, tx, ty, skill ? 0x86efac : 0xa7f3d0, skill);
         if (skill) {
-          this.fx.addArrow(px, py - 16, tx, ty - 26);
-          this.fx.addArrow(px, py + 16, tx, ty + 22);
+          this.fx.addArrowShot(px, py - 22, tx, ty - 34, 0xbbf7d0, true);
+          this.fx.addArrowShot(px, py + 22, tx, ty + 30, 0xbbf7d0, true);
+          this.fx.addImpactFlash(tx, ty, 0xd9fbe5, 1.1);
         }
         break;
       case 'staff':
-        this.fx.addProjectile(px + 20, py - 6, tx, ty, 0xff7a18, crit ? 15 : 11);
-        if (skill) this.fx.addExplosion(tx, ty, 0xff8a1f, 1.2);
+        this.fx.addProjectile(px + 20, py - 6, tx, ty, 0xff7a18, skill ? 17 : 12);
+        this.fx.addImpactFlash(tx, ty, 0xffd27a, skill ? 1.2 : 0.75);
+        if (skill) {
+          this.fx.addExplosion(tx, ty, 0xff8a1f, 1.6);
+          this.fx.addSpark(tx, ty, 22, 0xffb347);
+        }
         break;
       case 'mace':
-        this.fx.addArc(tx - 16, ty + 20, 1, 0xffd8a8, 1.1, 0.6);
-        this.fx.addShockwave(tx, GROUND_Y - 2, 0xfbbf24, skill ? 200 : 130);
-        if (skill) this.fx.addHolynova(tx, GROUND_Y - 60);
+        this.fx.addArc(tx - 16, ty + 20, 1, 0xffd8a8, 1.25, 0.6);
+        this.fx.addImpactFlash(tx, ty + 16, 0xfff1c4, skill ? 1.3 : 0.85);
+        if (skill) this.fx.addGroundSlam(tx, GROUND_Y - 2, 0xfbbf24, 1.05);
+        else this.fx.addShockwave(tx, GROUND_Y - 2, 0xfbbf24, 140);
         break;
       case 'grimoire':
-        this.fx.addLightning(tx, ty + 40, 0xc4b5fd);
+        this.fx.addMagicBolt(px - 6, py, tx, ty, 0xc084fc, skill ? 4 : 2);
+        this.fx.addImpactFlash(tx, ty, 0xe9d5ff, skill ? 1.25 : 0.8);
         if (skill) {
-          this.fx.addRuneCircle(tx, GROUND_Y - 6, 0xc084fc);
-          this.fx.addHolynova(tx, GROUND_Y - 70);
+          this.fx.addLightning(tx, ty + 40, 0xc4b5fd);
+          this.fx.addExplosion(tx, ty, 0x8b5cf6, 1.3);
         }
         break;
     }
+    // 2) 스킬 계열별 추가 연출 — 검기만으로는 '맞는지 모르겠다'는 문제를 없앤다
     if (skill) {
-      this.fx.addSpark(tx, ty, 16, 0xfff3c4);
+      switch (vfx) {
+        case 'thrust':
+          for (let i = 0; i < 3; i++) {
+            const g = this.fx;
+            g.later(i * 40, () => g.addBigSlash(tx - 30, ty, i === 1 ? 0xffffff : color, 1.1, i * 0.2 - 0.2));
+          }
+          this.fx.addSpark(tx, ty, 14, 0xffffff);
+          break;
+        case 'shot':
+          this.fx.addArrowRain(tx, ty, 0x86efac, 6, 140);
+          break;
+        case 'fire':
+          this.fx.addMeteor(tx - 30, ty, 0xff7a18, 0.9);
+          this.fx.addSpark(tx, ty, 22, 0xffb347);
+          break;
+        case 'frost':
+          this.fx.addIceSpear(px, py, tx, ty, 0x67e8f9);
+          this.fx.addShockwave(tx, GROUND_Y - 4, 0x9ff0ff, 190);
+          this.fx.addSpark(tx, ty, 18, 0xd6fbff);
+          break;
+        case 'holy':
+          this.fx.addHolynova(tx, GROUND_Y - 60);
+          this.fx.addShockwave(tx, GROUND_Y - 2, 0xfff6cf, 220);
+          break;
+        case 'arcane':
+          this.fx.addRuneCircle(tx, GROUND_Y - 6, 0xc084fc);
+          this.fx.addLightningStorm(tx, ty, 0xc4b5fd, 3);
+          break;
+        case 'summon':
+          this.fx.addSummonRift(tx, GROUND_Y - 90, 0xa3e635);
+          break;
+        case 'slam':
+          this.fx.addGroundSlam(tx, GROUND_Y - 2, color, 1.2);
+          break;
+        case 'slash':
+        default:
+          this.fx.addSlashVolley(tx, ty, color, 3, 1.1, 46, 55);
+          break;
+      }
+      this.fx.addImpactFlash(tx, ty, 0xffffff, 1.1);
       this.hitstop = 110;
       this.shake = 8;
     }
@@ -778,8 +940,10 @@ export class World2 {
   bossSkillVfx(skill: boolean, crit: boolean): void {
     const bx = this.boss.root.position.x;
     this.player.play(skill ? 'skill' : 'attack', skill ? 520 : 380);
-    this.boss.playHit();
+    this.boss.playHit(crit ? 1.8 : 1.1);
+    this.boss.knockback(crit ? 18 : 9);
     this.weaponSkillVfx(bx - 20, GROUND_Y - 150, crit, skill);
+    this.fx.addImpactFlash(bx - 20, GROUND_Y - 150, crit ? 0xffd166 : 0xffffff, crit ? 1.2 : 0.85);
   }
 
   // --------------------------------------------------------------- 4스킬 · 궁극기 연출
@@ -858,8 +1022,11 @@ export class World2 {
     const py = GROUND_Y - 96;
 
     this.player.play(key === 'R' ? 'ult' : 'attack', key === 'R' ? (p.awakened ? 760 : 620) : 420, key === 'R' ? (p.awakened ? 1.45 : 1.15) : 1);
-    if (this.bossMode) this.boss.playHit();
-    else this.enemy.playHit();
+    const victim = this.bossMode ? this.boss : this.enemy;
+    victim.playHit(crit ? 1.8 : 1.1);
+    victim.knockback(crit ? 26 : key === 'R' ? 30 : 14);
+    const aimLeft = px < tx;
+    this.fx.addImpactFlash(tx, ty, color, crit ? 1.25 : 0.95);
 
     // 데미지 팝업 — 다단히트는 0.08초 간격으로 연속 팝업(연타 젬 체감)
     if (hits > 1) {
@@ -875,36 +1042,100 @@ export class World2 {
     }
 
     if (key === 'Q') {
-      this.weaponSkillVfx(tx, ty, crit, false);
-      this.fx.addSpark(tx, ty, 10, color);
-      this.hitstop = crit ? 70 : 42;
-      this.shake = crit ? 5 : 3.2;
-      sfx.play('slash', { volume: 0.78, rate: 1.02 + Math.random() * 0.06 });
-      sfx.play(this.motion === 'cast' ? 'hit_metal' : 'hit_light', { volume: 0.75, rate: 1.0 });
-      if (crit) sfx.play('crit', { volume: 0.9, rate: 1.04 });
+      // Q — 즉발 한 방: 무기 질감 + 스킬 계열별 강조 연출
+      this.weaponSkillVfx(tx, ty, crit, false, def.vfx);
+      switch (def.vfx) {
+        case 'thrust':
+          this.fx.addBigSlash(tx - 24, ty, color, 1.25, aimLeft ? 0.2 : -0.2);
+          break;
+        case 'shot':
+          this.fx.addArrowShot(px, py, tx, ty, color, true);
+          break;
+        case 'fire':
+          this.fx.addExplosion(tx, ty, 0xff8a1f, 0.95);
+          break;
+        case 'frost':
+          this.fx.addIceSpear(px, py - 6, tx, ty, 0x67e8f9);
+          break;
+        case 'holy':
+          this.fx.addHolynova(tx, ty);
+          break;
+        case 'arcane':
+          this.fx.addRuneCircle(tx, GROUND_Y - 4, color);
+          break;
+        case 'summon':
+          this.fx.addSummonRift(tx, GROUND_Y - 76, color);
+          break;
+        default:
+          break;
+      }
+      this.fx.addSpark(tx, ty, 14, color);
+      this.hitstop = crit ? 82 : 52;
+      this.shake = crit ? 6 : 4;
+      sfx.hit(crit ? 'crit' : 'light', { weapon: this.player.currentWeapon, volume: 0.95 });
     } else if (key === 'W') {
-      this.weaponSkillVfx(tx, ty, crit, true);
+      // W — 광역기: 회전 참격 링·지면 강타·화살비·폭발·낙뢰·소환진
+      this.weaponSkillVfx(tx, ty, crit, true, def.vfx);
       const aoeBoost = hasGem('aoe') ? 1.55 : 1.0;
-      this.fx.addExplosion(tx, ty, color, 1.3 * aoeBoost);
+      switch (def.vfx) {
+        case 'slam':
+          this.fx.addGroundSlam(tx, GROUND_Y - 2, color, 1.3 * aoeBoost);
+          break;
+        case 'thrust':
+          this.fx.addSpinRing(tx, GROUND_Y - 66, color, 1.15 * aoeBoost);
+          this.fx.addCrossSlash(tx, ty, color, 1.45);
+          break;
+        case 'shot':
+          this.fx.addArrowRain(tx, ty, color, 10, 190);
+          break;
+        case 'fire':
+          this.fx.addMeteor(tx - 20, ty, 0xff7a18, 1.15);
+          this.fx.addExplosion(tx, ty, 0xff8a1f, 1.5 * aoeBoost);
+          break;
+        case 'frost':
+          this.fx.addIceSpear(px, py, tx, ty, 0x67e8f9);
+          this.fx.addExplosion(tx, ty, 0x67e8f9, 1.25 * aoeBoost);
+          this.fx.addShockwave(tx, GROUND_Y - 4, 0x9ff0ff, Math.round(210 * aoeBoost));
+          break;
+        case 'holy':
+          this.fx.addHolynova(tx, GROUND_Y - 62);
+          this.fx.addShockwave(tx, GROUND_Y - 2, color, Math.round(210 * aoeBoost));
+          break;
+        case 'arcane':
+          this.fx.addRuneCircle(tx, GROUND_Y - 6, color);
+          this.fx.addLightningStorm(tx, ty, color, 4);
+          break;
+        case 'summon':
+          this.fx.addSummonRift(tx, GROUND_Y - 84, color);
+          break;
+        case 'slash':
+        default:
+          this.fx.addSpinRing(tx, GROUND_Y - 66, color, 1.25 * aoeBoost);
+          this.fx.addExplosion(tx, ty, color, 1.15 * aoeBoost);
+          break;
+      }
       this.fx.addShockwave(tx, GROUND_Y - 4, color, Math.round(190 * aoeBoost));
-      this.hitstop = 80;
-      this.shake = 7;
-      sfx.play('hit_metal', { volume: 0.86, rate: 0.95 });
-      sfx.play('hit_heavy', { volume: 0.64, rate: 1.02 });
-      if (crit) sfx.play('crit', { volume: 0.9, rate: 1.0 });
+      this.hitstop = 92;
+      this.shake = 8;
+      sfx.hit('skill', { weapon: this.player.currentWeapon, volume: 1.0 });
     } else if (key === 'E') {
       // 버프·수호 계열: 플레이어 중심의 오라 + 문양 + 텍스트
       this.fx.addRuneCircle(px, GROUND_Y - 4, color);
       this.fx.addHolynova(px, GROUND_Y - 70);
       this.fx.addShockwave(px, GROUND_Y - 2, color, 120);
+      this.fx.addDustRing(px, GROUND_Y + 2, color, 1.15);
+      // 솟아오르는 기운 기둥
+      for (let i = 0; i < 3; i++) {
+        this.fx.later(i * 70, () => this.fx.addSpark(px + (Math.random() * 70 - 35), GROUND_Y - 8, 5, color));
+      }
       const label = def.buff === 'atk' ? '폭주!' : def.buff === 'haste' ? '가속!' : def.buff === 'crit' ? '치명 집중!' : def.buff === 'dr' ? '방벽!' : def.buff === 'counter' ? '반격 태세!' : def.buff === 'leech' ? '성혈!' : '강화!';
-      this.fx.addText(px, GROUND_Y - 185, label, color, 24);
+      this.fx.addText(px, GROUND_Y - 185, label, color, 26);
       if (def.shield_bp) this.fx.addText(px, GROUND_Y - 150, `방벽 +${Math.round(def.shield_bp / 100)}%`, 0x93c5fd, 16);
-      this.weaponSkillVfx(tx, ty, crit, false);
-      this.hitstop = 30;
-      this.shake = 2.4;
-      sfx.play('levelup', { volume: 0.32, rate: 1.38 });
-      sfx.play('ui', { volume: 0.52 });
+      if (def.heal_bp) this.fx.addText(px + 60, GROUND_Y - 128, `+회복`, 0x86efac, 16);
+      this.hitstop = 34;
+      this.shake = 2.6;
+      sfx.layer('magic', { volume: 0.4, rate: 1.2 });
+      sfx.play('levelup', { volume: 0.34, rate: 1.38 });
     } else {
       // R 궁극기 — 순간 암전 + 컷인 배너 + 무기군별 대형 연출 + 강한 카메라 흔들림 + 묵직한 타격음
       const aw = Boolean(p.awakened);
@@ -912,9 +1143,12 @@ export class World2 {
       this.fx.addAfterimage(px, GROUND_Y, color, -38, -8);
       this.fx.addAfterimage(px, GROUND_Y, 0xffffff, -70, -16);
       this.fx.addUltimateBurst(tx, ty, color, def.vfx, (hasGem('aoe') ? 1.3 : 1.05) * (aw ? 1.28 : 1), aw);
+      this.fx.addRadialLines(tx, ty, aw ? 0xffd166 : 0xffffff, 18, aw ? 1.2 : 1);
       this.fx.later(140, () => {
         this.fx.addExplosion(tx, ty, 0xffffff, 1.5);
         this.fx.addSpark(tx, ty, 22, color);
+        this.fx.addImpactFlash(tx, ty, 0xffffff, 1.5);
+        this.flashScreen(aw ? 0.2 : 0.14, aw ? 220 : 170);
       });
       if (aw) {
         // 5단계 — 각성 궁극기: 황금·심연 노바 + 2차 광역 파동(0.16초 뒤 한 번 더)
@@ -931,28 +1165,25 @@ export class World2 {
       this.hitstop = aw ? 235 : 175;
       this.shake = aw ? 20 : 15;
       this.onEvent({ type: 'cutin', name: p.skillName, color: def.color, ult: true, awakened: aw });
-      sfx.play('hit_heavy', { volume: 1.0, rate: aw ? 0.62 : 0.72 });
-      sfx.play('boss_slam', { volume: 0.62, rate: aw ? 0.92 : 1.06 });
-      sfx.play('crit', { volume: 0.85, rate: aw ? 0.8 : 0.9 });
-      sfx.play('slash', { volume: 0.72, rate: aw ? 0.7 : 0.82 });
+      // 묵직한 저음 폭발 + 파쇄 — 가벼운 쇠소리 대신 궁극기 전용 타격음
+      sfx.hit('ult', { weapon: this.player.currentWeapon, volume: aw ? 1.15 : 1.0 });
       if (aw) {
-        // 강화된 타격음 레이어: 각성 종소리 + 여운(파쇄 저음)
-        sfx.play('levelup', { volume: 0.78, rate: 0.84 });
-        sfx.play('enhance_destroy', { volume: 0.38, rate: 0.72 });
+        sfx.play('levelup', { volume: 0.7, rate: 0.82 });
+        sfx.layer('boom', { volume: 0.7, rate: 0.8 });
       }
     }
 
     // ---- 보조 젬 체감 연출 ----
     if (hasGem('multi')) {
-      // 연타 젬: 0.08초 간격 잔상 + 추가 참격 + 추가 팝업은 위 hits(타수+1)에서 처리
+      // 연타 젬: 0.08초 간격 잔상 + 추가 참격
       for (let i = 0; i < 2; i++) {
         this.fx.later(80 * (i + 1), () => {
           this.fx.addAfterimage(px, GROUND_Y, color, -30 - i * 18, -5);
-          this.fx.addArc(tx - 10, ty + (i === 0 ? -14 : 14), 1, 0xffffff, 0.9, i === 0 ? -0.4 : 0.4);
+          this.fx.addBigSlash(tx - 10, ty + (i === 0 ? -14 : 14), 0xffffff, 0.9, i === 0 ? -0.4 : 0.4);
           this.fx.addSpark(tx, ty, 7, color);
         });
       }
-      sfx.play('hit_light2', { volume: 0.6, rate: 1.14 });
+      sfx.hit('light', { weapon: this.player.currentWeapon, volume: 0.5 });
     }
     if (hasGem('aoe')) {
       // 광역 젬: 폭발 반경 확대
@@ -981,6 +1212,37 @@ export class World2 {
     if (hasGem('haste') && key !== 'E') {
       this.fx.addText(px, GROUND_Y - 128, '가속', 0x67e8f9, 16);
     }
+  }
+
+  /** 화면 전체가 하얗게 번쩍이는 임팩트(궁극기·대형 폭발) */
+  flashScreen(alpha = 0.22, ms = 200): void {
+    this.whiteFlashAlpha = Math.max(this.whiteFlashAlpha, alpha);
+    this.whiteFlashT = Math.max(this.whiteFlashT, ms);
+    this.whiteFlashMax = Math.max(1, this.whiteFlashT);
+    this.whiteFlash.visible = true;
+  }
+
+  /**
+   * 손맛 패치 — 일반 사냥 중 회피 대시. 뒤로 휙 빠졌다가 돌아오며 잔상이 남는다.
+   * 돌아오는 중이면 false. 보스전 회피 판정은 서버 bossAction('dodge')가 그대로 맡는다.
+   */
+  playerDodge(): boolean {
+    if (this.dodgeT > 0) return false;
+    this.dodgeT = 420;
+    const x = this.playerBaseX;
+    this.fx.addAfterimage(x, GROUND_Y, 0x9be7ff, -26, -4);
+    this.fx.addAfterimage(x, GROUND_Y, 0xffffff, -48, -8);
+    this.fx.later(70, () => this.fx.addAfterimage(x - 26, GROUND_Y, 0xa5e8ff, -16, -3));
+    this.fx.addDustRing(x, GROUND_Y + 2, 0x9aa7b8, 0.75);
+    this.shake = Math.max(this.shake, 1.6);
+    sfx.play('dodge', { volume: 0.85, rate: 1.06, minGapMs: 60 });
+    sfx.layer('whoosh', { volume: 0.55, rate: 1.25 });
+    this.player.play('dodge', 320);
+    return true;
+  }
+
+  get dodgeActive(): boolean {
+    return this.dodgeT > 0;
   }
 
   showDanger(area: string, progress = 0): void {
@@ -1016,10 +1278,10 @@ export class World2 {
     this.boss.playAttack();
     if (result === 'guard') {
       // 가드: 금속성 둔탁한 방어음(타격음과 구분)
-      sfx.play('hit_metal2', { volume: 0.7, rate: 0.88 });
+      sfx.hit('guard', { volume: 1.0 });
     } else {
-      sfx.play('boss_slam', { volume: 0.92, rate: 0.9 });
-      sfx.play('player_hurt', { volume: 0.5, rate: 0.95 });
+      sfx.hit('bossSlam', { volume: 1.05 });
+      sfx.hit('playerHurt', { volume: 0.55 });
     }
   }
 
@@ -1046,6 +1308,7 @@ export class World2 {
     this.player.update(this.hitstop > 0 ? 0 : dt);
     this.enemy.update(dt);
     this.boss.update(dt);
+    this.updateGather(dt);
 
     // 6단계 — 다른 모험가: 가장자리에서 걸어 들어와 몹을 가끔 치고, 화면을 가리지 않게 반투명.
     if (FIELD_OTHERS_ENABLED && this.othersOn && !this.bossMode && this.others.length) {
@@ -1115,6 +1378,26 @@ export class World2 {
       const a = 0.35 + 0.35 * Math.sin(this.visualTime / 700 + m.ph);
       m.g.position.set(m.x, m.y + Math.sin(this.visualTime / 900 + m.ph) * 8);
       m.g.alpha = a;
+    }
+
+    if (this.whiteFlashT > 0) {
+      this.whiteFlashT = Math.max(0, this.whiteFlashT - dt);
+      const k = this.whiteFlashT / Math.max(1, this.whiteFlashMax);
+      this.whiteFlash.alpha = this.whiteFlashAlpha * k * k;
+      this.whiteFlash.visible = this.whiteFlash.alpha > 0.004;
+    } else if (this.whiteFlash.visible) {
+      this.whiteFlash.visible = false;
+      this.whiteFlash.alpha = 0;
+      this.whiteFlashAlpha = 0;
+    }
+
+    // 일반 사냥 회피 — 뒤로 빠졌다가 제자리로.
+    if (this.dodgeT > 0) {
+      this.dodgeT = Math.max(0, this.dodgeT - dt);
+      const k = 1 - this.dodgeT / 420;
+      const dash = k < 0.32 ? (k / 0.32) * 86 : 86 * (1 - (k - 0.32) / 0.68);
+      this.player.root.position.x = this.playerBaseX - dash;
+      if (this.dodgeT <= 0) this.player.root.position.x = this.playerBaseX;
     }
 
     if (this.playerFlash > 0) {

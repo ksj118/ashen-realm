@@ -397,7 +397,7 @@ function renderBattle(ch: Character): string {
           )
           .join('')}
       </div>
-      <div class="note" style="margin-top:6px">룬을 누르면 교체됩니다(보유 룬만). 변경은 서버에 저장됩니다.</div>
+      <div class="note" style="margin-top:6px">룬을 누르면 바로 바뀝니다(가진 룬만). 바꾼 내용은 서버에 저장돼요.</div>
     </div>
 
     <div class="section">
@@ -435,7 +435,7 @@ function renderBattle(ch: Character): string {
       ${statRow('남은 수명', `${lifePct}%`, lifePct < 30 ? 'gold' : 'green')}
       ${statRow('수리 횟수', `${gear?.repairs ?? 0}회`)}
       ${statRow('처치 / 사망', `${fmt(ch.kills)} / ${ch.deaths}`)}
-      <div class="note">오프라인 최대 24시간 · 효율 100% · 수리 키트 자동 사용, 부족하면 안전 중단.</div>
+      <div class="note">오프라인 최대 24시간 · 효율 100% · 수리 키트는 자동으로 쓰고, 모자라면 안전하게 멈춥니다.</div>
     </div>
 
     <div class="section">
@@ -464,7 +464,7 @@ function renderBattle(ch: Character): string {
 
     <div class="section">
       <h3>오프라인 보상</h3>
-      <div class="note">자리에 없던 동안 쌓인 사냥·채집 결과를 서버가 계산해 줍니다. 최대 24시간까지 쌓이고, 같은 보상을 두 번 받을 수는 없습니다.</div>
+      <div class="note">자리를 비운 동안 쌓인 사냥·채집 결과를 서버가 계산해 줍니다. 최대 24시간까지 쌓이고, 같은 보상을 두 번 받지는 못합니다.</div>
       <button class="btn small" style="margin-top:8px;width:100%" data-offline="1">보상 받기</button>
     </div>
   `;
@@ -484,7 +484,7 @@ function renderLife(ch: Character): string {
   return `
     <div class="section arcade-zone">
       <h3>아케이드 손컨</h3>
-      <div class="note">자동·오프라인 채집은 그대로 돌아갑니다. 손으로 칠 때만 보너스를 뽑아 먹는 구조입니다.</div>
+      <div class="note">자동·오프라인 채집은 그대로 돌아갑니다. 손으로 할 때만 보너스가 붙습니다.</div>
       <div class="arcade-buttons">
         <button class="arcade-open mine" data-arcade="mining" data-testid="arcade-mining">
           <b>⛏ 손컨 집중 채광</b><small>PERFECT 판정 · 최대 3배 광석 + 파브라늄</small>
@@ -504,7 +504,7 @@ function renderLife(ch: Character): string {
     </div>
     <div class="section">
       <h3>생활 ${V3.SKILLS.length}종 · 채집과 승급</h3>
-      <div class="note">채집 중에는 사냥을 멈추고 재료를 모읍니다. 오프라인에도 같은 속도로 누적됩니다(24시간 상한).</div>
+      <div class="note">채집하는 동안 사냥은 멈춥니다. 자리를 비워도 같은 속도로 쌓이고, 최대 24시간까지 모입니다.</div>
       ${(V3.SKILLS ?? [])
         .map((s) => {
           const row = ch.skills.find((k) => k.id === s.id) ?? { id: s.id, level: 1, xp: 0, tier: 1, minutes: 0, units: 0, grade: 0 };
@@ -625,7 +625,7 @@ function renderForge(ch: Character): string {
         <h4>오버기어드 슬롯 (장비를 갈아도 유지)</h4>
         ${slotLine('weapon', wRule, slots.weapon)}
         ${slotLine('armor', aRule, slots.armor)}
-        <div class="note">장비 강화가 파괴로 터지면 장비 파편·파브라늄이 환급됩니다. 그 재료가 여기 슬롯 영구 강화로 이어집니다.</div>
+        <div class="note">장비가 파괴되면 장비 파편과 파브라늄을 돌려받습니다. 그 재료로 여기서 슬롯을 영구히 올릴 수 있어요.</div>
       </div>
       ${
         ui.enhanceLog.length
@@ -672,7 +672,7 @@ function renderCraft(ch: Character): string {
           </div>`;
         })
         .join('')}
-      <div class="note">재료·골드가 부족하거나 생활 숙련도가 낮으면 버튼이 꺼집니다. NPC 상점(거래소 탭)에서 재료를 살 수 있습니다.</div>
+      <div class="note">재료나 골드가 모자라거나 생활 숙련도가 낮으면 버튼이 꺼집니다. 재료는 거래소 탭의 NPC 상점에서 삽니다.</div>
     </div>
     <div class="section">
       <h3>대장장이 · 장비 세트 (T1~T5)</h3>
@@ -739,7 +739,7 @@ function renderTrade(ch: Character): string {
   return `
     <div class="section">
       <h3>거래소 · 판매 수수료 10% 소각</h3>
-      <div class="note">등록한 장비는 팔릴 때까지 잠깁니다. 한 번에 30건까지, 7일이 지나면 자동으로 내려갑니다. 내 매물은 내가 살 수 없습니다.</div>
+      <div class="note">등록한 장비는 팔릴 때까지 잠깁니다. 한 번에 30건까지 올릴 수 있고, 7일이 지나면 자동으로 내려갑니다. 내 매물은 제가 살 수 없어요.</div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button class="btn small" data-market-refresh="1">새로고침</button>
         <button class="btn small" data-mine="1">내 매물</button>
@@ -748,7 +748,7 @@ function renderTrade(ch: Character): string {
     </div>
     <div class="section">
       <h3>NPC 상점 · 초보용</h3>
-      <div class="note">NPC에게 살 때는 시세의 1.4배를 내고, 팔 때는 0.9배를 받습니다. 사고팔기만으로 이득을 보긴 어렵습니다.</div>
+      <div class="note">NPC에게 살 때는 시세의 1.4배, 팔 때는 0.9배입니다. 사고팔기만으로 이득을 보기는 어려워요.</div>
       ${C.MATERIAL_IDS.map((m) => {
         const have = ch.mats[m] ?? 0;
         return `<div class="item">
@@ -885,7 +885,7 @@ function renderRank(ch: Character): string {
     <div class="section">
       <h3>보스 최단 기록</h3>
       ${bestRows}
-      <div class="note" style="margin-top:6px">기록은 첫 클리어 이후 갱신됩니다.</div>
+      <div class="note" style="margin-top:6px">기록은 첫 처치부터 갱신됩니다.</div>
     </div>
     <div class="section" data-testid="fish-rank">
       <h3>대어 낚시 랭킹 (크기 cm)</h3>
@@ -902,7 +902,7 @@ function renderRank(ch: Character): string {
             `<div class="row"><span class="k">${f.fishName}</span><span class="v">${f.sizeCm === null ? '-' : `${f.name} · ${fmt(f.sizeCm)}cm`}</span></div>`,
         )
         .join('')}
-      <div class="note" style="margin-top:6px">어종별 최고 기록과 전체 TOP 10 입니다. 서버에 저장됩니다.</div>
+      <div class="note" style="margin-top:6px">어종별 최고 기록과 전체 TOP 10이에요. 기록은 서버에 저장됩니다.</div>
     </div>
     <div class="section">
       <h3>내 전적</h3>
@@ -1236,7 +1236,7 @@ function openActiveSkillPicker(key: SG.SkillKey): void {
   box.innerHTML = `
     <div class="picker-inner">
       <h3>${key} 슬롯 · 메인 스킬 젬 교체 <span class="pill">${list.length}종 개방 · Lv.${SG.UNLOCK_LEVEL[key]} 해금</span></h3>
-      <div class="note">12개 전문화의 ${key} 스킬을 자유롭게 장착합니다. 같은 메인 스킬 젬은 중복 장착할 수 없습니다.</div>
+      <div class="note">12개 전문화의 ${key} 스킬을 원하는 대로 끼웁니다. 같은 메인 스킬 젬은 두 번 끼울 수 없어요.</div>
       <div class="pick-grid">
         ${list
           .map(
@@ -1283,7 +1283,7 @@ function openGemPicker(skillKey: SG.SkillKey, slot: number): void {
   box.innerHTML = `
     <div class="picker-inner">
       <h3>${skillKey} · ${def.name} <span class="pill">보조 젬 ${slot + 1}번 칸 · 보유 ${owned.size}/${SG.GEM_IDS.length}</span></h3>
-      <div class="note">보조 젬이 해당 스킬의 성질을 바꿉니다. 같은 스킬에 같은 보조 젬은 중복 장착할 수 없습니다.</div>
+      <div class="note">보조 젬을 끼우면 그 스킬의 성질이 바뀝니다. 한 스킬에 같은 보조 젬은 하나만 끼울 수 있어요.</div>
       <div class="pick-grid">
         ${SG.GEM_IDS.map((gid) => {
           const g = SG.GEMS[gid];
@@ -1350,7 +1350,7 @@ function openRegionPicker(): void {
   if (!ch) return;
   modal(`
     <h2>지역 이동</h2>
-    <p class="note">지역마다 배경·몬스터·드롭이 다릅니다. 상위 지역은 레벨이 필요합니다.</p>
+    <p class="note">지역마다 배경·몬스터·드롭이 다릅니다. 위쪽 지역일수록 레벨이 더 필요해요.</p>
     <div class="region-grid">
       ${ui.regions
         .map(
@@ -1549,7 +1549,7 @@ function openListDialog(itemId: string): void {
   if (!item) return;
   modal(`
     <h2>T${item.tier} 장비 거래소 등록</h2>
-    <p class="note">판매 수수료 10%는 소각됩니다. 기준가 ±50%를 넘으면 시세 경고가 붙습니다.</p>
+    <p class="note">판매 수수료는 10%로, 곧바로 사라집니다. 기준가에서 ±50%를 넘으면 시세 경고가 뜹니다.</p>
     <label class="note">판매가<input id="list-price" type="number" min="1" value="${Math.round(C.GEAR[item.tier].craft_gold * 0.8)}" style="display:block;width:100%;margin-top:6px;min-height:44px;border-radius:10px;background:#0a1220;border:1.5px solid #3d4f70;color:#eef3fb;font:inherit;padding:0 12px" /></label>
     <div style="display:flex;gap:8px;margin-top:12px">
       <button class="btn gold big" id="list-submit" data-testid="list-submit">등록</button>
@@ -1735,6 +1735,45 @@ function startLoops(): void {
   }, 1000);
 }
 
+/** 일반 사냥 회피 쿨다운(ms) — 보스전은 서버가 쿨다운을 관리한다. */
+const HUNT_DODGE_CD = 1300;
+let huntDodgeReadyAt = 0;
+let dodgeCdPct = -1;
+let lastGatherKind: string | null = null;
+
+/**
+ * 회피 — 보스전에서는 기존처럼 서버 판정(bossAction('dodge')),
+ * 일반 사냥에서는 뒤로 휙 빠졌다 돌아오는 대시 + 잔상 + 효과음.
+ */
+function doDodge(): void {
+  if (arcadeRun) return;
+  if (ui.mode === 'boss') {
+    void bossAction('dodge');
+    return;
+  }
+  if (!ui.ch || !world) return;
+  const now = performance.now();
+  if (now < huntDodgeReadyAt) return;
+  if (world.playerDodge()) {
+    huntDodgeReadyAt = now + HUNT_DODGE_CD;
+    paintDodgeCd(now);
+  }
+}
+
+/** 회피 버튼의 남은 쿨다운을 아래에서 차오르는 어두운 게이지로 보여준다. */
+function paintDodgeCd(now = performance.now()): void {
+  const btn = document.querySelector('#btn-dodge') as HTMLElement | null;
+  if (!btn) return;
+  if (ui.mode === 'boss') return; // 보스 HUD(renderBossHud)가 서버 쿨다운을 표시한다
+  const left = Math.max(0, huntDodgeReadyAt - now);
+  const pct = Math.round((left / HUNT_DODGE_CD) * 100);
+  if (pct !== dodgeCdPct) {
+    dodgeCdPct = pct;
+    btn.style.setProperty('--cd', `${pct}%`);
+    btn.classList.toggle('cooling', pct > 0);
+  }
+}
+
 async function manualHit(): Promise<void> {
   if (loggingOut || !ui.ch) return;
   if (ui.mode === 'boss') {
@@ -1763,7 +1802,7 @@ async function openBossPicker(): Promise<void> {
   const klassLabel: Record<string, string> = { normal: '일반', advanced: '상위', apex: '최상위' };
   modal(`
     <h2>손컨 보스 선택 (10종)</h2>
-    <p class="note">예고(빨간 영역)를 보고 Shift 회피 또는 가드. 판정은 서버가 계산합니다. 최상위 보스는 자동 승률 40~60% · 손컨 85~95% 목표입니다.</p>
+    <p class="note">빨간 예고를 보고 Shift로 피하거나 가드를 누르세요. 판정은 서버가 계산합니다. 최상위 보스는 자동 승률 40~60%, 직접 잡으면 85~95%를 노립니다.</p>
     <div class="boss-grid">
       ${ui.bosses
         .map(
@@ -1830,11 +1869,13 @@ function applyBossState(st: BossState, events: BossEvent[]): void {
     if (st.seq < lastBossSeq) return;
     lastBossSeq = st.seq;
   }
+  const prevPhase = ui.boss?.phase;
   ui.boss = st;
   ui.bossReceivedAt = performance.now();
   refreshHud();
   renderBossHud();
   if (st.phase === 'telegraph') {
+    if (prevPhase !== 'telegraph') sfx.bossWarn();
     const k = 1 - st.telegraphLeft / Math.max(1, st.telegraphMs);
     world.showDanger(st.area, Math.max(0, Math.min(1, k)));
     world.bossTelegraph(true, st.telegraphMs);
@@ -1933,7 +1974,7 @@ async function endBoss(win: boolean): Promise<void> {
       toast('이미 보상을 받은 보스입니다', 'good');
     } else {
       bubbleFor('lose');
-      toast('보스에게 쓰러졌습니다. 다시 도전할 수 있습니다', 'warn');
+      toast('보스에게 쓰러졌습니다. 언제든 다시 도전하세요', 'warn');
     }
     const me = await api.me();
     applyCharacter(me.character, { syncRegion: true });
@@ -2088,7 +2129,7 @@ async function boot(): Promise<void> {
     };
   }
 
-  await sfx.init(['hit_light', 'hit_light2', 'hit_metal', 'hit_metal2', 'hit_heavy', 'crit', 'slash', 'enemy_hit', 'boss_slam', 'player_hurt', 'dodge', 'potion', 'levelup', 'craft', 'coin', 'death', 'ui', 'enhance_hammer', 'enhance_success', 'enhance_stay', 'enhance_drop', 'enhance_destroy']);
+  await sfx.init(['hit_light', 'hit_light2', 'hit_metal', 'hit_metal2', 'hit_heavy', 'hit_body', 'hit_body2', 'hit_crunch', 'hit_crunch2', 'hit_plate', 'hit_plate2', 'hit_flesh', 'hit_flesh2', 'hit_metal_heavy', 'boss_boom', 'ult_boom', 'crit_crack', 'crit', 'slash', 'enemy_hit', 'boss_slam', 'player_hurt', 'dodge', 'potion', 'levelup', 'craft', 'coin', 'death', 'ui', 'enhance_hammer', 'enhance_success', 'enhance_stay', 'enhance_drop', 'enhance_destroy']);
   const unlock = (): void => sfx.unlock();
   window.addEventListener('pointerdown', unlock, { once: false });
   window.addEventListener('keydown', unlock, { once: false });
@@ -2113,6 +2154,14 @@ async function boot(): Promise<void> {
       world.setStride(false);
     }
     world.update(dt);
+    paintDodgeCd();
+    // 생활 채집 중이면 몬스터 대신 채집 대상을 세우고, 끝나면 바로 사냥 화면으로 돌아간다.
+    const act = ui.ch?.activity ?? 'hunt';
+    const gk = act.startsWith('gather:') ? act.slice(7) : null;
+    if (gk !== lastGatherKind) {
+      lastGatherKind = gk;
+      world.setGather(gk);
+    }
     if (ui.mode === 'boss' && ui.boss && ui.boss.phase === 'telegraph') {
       const el = ui.boss.telegraphLeft - (performance.now() - ui.bossReceivedAt);
       const k = 1 - el / Math.max(1, ui.boss.telegraphMs);
@@ -2209,12 +2258,12 @@ function bindGlobal(): void {
   // 회피는 누르는 즉시(pointerdown) 서버에 요청한다 — 클릭 대기 시간을 줄여 예고 직후 반응을 빠르게.
   // (포인터 이벤트가 유실되는 환경을 대비해 pointerup 도 같은 요청을 보낸다.)
   const sendDodge = (): void => {
-    if (ui.mode !== 'boss' || dodgeSent) return;
+    if (dodgeSent) return;
     dodgeSent = true;
     window.setTimeout(() => {
       dodgeSent = false;
     }, 120);
-    void bossAction('dodge');
+    doDodge();
   };
   dodgeBtn.onpointerdown = () => {
     dodgeDownAt = performance.now();
@@ -2289,7 +2338,7 @@ function bindGlobal(): void {
       e.preventDefault();
       void useSkill('R');
     } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-      if (ui.mode === 'boss') void bossAction('dodge');
+      doDodge();
     }
   });
 }
@@ -2299,31 +2348,40 @@ function bindGlobal(): void {
 // ---------------------------------------------------------------------------
 type ArcadeMode = 'mining' | 'fishing' | 'promotion';
 
-interface ArcadeRun {
-  mode: ArcadeMode;
-  skill: string;
-  sessionId: string;
-  plan: ARC.MinePlan | ARC.FishPlan;
-  gameStart: number;
-  raf: number;
-  ended: boolean;
-  spawned: Set<number>;
-  hits: ARC.MineHit[];
-  judged: Set<number>;
-  num: number;
-  perfect: number;
-  good: number;
-  miss: number;
-  combo: number;
-  comboMax: number;
-  inputs: ARC.FishInput[];
-  holding: boolean;
-  tension: number;
-  inZoneMs: number;
-  totalMs: number;
-  endedAt: number;
-  detach?: () => void;
-}
+  interface ArcadeRun {
+    mode: ArcadeMode;
+    skill: string;
+    sessionId: string;
+    plan: ARC.MinePlan | ARC.FishPlan;
+    gameStart: number;
+    raf: number;
+    ended: boolean;
+    spawned: Set<number>;
+    hits: ARC.MineHit[];
+    judged: Set<number>;
+    num: number;
+    perfect: number;
+    good: number;
+    miss: number;
+    combo: number;
+    comboMax: number;
+    inputs: ARC.FishInput[];
+    holding: boolean;
+    tension: number;
+    inZoneMs: number;
+    totalMs: number;
+    endedAt: number;
+    /** 손맛 패치 — 낚시 단계: 찌 흔들림 대기 → 입질 → 릴 장력 → 종료 */
+    fishPhase: 'wait' | 'bite' | 'reel' | 'done';
+    biteUntil: number;
+    nextBiteAt: number;
+    hookTries: number;
+    spooks: number;
+    hookQuality: 'perfect' | 'late' | 'early' | '';
+    fishJerk: number;
+    lastReelAt: number;
+    detach?: () => void;
+  }
 
 let arcadeRun: ArcadeRun | null = null;
 let enhanceBusy = false;
@@ -2334,7 +2392,7 @@ function arcadeErrorText(e: unknown): string {
   const code = (e as Error & { code?: string }).code ?? '';
   const map: Record<string, string> = {
     ARCADE_BUSY: '이미 진행 중인 손컨이 있습니다. 먼저 끝내 주세요.',
-    ARCADE_COOLDOWN: '방금 수령했습니다. 4초 뒤에 다시 시작할 수 있습니다.',
+    ARCADE_COOLDOWN: '방금 수령했어요. 4초 뒤에 다시 시작하세요.',
     PROMOTION_MAX: '이 생활은 이미 최고 승급입니다.',
     NO_SKILL: '생활 스킬을 찾을 수 없습니다.',
   };
@@ -2350,7 +2408,7 @@ function arcadeHudHtml(mode: ArcadeMode, start: ArcadeStart): string {
     return `<div class="arcade-hud">
       <span>어종 <b>${fish?.name ?? plan.fishId}</b></span>
       <span>패턴 <b>${fish?.pattern ?? '-'}</b></span>
-      <span>제압 <b id="arc-ratio">0%</b></span>
+      <span>유지 <b id="arc-ratio">0%</b></span>
       <span>남은 <b id="arc-time">0.0</b>s</span>
     </div>`;
   }
@@ -2363,9 +2421,16 @@ function arcadeHudHtml(mode: ArcadeMode, start: ArcadeStart): string {
   </div>
   <div class="arcade-board" id="arcade-board" data-testid="arcade-board">
     <div class="arcade-gridlines"></div>
+    <div class="ore-vein" id="ore-vein" aria-hidden="true">
+      <span class="ore-glow"></span>
+      <img class="ore-main" src="${iconUrl('mat_ore')}" alt="" />
+      <img class="ore-chip c1" src="${iconUrl('mat_gem')}" alt="" />
+      <img class="ore-chip c2" src="${iconUrl('mat_ore')}" alt="" />
+      <img class="ore-chip c3" src="${iconUrl('mat_shard')}" alt="" />
+    </div>
     <div class="arcade-judge" id="arcade-judge"></div>
   </div>
-  <div class="arcade-foot">링이 약점 위로 줄어들어 <b>겹치는 순간</b> 탭! <b class="fake-legend">빨간 가짜 약점</b>은 누르면 감점·콤보 초기화. (목표 ${plan.targets.filter((t) => !t.fake).length}개)</div>`;
+  <div class="arcade-foot">줄어드는 <b class="ring-legend">빛나는 원</b>이 광석의 <b class="core-legend">동그란 약점</b>과 딱 겹치는 순간 탭! <b class="fake-legend">빨간 가짜 약점</b>은 누르면 감점·콤보 초기화. (목표 ${plan.targets.filter((t) => !t.fake).length}개)</div>`;
 }
 
 function beginArcade(mode: ArcadeMode, start: ArcadeStart): void {
@@ -2394,12 +2459,20 @@ function beginArcade(mode: ArcadeMode, start: ArcadeStart): void {
     inZoneMs: 0,
     totalMs: 0,
     endedAt: 0,
+    fishPhase: mode === 'fishing' ? 'wait' : 'done',
+    biteUntil: 0,
+    nextBiteAt: performance.now() + 900 + Math.random() * 1100,
+    hookTries: 0,
+    spooks: 0,
+    hookQuality: '',
+    fishJerk: 0,
+    lastReelAt: 0,
   };
   const title =
     mode === 'fishing' ? '🎣 손컨 대어 낚시' : mode === 'promotion' ? `📜 생활 승급 시험 — ${V3.SKILL_BY_ID[start.skill]?.name ?? start.skill}` : '⛏ 손컨 집중 채광';
   const sub =
     mode === 'fishing'
-      ? '누르고 있으면 장력이 오르고, 놓으면 내려갑니다. 안전 구간에 바늘을 유지하세요.'
+      ? '찌가 흔들리다 물보라가 터지는 순간 훅! 그 뒤에는 누르고 있으면 장력이 오르고, 놓으면 내려갑니다. 물고기 위치에 찌를 맞추세요.'
       : mode === 'promotion'
         ? `제압률 ${Math.round(ARC.PROMOTION.passBp / 100)}% 이상이면 승급합니다.`
         : '자동 채집은 그대로예요. 이 20초만 집중하면 2~3배를 뽑습니다.';
@@ -2412,14 +2485,31 @@ function beginArcade(mode: ArcadeMode, start: ArcadeStart): void {
     ${arcadeHudHtml(mode, start)}
     ${
       mode === 'fishing'
-        ? `<div class="fish-wrap">
-            <div class="fish-gauge" id="fish-gauge" data-testid="fish-gauge">
-              <div class="fish-band" id="fish-band"></div>
-              <div class="fish-needle" id="fish-needle"></div>
+        ? `<div class="fish-wrap" data-testid="fish-wrap">
+            <div class="fish-scene" id="fish-stage" data-phase="wait">
+              <div class="fish-sky"></div>
+              <div class="fish-water"><i class="wf wf1"></i><i class="wf wf2"></i><i class="wf wf3"></i></div>
+              <div class="fish-shore"></div>
+              <svg class="fish-rig" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <line class="rod" x1="1" y1="96" x2="23" y2="42" />
+                <line id="rig-line" x1="23" y1="42" x2="50" y2="70" />
+              </svg>
+              <div class="fish-float" id="fish-float"><i></i></div>
+              <div class="fish-swimmer" id="fish-marker">🐟</div>
+              <div class="fish-ripple" id="fish-ripple"></div>
+              <div class="fish-splashfx" id="fish-splashfx"></div>
+              <div class="hook-prompt" id="hook-prompt">찌가 흔들리면 입질이 옵니다…</div>
             </div>
-            <button class="arcade-hold" id="arcade-hold" data-testid="arcade-hold">누르고 있어<br><small>Hold</small></button>
+            <div class="fish-side">
+              <div class="fish-gauge" id="fish-gauge" data-testid="fish-gauge">
+                <span class="gauge-cap">장력</span>
+                <div class="fish-band" id="fish-band"></div>
+                <div class="fish-needle" id="fish-needle"></div>
+              </div>
+              <button class="arcade-hold" id="arcade-hold" data-testid="arcade-hold">훅!<br><small>입질 순간 탭</small></button>
+            </div>
           </div>
-          <div class="arcade-foot">안전 구간(초록 띠)에 바늘을 두면 제압률이 올라갑니다. 놓으면 장력이 내려갑니다.</div>`
+          <div class="arcade-foot">물보라가 터질 때 <b>훅!</b> · 릴 구간에서는 누르고 있으면 <b>당김</b>, 놓으면 <b>풀림</b>. 찌(노랑)를 물고기(초록 띠) 위에 두면 제압률이 올라갑니다.</div>`
         : ''
     }
     <div class="arcade-result" id="arcade-result"></div>
@@ -2477,6 +2567,37 @@ function spawnRing(target: ARC.MineTarget, plan: ARC.MinePlan): void {
   board.appendChild(el);
 }
 
+/** 광석을 칠 때 튀는 파편 — DOM 스파크(채광 손맛) */
+function oreBurst(xPct: number, yPct: number, fake = false): void {
+  const board = document.querySelector('#arcade-board') as HTMLElement | null;
+  if (!board) return;
+  board.classList.remove('tap-hit');
+  void board.offsetWidth;
+  board.classList.add('tap-hit');
+  window.setTimeout(() => board.classList.remove('tap-hit'), 220);
+  const flash = document.createElement('span');
+  flash.className = 'ore-flash';
+  flash.style.left = `${xPct * 100}%`;
+  flash.style.top = `${yPct * 100}%`;
+  board.appendChild(flash);
+  window.setTimeout(() => flash.remove(), 320);
+  const count = fake ? 8 : 14;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('span');
+    p.className = `ore-shard${fake ? ' fake' : ''}`;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 20 + Math.random() * 46;
+    p.style.left = `${xPct * 100}%`;
+    p.style.top = `${yPct * 100}%`;
+    p.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+    p.style.setProperty('--dy', `${Math.sin(ang) * dist - 12}px`);
+    p.style.setProperty('--rot', `${Math.random() * 360 - 180}deg`);
+    p.style.setProperty('--size', `${4 + Math.random() * 7}px`);
+    board.appendChild(p);
+    window.setTimeout(() => p.remove(), 620);
+  }
+}
+
 function judgeText(text: string, cls: string): void {
   const box = document.querySelector('#arcade-judge');
   if (!box) return;
@@ -2510,16 +2631,19 @@ function resolveTarget(target: ARC.MineTarget, auto: boolean): void {
       sfx.play('enhance_stay', { volume: 0.3 });
     } else {
       const dt = Math.abs(t - target.t);
+      oreBurst(target.x, target.y, false);
       if (dt <= ARC.MINE.perfectMs) {
         run.perfect += 1;
         run.combo += 1;
         judgeText('PERFECT', 'perfect');
-        sfx.play('hit_metal', { volume: 0.45, rate: 1.25 });
+        sfx.layer('crunch', { volume: 0.5, rate: 1.35 });
+        sfx.play('hit_plate', { volume: 0.55, rate: 1.2 });
       } else if (dt <= ARC.MINE.goodMs) {
         run.good += 1;
         run.combo += 1;
         judgeText('GOOD', 'good');
-        sfx.play('hit_metal2', { volume: 0.4 });
+        sfx.layer('crunch', { volume: 0.32, rate: 1.1 });
+        sfx.play('hit_plate2', { volume: 0.42, rate: 1.1 });
       } else {
         run.miss += 1;
         run.combo = 0;
@@ -2537,21 +2661,124 @@ function resolveTarget(target: ARC.MineTarget, auto: boolean): void {
   if (s) s.textContent = String(score);
 }
 
+/** 낚시 UI 제어 핸들(E2E·테스트 훅) */
+let fishCtl: { forceBite: () => void; hook: () => void; state: () => Record<string, unknown> } | null = null;
+
 function bindFishingInput(): void {
   const run = arcadeRun;
   if (!run) return;
-  const hold = document.querySelector('#arcade-hold') as HTMLElement | null;
+  const q = (sel: string): HTMLElement | null => document.querySelector(sel) as HTMLElement | null;
+  const hold = q('#arcade-hold');
+  const stage = q('#fish-stage');
+  const prompt = q('#hook-prompt');
+  const fishEl = q('#fish-marker');
+  const floatEl = q('#fish-float');
+  const bandEl = q('#fish-band');
+  const needleEl = q('#fish-needle');
+  const rigLine = document.querySelector('#rig-line') as SVGLineElement | null;
+  const splashEl = q('#fish-splashfx');
+  const plan = run.plan as ARC.FishPlan;
+
+  const splash = (kind: 'bite' | 'hook' | 'jerk' | 'miss'): void => {
+    if (!splashEl) return;
+    splashEl.classList.remove('burst', 'big');
+    void splashEl.offsetWidth;
+    splashEl.classList.add('burst');
+    if (kind === 'hook' || kind === 'bite') splashEl.classList.add('big');
+    window.setTimeout(() => splashEl.classList.remove('burst', 'big'), 520);
+  };
+
+  const setHint = (text: string, tone: 'good' | 'warn' | '' = ''): void => {
+    if (!prompt) return;
+    prompt.textContent = text;
+    prompt.className = `hook-prompt ${tone}`.trim();
+  };
+
+  const markStage = (): void => {
+    if (stage) stage.dataset.phase = run.fishPhase;
+  };
+
+  /** 입질 시작 — 물보라가 터지고 700ms 안에 훅을 눌러야 한다. */
+  const beginBite = (now: number): void => {
+    run.fishPhase = 'bite';
+    run.biteUntil = now + 850;
+    markStage();
+    setHint('물보라! 지금 훅!', 'good');
+    splash('bite');
+    sfx.layer('splash', { volume: 0.5, rate: 1.1 });
+    if (hold) hold.classList.add('hook-now');
+  };
+
+  const backToWait = (nextAt: number): void => {
+    run.fishPhase = 'wait';
+    run.nextBiteAt = nextAt;
+    markStage();
+    if (hold) hold.classList.remove('hook-now');
+    setHint('찌가 흔들리면 입질이 옵니다…', '');
+  };
+
+  const startReel = (now: number, perfect: boolean): void => {
+    run.fishPhase = 'reel';
+    run.gameStart = now;
+    run.inputs = [{ t: 0, hold: false }];
+    run.tension = ARC.FISHING.start;
+    run.inZoneMs = 0;
+    run.totalMs = 0;
+    run.holding = false;
+    run.lastReelAt = 0;
+    markStage();
+    splash('hook');
+    sfx.layer('hook', { volume: 0.95 });
+    if (hold) {
+      hold.classList.remove('hook-now');
+      hold.classList.add('reel-mode');
+      hold.innerHTML = '릴 감기<br><small>누르고 있으면 당김</small>';
+    }
+    setHint(perfect ? '완벽한 훅! 이제 물고기를 따라가세요' : '걸었다! 놓치지 마세요', 'good');
+    if (navigator.vibrate) navigator.vibrate(18);
+  };
+
+  /** 훅 시도 — 대기 중에 누르면 미끼만 훔쳐가고, 입질 순간이면 성공. */
+  const tryHook = (): void => {
+    if (!arcadeRun || arcadeRun !== run || run.ended) return;
+    if (run.fishPhase === 'reel') return;
+    const now = performance.now();
+    if (run.fishPhase === 'wait') {
+      run.spooks += 1;
+      run.hookTries += 1;
+      run.hookQuality = 'early';
+      setHint('너무 빨랐다! 미끼만 훔쳐갔다…', 'warn');
+      splash('miss');
+      sfx.layer('splash', { volume: 0.3, rate: 0.8 });
+      backToWait(now + 900 + Math.random() * 900);
+      return;
+    }
+    if (run.fishPhase === 'bite') {
+      run.hookTries += 1;
+      const left = run.biteUntil - now;
+      run.hookQuality = left > 280 ? 'perfect' : 'late';
+      startReel(now, run.hookQuality === 'perfect');
+    }
+  };
+
   const setHold = (v: boolean): void => {
     if (!arcadeRun || arcadeRun !== run) return;
+    if (run.fishPhase !== 'reel') {
+      if (v) tryHook();
+      return;
+    }
     if (run.holding === v) return;
     run.holding = v;
     run.inputs.push({ t: Math.round(performance.now() - run.gameStart), hold: v });
+    if (run.inputs.length > ARC.FISHING.maxInputs) run.inputs.splice(0, run.inputs.length - ARC.FISHING.maxInputs);
     hold?.classList.toggle('on', v);
   };
+
   if (hold) {
     hold.onpointerdown = (ev) => {
       ev.preventDefault();
-      setHold(true);
+      if (run.fishPhase === 'reel') setHold(true);
+      else tryHook();
     };
     hold.onpointerup = () => setHold(false);
     hold.onpointerleave = () => setHold(false);
@@ -2560,7 +2787,8 @@ function bindFishingInput(): void {
   const keyDown = (e: KeyboardEvent): void => {
     if (e.code === 'Space') {
       e.preventDefault();
-      setHold(true);
+      if (run.fishPhase === 'reel') setHold(true);
+      else tryHook();
     }
   };
   const keyUp = (e: KeyboardEvent): void => {
@@ -2575,40 +2803,110 @@ function bindFishingInput(): void {
     window.removeEventListener('keydown', keyDown);
     window.removeEventListener('keyup', keyUp);
   };
+
+  /** 화면 갱신 — 찌(장력)와 물고기 위치, 장력 게이지, 안내 문구 */
+  const paint = (t: number, zone: { center: number; width: number }, inZone: boolean): void => {
+    const fxc = Math.max(3, Math.min(97, zone.center * 100));
+    const tx = Math.max(3, Math.min(97, run.tension * 100));
+    if (fishEl) fishEl.style.left = `${fxc}%`;
+    if (floatEl) floatEl.style.left = `${tx}%`;
+    if (stage) {
+      stage.style.setProperty('--fish-x', `${fxc}%`);
+      stage.style.setProperty('--float-x', `${tx}%`);
+      stage.classList.toggle('in-zone', inZone);
+    }
+    if (rigLine) {
+      rigLine.setAttribute('x2', String(tx));
+      rigLine.setAttribute('y2', '70');
+      rigLine.setAttribute('class', inZone ? 'ok' : 'taut');
+    }
+    if (bandEl) {
+      bandEl.style.bottom = `${Math.max(0, (zone.center - zone.width) * 100)}%`;
+      bandEl.style.height = `${Math.min(100, zone.width * 200)}%`;
+    }
+    if (needleEl) needleEl.style.bottom = `${run.tension * 100}%`;
+    if (inZone) setHint('좋아, 그대로!', 'good');
+    else if (zone.center > run.tension) setHint('릴 감아! (누르기)', 'warn');
+    else setHint('조금 풀어! (놓기)', 'warn');
+    const ratio = q('#arc-ratio');
+    if (ratio) ratio.textContent = `${run.totalMs > 0 ? Math.round((run.inZoneMs / run.totalMs) * 100) : 0}%`;
+    const timeEl = q('#arc-time');
+    if (timeEl) timeEl.textContent = (Math.max(0, plan.durationMs - t) / 1000).toFixed(1);
+  };
+
   let last = performance.now();
   const tick = (): void => {
-    if (!arcadeRun || arcadeRun !== run) return;
+    if (!arcadeRun || arcadeRun !== run || run.ended) return;
     const now = performance.now();
-    const dt = Math.min(80, now - last);
+    const dt = Math.min(90, now - last);
     last = now;
-    const plan = run.plan as ARC.FishPlan;
-    const t = now - run.gameStart;
-    run.tension += ((run.holding ? ARC.FISHING.holdPerSec : -ARC.FISHING.releasePerSec) * dt) / 1000;
-    if (run.tension <= 0 || run.tension >= 1) {
-      run.tension = Math.max(0.02, Math.min(0.98, run.tension));
-      sfx.play('hit_light', { volume: 0.2, rate: 0.8, minGapMs: 240 });
-    }
-    const zone = ARC.tensionAt(plan, Math.max(0, t));
-    if (Math.abs(run.tension - zone.center) <= zone.width) run.inZoneMs += dt;
-    run.totalMs += dt;
-    const needle = document.querySelector('#fish-needle') as HTMLElement | null;
-    const band = document.querySelector('#fish-band') as HTMLElement | null;
-    if (needle) needle.style.bottom = `${run.tension * 100}%`;
-    if (band) {
-      band.style.bottom = `${Math.max(0, (zone.center - zone.width) * 100)}%`;
-      band.style.height = `${Math.min(100, zone.width * 200) * 100 / 100}%`;
-    }
-    const ratio = document.querySelector('#arc-ratio');
-    if (ratio) ratio.textContent = `${run.totalMs > 0 ? Math.round((run.inZoneMs / run.totalMs) * 100) : 0}%`;
-    const timeEl = document.querySelector('#arc-time');
-    if (timeEl) timeEl.textContent = (Math.max(0, plan.durationMs - t) / 1000).toFixed(1);
-    if (t >= plan.durationMs) {
-      void finishArcadeRun();
-      return;
+    if (run.fishPhase === 'wait') {
+      if (now >= run.nextBiteAt) beginBite(now);
+      else {
+        const timeEl = q('#arc-time');
+        if (timeEl) timeEl.textContent = (plan.durationMs / 1000).toFixed(1);
+      }
+    } else if (run.fishPhase === 'bite') {
+      if (now > run.biteUntil) {
+        run.spooks += 1;
+        run.hookQuality = 'late';
+        setHint('놓쳤다… 다시 기다리는 중', 'warn');
+        splash('miss');
+        sfx.layer('splash', { volume: 0.28, rate: 0.72 });
+        backToWait(now + 700 + Math.random() * 900);
+      }
+    } else if (run.fishPhase === 'reel') {
+      const t = now - run.gameStart;
+      const prev = run.tension;
+      run.tension += ((run.holding ? ARC.FISHING.holdPerSec : -ARC.FISHING.releasePerSec) * dt) / 1000;
+      if (run.tension <= 0 || run.tension >= 1) {
+        run.tension = Math.max(0.02, Math.min(0.98, run.tension));
+        // 장력이 바닥/천장에 닿는 순간의 팽팽한 삐걱임
+        sfx.layer('crunch', { volume: 0.16, rate: 1.7 });
+      }
+      void prev;
+      const zone = ARC.tensionAt(plan, Math.max(0, t));
+      const inZone = Math.abs(run.tension - zone.center) <= zone.width;
+      if (inZone) run.inZoneMs += dt;
+      run.totalMs += dt;
+      if (run.holding && now - run.lastReelAt > 135) {
+        run.lastReelAt = now;
+        sfx.layer('reel', { volume: 0.3, rate: run.tension > zone.center ? 1.15 : 0.95 });
+      }
+      // 물고기가 단계(패턴)를 바꿀 때마다 몸부림 — 물보라 + 흔들림
+      const phaseIdx = plan.phases.findIndex((p) => t >= p.from && t < p.to);
+      if (phaseIdx >= 0 && phaseIdx !== run.fishJerk) {
+        run.fishJerk = phaseIdx;
+        splash('jerk');
+        sfx.layer('splash', { volume: 0.34, rate: 0.95 + Math.random() * 0.25 });
+        if (navigator.vibrate) navigator.vibrate(10);
+      }
+      paint(t, zone, inZone);
+      if (t >= plan.durationMs) {
+        void finishArcadeRun();
+        return;
+      }
     }
     run.raf = requestAnimationFrame(tick);
   };
   run.raf = requestAnimationFrame(tick);
+
+  fishCtl = {
+    forceBite: () => {
+      if (run.fishPhase === 'wait') beginBite(performance.now());
+    },
+    hook: () => tryHook(),
+    state: () => ({
+      phase: run.fishPhase,
+      tension: Number(run.tension.toFixed(3)),
+      inZoneMs: Math.round(run.inZoneMs),
+      totalMs: Math.round(run.totalMs),
+      hookQuality: run.hookQuality,
+      spooks: run.spooks,
+      inputs: run.inputs.length,
+      durationMs: plan.durationMs,
+    }),
+  };
 }
 
 async function finishArcadeRun(): Promise<void> {
@@ -2616,6 +2914,8 @@ async function finishArcadeRun(): Promise<void> {
   if (!run || run.ended) return;
   run.ended = true;
   run.endedAt = performance.now();
+  if (run.mode === 'fishing') run.fishPhase = 'done';
+  fishCtl = null;
   if (run.raf) cancelAnimationFrame(run.raf);
   run.detach?.();
   document.querySelectorAll('.hit-ring').forEach((el) => el.remove());
@@ -2731,6 +3031,7 @@ function closeArcade(silent = false): void {
     if (!run.ended) void api.arcadeAbandon(run.sessionId).catch(() => undefined);
   }
   arcadeRun = null;
+  fishCtl = null;
   if (!silent) $('#modal').classList.add('hidden');
   document.querySelectorAll('.judge-pop').forEach((el) => el.remove());
 }
@@ -2754,6 +3055,12 @@ async function arcadeAutoFinish(quality: 'perfect' | 'good' = 'perfect'): Promis
   const run = arcadeRun;
   if (!run) throw new Error('NO_ARCADE');
   if (run.mode === 'fishing') {
+    // 아직 입질 전이면 릴 단계로 건너뛰고 완벽 입력으로 마무리한다.
+    if (run.fishPhase !== 'reel') {
+      run.fishPhase = 'reel';
+      run.gameStart = performance.now();
+      run.inputs = [{ t: 0, hold: false }];
+    }
     run.inputs = ARC.autoFishInputs(run.plan as ARC.FishPlan);
   } else {
     const plan = run.plan as ARC.MinePlan;
@@ -3485,7 +3792,13 @@ function showWhoPop(name: string, bot: boolean, x: number, y: number): void {
     el.className = 'who-pop';
     document.body.appendChild(el);
   }
-  el.innerHTML = `<b>${escapeHtml(name)}</b><span>${bot ? '가상 모험가 · 이 서버에서 함께 뛰는 캐릭터입니다. 순위표에는 오르지 않습니다.' : '직접 플레이하는 모험가입니다.'}</span>`;
+  el.innerHTML = `<b>${escapeHtml(name)}</b><span>${
+    name === '하나코'
+      ? '하나코 · 아셴 렐름 운영 비서 — 길드·거래·보스 안내를 맡고 있습니다.'
+      : bot
+        ? '가상 모험가 · 이 서버에서 함께 뛰는 캐릭터입니다. 순위표에는 오르지 않습니다.'
+        : '직접 플레이하는 모험가입니다.'
+  }</span>`;
   el.style.left = `${Math.max(8, Math.min(window.innerWidth - 236, x - 20))}px`;
   el.style.top = `${Math.max(8, Math.min(window.innerHeight - 90, y + 14))}px`;
   el.classList.add('show');
@@ -3658,7 +3971,11 @@ function installTestHooks(): void {
       }),
     openGemPicker: (skillKey: SG.SkillKey, slot: number) => openGemPicker(skillKey, slot),
     openActivePicker: (key: SG.SkillKey) => openActiveSkillPicker(key),
-    dodge: () => void bossAction('dodge'),
+    dodge: () => doDodge(),
+    huntDodge: () => {
+      doDodge();
+      return { readyIn: Math.max(0, Math.round(huntDodgeReadyAt - performance.now())), active: world?.dodgeActive ?? false };
+    },
     guard: (on: boolean) => void bossAction(on ? 'guard_on' : 'guard_off'),
     startBoss: (id: string) => startBoss(id),
     endBoss: () => endBoss(false),
@@ -3720,8 +4037,20 @@ function installTestHooks(): void {
             ratioPct: arcadeRun.totalMs ? Math.round((arcadeRun.inZoneMs / arcadeRun.totalMs) * 100) : 0,
             targets: (arcadeRun.plan as ARC.MinePlan).targets?.length ?? 0,
             fakes: ((arcadeRun.plan as ARC.MinePlan).targets ?? []).filter((t) => t.fake).length,
+            fishPhase: arcadeRun.mode === 'fishing' ? arcadeRun.fishPhase : null,
+            fishTension: arcadeRun.mode === 'fishing' ? Number(arcadeRun.tension.toFixed(3)) : null,
+            fishHook: arcadeRun.hookQuality,
+            fishSpooks: arcadeRun.spooks,
+            fishInputs: arcadeRun.inputs.length,
           }
         : null,
+    arcadeFish: () => fishCtl?.state() ?? null,
+    arcadeFishBite: () => {
+      fishCtl?.forceBite();
+    },
+    arcadeFishHook: () => {
+      fishCtl?.hook();
+    },
     arcadeTargets: () =>
       [...document.querySelectorAll<HTMLElement>('[data-hit-i]')].map((el) => {
         const r = el.getBoundingClientRect();
@@ -3754,6 +4083,8 @@ function installTestHooks(): void {
       };
     },
     sfxLog: (ms = 1500) => sfx.recent(ms),
+    fxAlive: () => world?.fx.alive ?? 0,
+    huntInfo: () => (hunt ? { hp: hunt.actor.hp, halted: hunt.actor.halted, mode: hunt.actor.mode, pack: hunt.actor.pack.slice(0, 3), next: hunt.actor.next_at, auto: ui.auto } : null),
     guardPose: (on: boolean) => {
       guardHold = Boolean(on);
       world?.setGuard(Boolean(on));

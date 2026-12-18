@@ -66,6 +66,45 @@ export const BOTS: BotDef[] = [
 const BOT_BY_ID: Record<string, BotDef> = Object.fromEntries(BOTS.map((x) => [x.id, x]));
 export const botName = (id: string): string => BOT_BY_ID[id]?.name ?? '모험가';
 
+// --------------------------------------------------------------------------- 운영 비서 '하나코'
+/**
+ * 인게임 하나코 — 아셴 렐름 운영 비서.
+ * - 일반 모험가 18명과 섬이는 NPC(랭킹·거래소·근접 모험가 목록에서는 제외).
+ * - 실제로 일어난 일(강화·보스·대어)에만 짧게 반응하고, 평상시 팁은 6~13분에 한 번만.
+ * - 확성기·도배 없이 '전체' 채팅에만 남긴다(쿨다운 90초).
+ */
+export const HANAKO: BotDef = {
+  id: 'npc_hanako',
+  name: '하나코',
+  persona: 'mute',
+  gender: 'f',
+  hair: 'b',
+  outfit: 'c',
+  face: 'a',
+  weapon: 'grimoire',
+  region: 'gate',
+  wallet: 4000,
+};
+
+const HANAKO_TIPS = [
+  '장비 부서져도 파편으로 돌아오니까 너무 상심 마세요!',
+  '대검이 지겨우면 제작 탭에서 활이나 지팡이도 한 번 만들어 보세요~',
+  '자동 사냥만 켜 두셔도 오프라인 보상은 차곡차곡 쌓여요.',
+  '보스 예고가 뜨면 Shift로 회피, 타이밍이 어려우면 가드도 괜찮아요.',
+  '거래소에 재료를 올려 두시면 다른 모험가가 사 가기도 해요.',
+  '생활 탭에서 채광·낚시를 하면 장비 파편을 꾸준히 모을 수 있어요.',
+  '젬은 같은 스킬에 두 개까지 붙일 수 있어요. 조합을 바꿔 보세요.',
+  '낚시는 물보라가 터지는 순간에 훅! 그 다음엔 릴로 장력을 맞추시면 돼요.',
+];
+
+const HANAKO_LINES: Record<string, string[]> = {
+  enhance_up: ['강화 성공 축하드려요! 오늘 손이 좋으신가 봐요~', '방금 그 강화, 소리만 들어도 기분 좋네요. 축하합니다!', '강화 성공이요! 이 기세로 한 단계 더 가 볼까요?'],
+  enhance_burn: ['장비는 부서져도 파편은 남아요. 너무 상심 마세요!', '아이고… 다음엔 더 좋은 게 나올 거예요. 힘내세요!', '터질 때도 있죠. 파편으로 다시 시작하면 됩니다!'],
+  boss_win: ['보스 처치 축하드려요! 패턴 다 읽으셨네요.', '그 보스 잡으셨다니 대단해요. 오늘 기록 남겨 두세요~', '클리어! 다음 보스도 응원할게요.'],
+  big_fish: ['대어 축하드려요! 낚시대가 휘는 소리가 좋았죠?', '그 크기면 오늘 최고 기록감이에요!'],
+  level: ['레벨 업 축하드려요! 새 스킬도 하나 열렸을 거예요.', '성장 속도가 좋네요. 이대로 쭉 가시면 됩니다!'],
+};
+
 // --------------------------------------------------------------------------- 대사 풀
 /** 평상시 잡담 — 실제 게임 채팅처럼 짧고, 모든 문장에 웃음이나 질문을 붙이지 않는다. */
 const LINES: Record<Persona, string[]> = {
@@ -200,6 +239,9 @@ export class LivingWorld {
   private nextBuyAt = 0;
   private nextGuildAt = 0;
   private buyDay = '';
+  /** 하나코 — 운영 비서 응답 쿨다운 */
+  private lastHanakoAt = 0;
+  private nextHanakoAt = 0;
   /** 최근 메시지(폴링 지연 없이 확성기를 바로 띄우기 위한 링 버퍼) */
   readonly feed: LiveMessage[] = [];
 
@@ -208,6 +250,27 @@ export class LivingWorld {
   // ------------------------------------------------------------------ 시드
   async seed(): Promise<void> {
     const now = Date.now();
+    // 운영 비서 하나코 — 일반 모험가와 구분되는 NPC(랭킹·거래소·근접 목록 제외)
+    const hasHanako = await this.db.get<{ id: string }>('SELECT id FROM characters WHERE id = ?', HANAKO.id);
+    if (!hasHanako) {
+      await this.db.run(
+        `INSERT INTO characters (id, account_id, name, gender, hair, outfit, weapon, spec_index, runes, level, xp, gold, potions, kills, deaths, created_at, updated_at, region, face, activity, skin, active_gems, is_bot, personality, social_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, '[]', 1, 0, ?, 5, 0, 0, ?, ?, ?, ?, 'hunt', 'default', '', 1, ?, '{}')`,
+        HANAKO.id,
+        'npc:hanako',
+        HANAKO.name,
+        HANAKO.gender,
+        HANAKO.hair,
+        HANAKO.outfit,
+        HANAKO.weapon,
+        HANAKO.wallet,
+        now,
+        now,
+        HANAKO.region,
+        HANAKO.face,
+        '밝음',
+      );
+    }
     for (const bot of BOTS) {
       const has = await this.db.get<{ id: string }>('SELECT id FROM characters WHERE id = ?', bot.id);
       if (!has) {
@@ -263,6 +326,7 @@ export class LivingWorld {
     }
     await this.seedGuilds(now);
     await this.seedBoard(now);
+    await this.seedHanakoBoard(now);
     // 시작 직후 거래소가 비어 보이지 않게 매물 몇 개를 미리 올린다.
     const active = await this.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM market_listings WHERE status = 'active'");
     if (Number(active?.n ?? 0) < 3) {
@@ -273,6 +337,30 @@ export class LivingWorld {
     this.nextListingAt = now + 60_000;
     this.nextBuyAt = now + 20_000;
     this.nextGuildAt = now + 30_000;
+    this.nextHanakoAt = now + 40_000;
+  }
+
+  /** 하나코의 초보 가이드 공지 — 게시판이 이미 있어도 1회만 추가(없을 때만). */
+  private async seedHanakoBoard(now: number): Promise<void> {
+    const id = 'post_seed_hanako';
+    const has = await this.db.get<{ id: string }>('SELECT id FROM board_posts WHERE id = ?', id);
+    if (has) return;
+    await this.db.run(
+      'INSERT INTO board_posts (id, character_id, author, category, title, body, likes, is_bot, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, 1, ?)',
+      id,
+      HANAKO.id,
+      HANAKO.name,
+      'guide',
+      '[안내] 아셴 렐름 초보 가이드 · 하나코',
+      '안녕하세요, 아셴 렐름 운영 비서 하나코입니다.\n' +
+        '처음 오셨다면 이 네 가지만 기억하세요.\n' +
+        '1) 자동 사냥을 켜 두면 꺼져 있어도 보상이 쌓입니다. 전투 탭에서 켜고 끌 수 있어요.\n' +
+        '2) 강화는 +5까지 실패해도 등급이 떨어지지 않습니다. 파편이 모이면 천천히 올리세요.\n' +
+        '3) 보스는 빨간 예고를 보고 Shift로 피하거나, 가드를 누르고 있으면 됩니다.\n' +
+        '4) 생활 탭의 채광·낚시로 장비 파편을 모으면 장비 수리와 강화가 편해집니다.\n' +
+        '막히는 부분은 전체 채팅에 남겨 주세요. 제가 자주 들여다보고 있어요!',
+      now - 90 * 60_000,
+    );
   }
 
   private async seedGuilds(now: number): Promise<void> {
@@ -427,6 +515,10 @@ export class LivingWorld {
         this.nextGuildAt = now + Math.round(rand(120_000, 260_000));
         await this.sayGuild();
       }
+      if (now >= this.nextHanakoAt) {
+        this.nextHanakoAt = now + Math.round(rand(390_000, 780_000));
+        await this.hanakoAmbient();
+      }
       if (now >= this.nextListingAt) {
         this.nextListingAt = now + Math.round(rand(70_000, 150_000));
         await this.botListOnce();
@@ -517,6 +609,34 @@ export class LivingWorld {
     const lines = this.freshLines(bot);
     if (!lines.length) return;
     await this.say(bot, 'guild', pick(lines), { guildId: gid });
+  }
+
+  // ------------------------------------------------------------------ 하나코(운영 비서)
+  private hanakoReady(minGap = 90_000): boolean {
+    return Date.now() - this.lastHanakoAt >= minGap;
+  }
+
+  /** 평상시 팁 — 6~13분에 한 번, 같은 문장은 12시간 안에 다시 쓰지 않는다. */
+  private async hanakoAmbient(): Promise<void> {
+    if (!this.hanakoReady(120_000)) return;
+    const now = Date.now();
+    const pool = HANAKO_TIPS.filter((t) => {
+      const seen = this.recentText.get(t);
+      return !seen || now - seen > 12 * 3600_000;
+    });
+    if (!pool.length) return;
+    await this.say(HANAKO, 'all', pick(pool));
+    this.lastHanakoAt = now;
+  }
+
+  /** 실제 행동(강화·보스·대어·레벨업)에만 붙는 짧은 축하·응원 — 90초 쿨다운. */
+  async hanakoReact(kind: string, name?: string): Promise<void> {
+    const lines = HANAKO_LINES[kind];
+    if (!lines || !this.hanakoReady(90_000)) return;
+    if (Math.random() > 0.55) return;
+    const text = pick(lines);
+    await this.say(HANAKO, 'all', name ? `${name}님, ${text}` : text);
+    this.lastHanakoAt = Date.now();
   }
 
   /** 유저가 채팅을 보내면 가끔 한 명만 반응한다(대화를 밀어내지 않게). */
@@ -783,7 +903,7 @@ export class LivingWorld {
       const price = Number(l.price);
       if (price > ref * 1.3 || price < ref * 0.4) continue;
       const buyer = await this.db.get<{ id: string; gold: number }>(
-        'SELECT id, gold FROM characters WHERE is_bot = 1 AND gold >= ? ORDER BY gold DESC LIMIT 1',
+        'SELECT id, gold FROM characters WHERE is_bot = 1 AND id LIKE \'bot_%\' AND gold >= ? ORDER BY gold DESC LIMIT 1',
         Math.round(price * 1.05),
       );
       if (!buyer) continue;
@@ -841,11 +961,11 @@ export class LivingWorld {
   /** 지금 같은 지역에 있는 모험가 — 연출용(전투·보상에 영향 없음). */
   async nearby(region: string, limit = 3): Promise<{ id: string; name: string; gender: string; hair: string; outfit: string; weapon: string; activity: string; region: string }[]> {
     const rows = await this.db.all<{ id: string; name: string; gender: string; hair: string; outfit: string; weapon: string; region: string }>(
-      'SELECT id, name, gender, hair, outfit, weapon, region FROM characters WHERE is_bot = 1 AND region = ? ORDER BY ABS(LENGTH(id) - 5), id',
+      'SELECT id, name, gender, hair, outfit, weapon, region FROM characters WHERE is_bot = 1 AND id LIKE \'bot_%\' AND region = ? ORDER BY ABS(LENGTH(id) - 5), id',
       region,
     );
     const pool = rows.length ? rows : await this.db.all<{ id: string; name: string; gender: string; hair: string; outfit: string; weapon: string; region: string }>(
-      'SELECT id, name, gender, hair, outfit, weapon, region FROM characters WHERE is_bot = 1 ORDER BY id',
+      'SELECT id, name, gender, hair, outfit, weapon, region FROM characters WHERE is_bot = 1 AND id LIKE \'bot_%\' ORDER BY id',
     );
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.max(1, Math.min(3, limit)));
     return shuffled.map((r) => ({ ...r, activity: pick(['hunt', 'hunt', 'gather', 'fish']) }));

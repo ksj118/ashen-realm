@@ -222,6 +222,11 @@ input { user-select: text; }
 .act.guard { border-color: rgba(225, 193, 138, 0.7); background: radial-gradient(circle at 50% 28%, #4b3f22, #221c0e 72%, #110d06); }
 .act.guard .act-ico { color: var(--gold-hi); }
 .act.cooling { filter: saturate(0.6) brightness(0.85); opacity: 0.75; }
+#btn-dodge::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--cd, 0%);
+  background: rgba(3, 8, 5, 0.66); border-top: 2px solid rgba(163, 209, 151, 0.8);
+  pointer-events: none; transition: height 0.09s linear;
+}
 .act.ready-pulse { animation: pulse 0.9s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(225, 193, 138, 0.18), 0 3px 0 #0a0c0a; } }
 
@@ -581,7 +586,7 @@ input { user-select: text; }
 .arcade-last.warn { border-left-color: var(--red); }
 .arcade-last b { display: block; font-size: 12.5px; margin-bottom: 3px; }
 
-.arcade-card { display: flex; flex-direction: column; gap: 8px; width: min(94vw, 520px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.arcade-card { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; max-height: calc(100dvh - 24px); overflow-y: auto; }
 .arcade-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .arcade-head b { font-size: 15px; color: var(--gold-hi); }
 .arcade-sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
@@ -596,17 +601,37 @@ input { user-select: text; }
   border: 1px solid var(--line-2);
 }
 .arcade-gridlines { position: absolute; inset: 0; background-image: linear-gradient(rgba(184, 155, 96, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(184, 155, 96, 0.1) 1px, transparent 1px); background-size: 40px 40px; }
-.hit-ring { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border: none; padding: 0; background: transparent; border-radius: 50%; cursor: pointer; touch-action: manipulation; display: grid; place-items: center; }
-.hit-core { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6dc, #e1c18a 58%, #96712f); box-shadow: 0 0 12px rgba(225, 193, 138, 0.85); }
-.hit-ring.fake .hit-core { background: radial-gradient(circle at 40% 35%, #ffd9d6, #ff6b5f 60%, #a01d12); box-shadow: 0 0 12px rgba(255, 90, 70, 0.85); }
+.hit-ring { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border: none; padding: 0; background: transparent; border-radius: 50%; cursor: pointer; touch-action: manipulation; display: grid; place-items: center; }
+.hit-core { width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6dc, #e1c18a 58%, #96712f); box-shadow: 0 0 16px rgba(225, 193, 138, 0.9), inset 0 0 8px rgba(120, 80, 20, 0.45); }
+.hit-ring.fake .hit-core { background: radial-gradient(circle at 40% 35%, #ffd9d6, #ff6b5f 60%, #a01d12); box-shadow: 0 0 16px rgba(255, 90, 70, 0.9); }
 .hit-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(240, 220, 170, 0.95); animation: ringShrink var(--shrink, 950ms) linear forwards; }
 .hit-ring.fake::before { border-color: rgba(255, 120, 100, 0.9); border-style: dashed; }
 .hit-num { position: absolute; font-size: 11px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000; }
 .hit-ring.hit { animation: hitPop 0 0; }
-.hit-ring.hit .hit-core { background: #fff; box-shadow: 0 0 22px #fff; }
+.hit-ring.hit .hit-core { background: #fff; box-shadow: 0 0 26px #fff; }
 .hit-ring.missed { opacity: 0; transition: opacity 0.18s; }
-@keyframes ringShrink { from { transform: scale(2.6); opacity: 0.25; } 70% { opacity: 0.9; } to { transform: scale(1); opacity: 1; } }
+@keyframes ringShrink { from { transform: scale(2.3); opacity: 0.2; } 70% { opacity: 0.85; } to { transform: scale(0.5); opacity: 1; } }
 .arcade-judge { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; }
+
+/* 채광 — 광맥 바위 + 원형 약점 + 파편 */
+.ore-vein { position: absolute; inset: 0; pointer-events: none; }
+.ore-vein .ore-glow { position: absolute; left: 50%; top: 50%; width: 58%; height: 58%; margin: -29% 0 0 -29%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 200, 110, 0.22), rgba(255, 170, 60, 0) 70%); animation: oreGlow 3.4s ease-in-out infinite; }
+.ore-vein .ore-main { position: absolute; left: 50%; top: 50%; width: 34%; margin: -17% 0 0 -17%; opacity: 0.92; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); image-rendering: pixelated; animation: oreFloat 5s ease-in-out infinite; }
+.ore-vein .ore-chip { position: absolute; width: 11%; opacity: 0.72; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)); image-rendering: pixelated; }
+.ore-vein .c1 { left: 14%; top: 22%; animation: oreFloat 6.2s ease-in-out -1s infinite; }
+.ore-vein .c2 { right: 12%; top: 30%; width: 14%; animation: oreFloat 7.1s ease-in-out -2.4s infinite; }
+.ore-vein .c3 { right: 22%; bottom: 16%; width: 9%; animation: oreFloat 5.6s ease-in-out -0.6s infinite; }
+@keyframes oreGlow { 50% { opacity: 0.55; transform: scale(1.08); } }
+@keyframes oreFloat { 50% { transform: translateY(-4px) rotate(1.5deg); } }
+.arcade-board.tap-hit { animation: boardShake 0.2s ease-out 1; }
+@keyframes boardShake { 0% { transform: translate(0, 0); } 30% { transform: translate(-2px, 1px); } 60% { transform: translate(2px, -1px); } 100% { transform: translate(0, 0); } }
+.ore-shard { position: absolute; width: var(--size, 3px); height: var(--size, 3px); margin: 0 0 0 -1px; background: linear-gradient(160deg, #ffe6a8, #c08a2e); border-radius: 2px; pointer-events: none; animation: oreFly 0.6s ease-out forwards; box-shadow: 0 0 4px rgba(255, 210, 130, 0.8); }
+.ore-flash { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0 30%, rgba(255, 220, 140, 0.75) 45%, rgba(255, 190, 80, 0) 70%); animation: oreFlash 0.3s ease-out forwards; }
+@keyframes oreFlash { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.ore-shard.fake { background: linear-gradient(160deg, #ffb4a8, #b8352a); }
+@keyframes oreFly { 0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; } 100% { transform: translate(var(--dx, 0), var(--dy, -20px)) rotate(var(--rot, 90deg)) scale(0.4); opacity: 0; } }
+.arcade-foot .ring-legend { color: #ffe9b8; }
+.arcade-foot .core-legend { color: #ffd166; }
 .judge-pop { position: absolute; font-weight: 900; font-size: 22px; letter-spacing: 0.04em; animation: judgeUp 0.5s ease-out both; text-shadow: 0 2px 8px #000; }
 .judge-pop.perfect { color: #ffe066; }
 .judge-pop.good { color: #8fe3f5; }
@@ -614,16 +639,93 @@ input { user-select: text; }
 .judge-pop.fake { color: #ff5c4d; }
 @keyframes judgeUp { 0% { transform: translateY(14px) scale(0.8); opacity: 0; } 25% { transform: translateY(0) scale(1.1); opacity: 1; } 100% { transform: translateY(-26px) scale(1); opacity: 0; } }
 
-.fish-wrap { display: grid; grid-template-columns: 1fr 92px; gap: 10px; align-items: stretch; min-height: 240px; }
-.fish-gauge { position: relative; border-radius: 10px; border: 1px solid var(--line-2); background: linear-gradient(180deg, #1c241c, #0c0f0c); overflow: hidden; }
+.fish-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 8px; align-items: stretch; width: 100%; min-width: 0; }
+.fish-scene {
+  position: relative; min-height: 252px; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--line-2); background: #0a1420; touch-action: manipulation;
+  transition: box-shadow 0.15s linear, border-color 0.15s linear;
+}
+.fish-scene.in-zone { border-color: rgba(143, 224, 160, 0.85); box-shadow: inset 0 0 16px rgba(95, 200, 120, 0.35); }
+.fish-sky { position: absolute; inset: 0 0 42% 0; background: linear-gradient(180deg, #1c3047 0%, #37556f 62%, #7c9bb0 100%); }
+.fish-sky::after { content: ''; position: absolute; right: 16%; top: 16%; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #ffeab4, rgba(255, 234, 180, 0.05) 70%); opacity: 0.85; }
+.fish-water { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(180deg, #2a7c8f 0%, #145363 22%, #082b39 62%, #04121a 100%); }
+.fish-water::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(200, 245, 255, 0.55); box-shadow: 0 0 10px rgba(160, 235, 255, 0.45); }
+.wf { position: absolute; height: 2px; border-radius: 2px; background: rgba(185, 238, 255, 0.28); animation: fishDrift 7s linear infinite; }
+.wf1 { left: 8%; width: 34%; top: 34%; animation-duration: 6s; }
+.wf2 { left: 46%; width: 24%; top: 62%; animation-duration: 8.5s; animation-delay: -2s; opacity: 0.65; }
+.wf3 { left: 24%; width: 18%; top: 82%; animation-duration: 10s; animation-delay: -4s; opacity: 0.45; }
+@keyframes fishDrift { 0% { transform: translateX(-6px); opacity: 0.18; } 50% { transform: translateX(6px); opacity: 0.5; } 100% { transform: translateX(-6px); opacity: 0.18; } }
+.fish-shore { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; background: linear-gradient(180deg, rgba(116, 98, 68, 0.85), #2a2418); }
+.fish-rod {
+  position: absolute; left: 0; bottom: 2%; width: 46%; height: 5px; border-radius: 3px;
+  background: linear-gradient(90deg, #6a4a22, #d9bf8a); transform-origin: left bottom; transform: rotate(-58deg);
+  transition: transform 0.08s linear; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.fish-rod .rod-tip { position: absolute; right: -2px; top: -2px; width: 6px; height: 9px; border-radius: 2px; background: #ffe9b8; box-shadow: 0 0 6px rgba(255, 233, 184, 0.8); }
+.fish-scene.in-zone .fish-rod { transform: rotate(-63deg); }
+.fish-rig { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fish-rig line { stroke: rgba(230, 245, 255, 0.7); stroke-width: 0.5; vector-effect: non-scaling-stroke; }
+.fish-rig line.rod { stroke: #c9a163; stroke-width: 5; stroke-linecap: round; }
+.fish-rig line.taut { stroke: rgba(255, 200, 120, 0.85); stroke-width: 0.8; }
+.fish-rig line.ok { stroke: rgba(150, 240, 180, 0.95); stroke-width: 0.7; }
+.fish-float {
+  position: absolute; left: 50%; bottom: 30%; width: 16px; height: 26px; margin: 0 0 0 -8px;
+  border-radius: 8px 8px 5px 5px; background: linear-gradient(180deg, #ff6b52 0 52%, #f4f1e4 52% 100%);
+  box-shadow: 0 0 8px rgba(255, 140, 110, 0.5), 0 3px 8px rgba(0, 0, 0, 0.45);
+  transition: left 0.05s linear; z-index: 4;
+}
+.fish-float i { position: absolute; left: 50%; top: -7px; width: 2px; height: 8px; margin-left: -1px; background: #fffbe8; }
+.fish-scene[data-phase='wait'] .fish-float { animation: bobFloat 1.9s ease-in-out infinite; }
+.fish-scene[data-phase='bite'] .fish-float { animation: biteFloat 0.28s ease-out 2; }
+.fish-scene.in-zone .fish-float { box-shadow: 0 0 14px rgba(143, 224, 160, 0.9), 0 3px 8px rgba(0, 0, 0, 0.45); }
+@keyframes bobFloat { 50% { transform: translateY(4px); } }
+@keyframes biteFloat { 0% { transform: translateY(0); } 40% { transform: translateY(14px) scaleY(0.7); } 100% { transform: translateY(0); } }
+.fish-swimmer {
+  position: absolute; left: 50%; bottom: 14%; font-size: 24px; line-height: 1; margin-left: -12px; z-index: 3;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55)); transition: left 0.06s linear, opacity 0.2s;
+  animation: fishWiggle 0.5s ease-in-out infinite;
+}
+.fish-scene[data-phase='wait'] .fish-swimmer, .fish-scene[data-phase='bite'] .fish-swimmer { opacity: 0; }
+.fish-scene[data-phase='reel'] .fish-swimmer { opacity: 1; }
+@keyframes fishWiggle { 0%, 100% { transform: rotate(-9deg) translateY(0); } 50% { transform: rotate(9deg) translateY(-3px); } }
+.fish-ripple {
+  position: absolute; left: 50%; bottom: 28%; width: 44px; height: 14px; margin: 0 0 -7px -22px;
+  border: 2px solid rgba(180, 240, 255, 0.55); border-radius: 50%; opacity: 0; z-index: 3;
+}
+.fish-scene[data-phase='wait'] .fish-ripple { animation: ripplePulse 2.2s ease-out infinite; }
+@keyframes ripplePulse { 0% { transform: scale(0.5); opacity: 0; } 35% { opacity: 0.75; } 100% { transform: scale(1.7); opacity: 0; } }
+.fish-splashfx { position: absolute; left: 50%; bottom: 28%; width: 26px; height: 26px; margin: 0 0 -13px -13px; border-radius: 50%; opacity: 0; z-index: 5; pointer-events: none; }
+.fish-splashfx.burst { animation: splashBurst 0.5s ease-out 1; background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 22%, rgba(170, 235, 255, 0.6) 45%, rgba(120, 200, 240, 0) 72%); }
+.fish-splashfx.burst.big { width: 44px; height: 44px; margin: 0 0 -22px -22px; }
+.fish-splashfx.burst::before, .fish-splashfx.burst::after {
+  content: ''; position: absolute; left: 50%; top: 46%; width: 6px; height: 6px; border-radius: 50%; background: rgba(220, 250, 255, 0.95);
+  animation: droplet 0.45s ease-out 1;
+}
+.fish-splashfx.burst::after { animation-delay: 0.06s; margin-left: 10px; }
+@keyframes splashBurst { 0% { transform: scale(0.3); opacity: 0.2; } 40% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes droplet { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(-10px, -26px) scale(0.4); opacity: 0; } }
+.hook-prompt {
+  position: absolute; left: 8px; right: 8px; top: 8px; z-index: 6; padding: 5px 8px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 800; text-align: center; color: #e8f4ff;
+  background: rgba(6, 16, 24, 0.66); border: 1px solid rgba(140, 200, 240, 0.35);
+  text-shadow: 0 1px 2px #000; transition: background 0.15s, border-color 0.15s;
+}
+.hook-prompt.good { color: #d7ffe4; border-color: rgba(143, 224, 160, 0.8); background: rgba(10, 40, 24, 0.72); }
+.hook-prompt.warn { color: #ffe6c4; border-color: rgba(255, 200, 120, 0.8); background: rgba(46, 30, 8, 0.72); }
+.fish-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fish-gauge { position: relative; flex: 1; min-height: 120px; border-radius: 10px; border: 1px solid var(--line-2); background: linear-gradient(180deg, #1c241c, #0c0f0c); overflow: hidden; }
+.gauge-cap { position: absolute; left: 0; right: 0; top: 4px; z-index: 2; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: rgba(229, 221, 200, 0.55); }
 .fish-band { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, rgba(143, 224, 160, 0.4), rgba(95, 200, 120, 0.18)); border-top: 2px solid rgba(143, 224, 160, 0.85); border-bottom: 2px solid rgba(143, 224, 160, 0.85); transition: bottom 0.05s linear, height 0.05s linear; }
 .fish-needle { position: absolute; left: 0; right: 0; height: 4px; margin-bottom: -2px; background: #ffe066; box-shadow: 0 0 10px #ffe066; transition: bottom 0.03s linear; }
 .arcade-hold {
-  min-height: 120px; border-radius: 10px; font-size: 12.5px; font-weight: 900; color: #06251c;
+  min-height: 104px; border-radius: 10px; font-size: 12.5px; font-weight: 900; line-height: 1.25; color: #06251c;
   background: linear-gradient(180deg, #9be6c0, #3f9e7c); border: 1px solid #c2f5dc; touch-action: none; user-select: none;
 }
 .arcade-hold.on { background: linear-gradient(180deg, #ffe08a, #c9953f); border-color: #fff2c8; transform: translateY(1px); }
 .arcade-hold small { font-size: 10px; font-weight: 800; opacity: 0.75; }
+.arcade-hold.hook-now { background: linear-gradient(180deg, #fff3c4, #e0a52c); border-color: #fffbe0; animation: hookPulse 0.32s ease-in-out infinite alternate; }
+.arcade-hold.reel-mode { color: #241203; background: linear-gradient(180deg, #ffd98a, #b9772a); border-color: #ffe9b8; }
+@keyframes hookPulse { from { box-shadow: 0 0 0 rgba(255, 236, 160, 0); } to { box-shadow: 0 0 18px rgba(255, 236, 160, 0.85); } }
 
 .arcade-result:empty { display: none; }
 .arcade-wait { font-size: 12px; color: var(--muted); text-align: center; padding: 6px; }
@@ -754,8 +856,9 @@ input { user-select: text; }
   .arcade-buttons { grid-template-columns: 1fr; }
   .arcade-card { width: 100%; }
   .arcade-board { width: min(100%, 300px); }
-  .fish-wrap { grid-template-columns: 1fr 84px; min-height: 190px; }
-  .arcade-hold { min-height: 96px; }
+  .fish-wrap { grid-template-columns: minmax(0, 1fr) 92px; gap: 7px; }
+  .fish-scene { min-height: 196px; }
+  .arcade-hold { min-height: 92px; font-size: 11.5px; }
   .arcade-row-actions .btn { min-height: 44px; }
   .forge-odds { grid-template-columns: repeat(2, 1fr); }
   #cutin { top: 25%; padding: 6px 22px 8px; }
