@@ -1,9 +1,55 @@
-/** ASHEN REALM v3 — 가벼운 WebAudio 합성 효과음(외부 음원 없이도 동작). */
+/**
+ * ASHEN REALM v3 — 효과음 매니저 (CC0 실음원 AudioBuffer + WebAudio 합성 폴백)
+ *
+ *  - `public/sfx/{kind}.mp3` 15종(CC0, AUDIO_CREDITS.txt 참조)을 unlock() 시 미리 받아 decode 해 둔다.
+ *  - 로드 실패(오프라인·미지원)하면 기존 합성음으로 자동 폴백(무중단).
+ *  - 동시 재생 제한: **카테고리별 60ms 쿨다운**(같은 소리 연타 방지) + **최대 동시 4음**.
+ *    몹 20~30마리를 광역으로 때려도 소리가 찢어지지 않는다.
+ */
 export type SfxKind = 'slash' | 'hit' | 'crit' | 'skill' | 'ult' | 'break' | 'hurt' | 'win' | 'lose' | 'click' | 'coin' | 'catch' | 'levelup' | 'equip' | 'fail';
+
+export const SFX_KINDS: SfxKind[] = ['slash', 'hit', 'crit', 'skill', 'ult', 'break', 'hurt', 'win', 'lose', 'click', 'coin', 'catch', 'levelup', 'equip', 'fail'];
+
+/** 카테고리 — 같은 카테고리 안에서는 60ms 안에 한 번만 울린다. */
+const CATEGORY: Record<SfxKind, string> = {
+  slash: 'swing',
+  skill: 'magic',
+  ult: 'magic',
+  hit: 'impact',
+  crit: 'impact',
+  break: 'impact',
+  hurt: 'voice',
+  lose: 'voice',
+  win: 'ui',
+  click: 'ui',
+  coin: 'pickup',
+  catch: 'pickup',
+  levelup: 'reward',
+  equip: 'ui',
+  fail: 'ui',
+};
+
+const COOLDOWN_MS = 60;
+const MAX_CONCURRENT = 4;
+
+function sfxBaseUrl(): string {
+  try {
+    const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+    return `${base.replace(/\/?$/, '/')}sfx/`;
+  } catch {
+    return '/sfx/';
+  }
+}
 
 class V3Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private buffers = new Map<SfxKind, AudioBuffer>();
+  private loading = new Set<SfxKind>();
+  private failed = new Set<SfxKind>();
+  private lastAt: Record<string, number> = {};
+  private active: AudioBufferSourceNode[] = [];
+  private noiseBuf: AudioBuffer | null = null;
   enabled = true;
   volume = 0.5;
   log: string[] = [];
@@ -22,6 +68,31 @@ class V3Sfx {
       this.master.connect(this.ctx.destination);
     } catch {
       this.ctx = null;
+      return;
+    }
+    // 실음원 미리 로드 — 실패한 kind 는 합성 폴백으로 남는다.
+    for (const k of SFX_KINDS) void this.load(k);
+  }
+
+  /** 테스트·디버그용: 로드된 버퍼 수 / 폴백 수 / 동시 재생 수 */
+  status(): { loaded: string[]; failed: string[]; active: number; ctx: boolean } {
+    return { loaded: Array.from(this.buffers.keys()), failed: Array.from(this.failed), active: this.active.length, ctx: Boolean(this.ctx) };
+  }
+
+  private async load(kind: SfxKind): Promise<void> {
+    if (!this.ctx || this.buffers.has(kind) || this.loading.has(kind)) return;
+    this.loading.add(kind);
+    try {
+      const res = await fetch(`${sfxBaseUrl()}${kind}.mp3`, { cache: 'force-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const arr = await res.arrayBuffer();
+      const buf = await this.ctx.decodeAudioData(arr);
+      this.buffers.set(kind, buf);
+      this.failed.delete(kind);
+    } catch {
+      this.failed.add(kind);
+    } finally {
+      this.loading.delete(kind);
     }
   }
 
@@ -46,11 +117,13 @@ class V3Sfx {
     if (!this.ctx || !this.master || !this.enabled) return;
     const t0 = this.ctx.currentTime + delay;
     const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    if (!this.noiseBuf) {
+      this.noiseBuf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.5), this.ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    }
     const src = this.ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this.noiseBuf;
     const g = this.ctx.createGain();
     g.gain.value = vol;
     const f = this.ctx.createBiquadFilter();
@@ -59,13 +132,52 @@ class V3Sfx {
     src.connect(f);
     f.connect(g);
     g.connect(this.master);
-    src.start(t0);
+    src.start(t0, 0, dur);
   }
 
-  play(kind: SfxKind): void {
-    this.log.push(kind);
-    if (this.log.length > 60) this.log.splice(0, this.log.length - 60);
-    if (!this.ctx) return;
+  /** 실음원 재생 — 동시 4음 제한. 재생했으면 true. */
+  private playBuffer(kind: SfxKind): boolean {
+    if (!this.ctx || !this.master) return false;
+    const buf = this.buffers.get(kind);
+    if (!buf) return false;
+    // 오래된 소스 정리(ended 이벤트가 늦게 올 수 있어 방어적으로 정리)
+    this.active = this.active.filter((s) => {
+      try {
+        return (s as unknown as { __ended?: boolean }).__ended !== true;
+      } catch {
+        return false;
+      }
+    });
+    if (this.active.length >= MAX_CONCURRENT) return true; // 들을 자리가 없으면 조용히 스킵(찢어짐 방지)
+    try {
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      // 같은 소리의 반복은 미세한 피치 변주로 기계음 느낌을 줄인다
+      src.playbackRate.value = 0.96 + Math.random() * 0.08;
+      const g = this.ctx.createGain();
+      g.gain.value = kind === 'click' ? 0.7 : 1;
+      src.connect(g);
+      g.connect(this.master);
+      this.active.push(src);
+      src.onended = () => {
+        (src as unknown as { __ended?: boolean }).__ended = true;
+        const i = this.active.indexOf(src);
+        if (i >= 0) this.active.splice(i, 1);
+        try {
+          src.disconnect();
+          g.disconnect();
+        } catch {
+          /* ignore */
+        }
+      };
+      src.start();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private synth(kind: SfxKind): void {
     switch (kind) {
       case 'slash':
         this.noise(0.12, 0.35);
@@ -129,6 +241,19 @@ class V3Sfx {
         this.tone(220, 0.16, 'square', 0.14, 140);
         break;
     }
+  }
+
+  play(kind: SfxKind): void {
+    this.log.push(kind);
+    if (this.log.length > 60) this.log.splice(0, this.log.length - 60);
+    if (!this.ctx || !this.enabled) return;
+    // 카테고리별 60ms 쿨다운 — 30마리 동시 타격에도 소리가 겹쳐 찢어지지 않는다
+    const now = performance.now();
+    const cat = CATEGORY[kind] ?? kind;
+    if (now - (this.lastAt[cat] ?? 0) < COOLDOWN_MS) return;
+    this.lastAt[cat] = now;
+    if (this.playBuffer(kind)) return;
+    this.synth(kind);
   }
 }
 

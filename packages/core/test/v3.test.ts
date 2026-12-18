@@ -523,3 +523,64 @@ describe('v3 퀘스트·DPS', () => {
     expect(VR.estimateDps(VR.deriveStats(10, st, 0), st, 4)).toBeGreaterThan(d1);
   });
 });
+
+describe('v3 v3.1 — 손컨 보너스 · 《심연의 폭주》 보상/부정 검증', () => {
+  it('손컨(AUTO OFF) 자동사냥 정산은 골드 +35%·드랍률 보너스를 준다', () => {
+    const st0 = VR.defaultState('f', 'D_f1');
+    const st1 = VR.defaultState('f', 'D_f1');
+    const map = VC.MAP_BY_ID.meadow;
+    const a = VR.applyHuntTick(st0, 1, 0, map, 60_000, 1000, new Rng(7), {});
+    const b = VR.applyHuntTick(st1, 1, 0, map, 60_000, 1000, new Rng(7), { manual: true });
+    expect(a.kills).toBeGreaterThan(0);
+    expect(b.kills).toBe(a.kills);
+    expect(b.manualBonus).toBe(1.35);
+    expect(a.manualBonus).toBe(1);
+    expect(b.goldBase).toBe(a.goldBase);
+    expect(b.gold).toBe(Math.round(a.goldBase * 1.35));
+    expect(b.gold).toBeGreaterThan(a.gold);
+  });
+
+  it('폭주 종료 보상: 지속시간이 너무 짧으면 거부, 정상 입력은 골드·조각·기록 점수를 준다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const stats = VR.deriveStats(1, st, 0);
+    const bad = VR.applyRushFinish(st, 1, stats, { durationMs: 5000, kills: 3 }, new Rng(1), 0);
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toBe('TOO_SHORT');
+    const good = VR.applyRushFinish(
+      st,
+      1,
+      stats,
+      { durationMs: 180_000, kills: 40, maxCombo: 20, totalDamage: 30_000, avgDps: 167, bossKilled: true, manual: true, augments: ['dmg', 'cdm'] },
+      new Rng(9),
+      0,
+    );
+    expect(good.ok).toBe(true);
+    expect(good.clamped).toBe(false);
+    expect(good.kills).toBe(40);
+    expect(good.gold).toBeGreaterThan(500);
+    expect(good.essence).toBeGreaterThanOrEqual(20);
+    expect(good.score).toBeGreaterThan(5000);
+    expect(st.totals.kills).toBe(40);
+  });
+
+  it('폭주 부정 방지: 처치·피해·콤보를 서버 상한으로 보정하고 보상을 절반으로 깎는다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const stats = VR.deriveStats(1, st, 0);
+    const maxK = VR.rushMaxKills(stats, st, 180_000);
+    const out = VR.applyRushFinish(
+      st,
+      1,
+      stats,
+      { durationMs: 999_999, kills: 999_999, maxCombo: 999_999, totalDamage: 99_999_999_999, bossKilled: true },
+      new Rng(3),
+      0,
+    );
+    expect(out.ok).toBe(true);
+    expect(out.clamped).toBe(true);
+    expect(out.durationMs).toBe(VC.RUSH_DURATION_MS);
+    expect(out.kills).toBe(maxK);
+    expect(out.maxCombo).toBe(maxK);
+    expect(out.totalDamage).toBeLessThan(99_999_999_999);
+    expect(out.gold).toBeLessThan(5000);
+  });
+});

@@ -22,6 +22,9 @@ import {
   MAP_BY_ID,
   MAX_LEVEL,
   QUESTS,
+  RUSH_AUGMENT_BY_ID,
+  RUSH_BASE_GOLD,
+  RUSH_DURATION_MS,
   SAFE_MAP_ID,
   SHARD_PER_SUMMON,
   SHOP_GEMS,
@@ -604,7 +607,7 @@ export interface DropRoll {
   qty: number;
 }
 
-export function rollDrops(map: V3MapDef, kills: number, rng: Rng): { drops: Record<string, number>; gems: string[] } {
+export function rollDrops(map: V3MapDef, kills: number, rng: Rng, dropMul = 1): { drops: Record<string, number>; gems: string[] } {
   const out: Record<string, number> = {};
   const gemDrops: string[] = [];
   const add = (k: string, n = 1): void => {
@@ -615,13 +618,15 @@ export function rollDrops(map: V3MapDef, kills: number, rng: Rng): { drops: Reco
   const rareSups = Object.values(SUPPORT_GEM_BY_ID).filter((g) => g.rarity === 'rare');
   const epicSups = Object.values(SUPPORT_GEM_BY_ID).filter((g) => g.rarity === 'epic');
   const d: MapDropRates = map.drop;
+  const m = Math.max(1, dropMul);
+  const bp = (v: number): number => Math.min(10000, Math.round(v * m));
   for (let i = 0; i < kills; i++) {
-    if (rngRoll(rng, d.shardBp)) add('shard');
-    if (rngRoll(rng, d.essenceBp)) add('essence');
-    if (rngRoll(rng, d.mainRareBp) && rareMains.length) gemDrops.push(rareMains[rng.below(rareMains.length)].id);
-    if (rngRoll(rng, d.mainEpicBp) && epicMains.length) gemDrops.push(epicMains[rng.below(epicMains.length)].id);
-    if (rngRoll(rng, d.supRareBp) && rareSups.length) gemDrops.push(rareSups[rng.below(rareSups.length)].id);
-    if (rngRoll(rng, d.supEpicBp) && epicSups.length) gemDrops.push(epicSups[rng.below(epicSups.length)].id);
+    if (rngRoll(rng, bp(d.shardBp))) add('shard');
+    if (rngRoll(rng, bp(d.essenceBp))) add('essence');
+    if (rngRoll(rng, bp(d.mainRareBp)) && rareMains.length) gemDrops.push(rareMains[rng.below(rareMains.length)].id);
+    if (rngRoll(rng, bp(d.mainEpicBp)) && epicMains.length) gemDrops.push(epicMains[rng.below(epicMains.length)].id);
+    if (rngRoll(rng, bp(d.supRareBp)) && rareSups.length) gemDrops.push(rareSups[rng.below(rareSups.length)].id);
+    if (rngRoll(rng, bp(d.supEpicBp)) && epicSups.length) gemDrops.push(epicSups[rng.below(epicSups.length)].id);
   }
   return { drops: out, gems: gemDrops };
 }
@@ -656,6 +661,10 @@ export interface HuntTickResult {
   returnedTo: string | null;
   carryMs: number;
   dps: number;
+  /** 손컨 보너스 배율(1 또는 1.35) */
+  manualBonus: number;
+  /** 보너스 적용 전 기본 골드 */
+  goldBase: number;
 }
 
 /**
@@ -671,7 +680,10 @@ export function applyHuntTick(
   ms: number,
   nowMs: number,
   rng: Rng,
+  opts: { manual?: boolean } = {},
 ): HuntTickResult {
+  /** 손컨(AUTO OFF) 보너스 — 골드·드랍률 +35% */
+  const MANUAL_BONUS = opts.manual ? 1.35 : 1;
   const stats = deriveStats(level, st, nowMs);
   const dps = estimateDps(stats, st, map.mobDfn);
   const killMs = Math.max(280, (map.mobHp / dps) * 1000);
@@ -706,7 +718,7 @@ export function applyHuntTick(
   const kills = Math.floor(killAcc / killMs);
   st.carryKillMs = killAcc - kills * killMs;
 
-  const gold = kills * map.gold;
+  const gold = Math.round(kills * map.gold * MANUAL_BONUS);
   const xpGain = kills * map.xp;
   let lv = level;
   let xpNow = xp + xpGain;
@@ -720,7 +732,7 @@ export function applyHuntTick(
   }
   if (lv >= MAX_LEVEL) xpNow = Math.min(xpNow, xpNeed(MAX_LEVEL));
 
-  const { drops, gems } = rollDrops(map, kills, rng);
+  const { drops, gems } = rollDrops(map, kills, rng, MANUAL_BONUS);
   for (const [k, v] of Object.entries(drops)) {
     if (k === 'shard' || k === 'essence' || k in DEFAULT_INV) st.inv[k] = (st.inv[k] ?? 0) + v;
   }
@@ -751,6 +763,8 @@ export function applyHuntTick(
     returnedTo,
     carryMs: Math.round(st.carryKillMs),
     dps: Math.round(dps),
+    manualBonus: MANUAL_BONUS,
+    goldBase: kills * map.gold,
   };
 }
 
@@ -1115,6 +1129,155 @@ export function mapMobList(map: V3MapDef, rng: Rng): { key: string; name: string
 export function xpProgress(level: number, xp: number): { level: number; xp: number; need: number; pct: number } {
   const need = xpNeed(Math.min(MAX_LEVEL, level));
   return { level, xp, need, pct: need > 0 ? Math.min(100, Math.round((xp / need) * 100)) : 0 };
+}
+
+// --------------------------------------------------------------------------- 《심연의 폭주》 보상·기록 검증
+export interface RushFinishInput {
+  durationMs?: number;
+  kills?: number;
+  maxCombo?: number;
+  totalDamage?: number;
+  avgDps?: number;
+  bossKilled?: boolean;
+  manual?: boolean;
+  level?: number;
+  augments?: string[];
+  skills?: { slot?: string; id?: string; name?: string; dmg?: number }[];
+}
+
+export interface RushFinishOutcome {
+  ok: boolean;
+  error?: string;
+  /** 입력이 상한을 넘어 보정된 경우 true (보상 절반) */
+  clamped: boolean;
+  durationMs: number;
+  kills: number;
+  maxCombo: number;
+  avgDps: number;
+  totalDamage: number;
+  bossKilled: boolean;
+  manual: boolean;
+  score: number;
+  gold: number;
+  shard: number;
+  essence: number;
+  gems: string[];
+}
+
+/** 클라가 주장할 수 있는 최대 처치 수(서버 권위 상한). */
+export function rushMaxKills(stats: DerivedStats, st: V3State, durationMs: number): number {
+  const durSec = Math.max(0, Math.min(RUSH_DURATION_MS, durationMs)) / 1000;
+  const maxDps = estimateDps(stats, st, 0, false);
+  return Math.ceil((maxDps * durSec) / 120) + 12;
+}
+
+/**
+ * 《심연의 폭주》 종료 보상 정산(서버 권위·순수 함수).
+ * - 부정 방지: 지속시간(≤180초)·처치 수·총피해·평균 DPS·최대 콤보를 서버가 추정한 상한으로 보정.
+ * - 보상: 골드(처치·보스·콤보, 손컨 +35%), 스킨조각·심연 정수·희귀 잼 확률 드랍.
+ */
+export function applyRushFinish(
+  st: V3State,
+  level: number,
+  stats: DerivedStats,
+  input: RushFinishInput,
+  rng: Rng,
+  _nowMs: number,
+): RushFinishOutcome {
+  const rawDur = Number(input.durationMs ?? 0) || 0;
+  const bossKilled = Boolean(input.bossKilled);
+  const manual = Boolean(input.manual);
+  const minDur = bossKilled ? 20_000 : 30_000;
+  const base: RushFinishOutcome = {
+    ok: false,
+    clamped: false,
+    durationMs: 0,
+    kills: 0,
+    maxCombo: 0,
+    avgDps: 0,
+    totalDamage: 0,
+    bossKilled,
+    manual,
+    score: 0,
+    gold: 0,
+    shard: 0,
+    essence: 0,
+    gems: [],
+  };
+  if (!Number.isFinite(rawDur) || rawDur < minDur) return { ...base, error: 'TOO_SHORT' };
+  let clamped = false;
+  const durMs = Math.round(Math.min(RUSH_DURATION_MS, rawDur));
+  if (rawDur > RUSH_DURATION_MS + 1000) clamped = true;
+  const durSec = durMs / 1000;
+  const maxDps = Math.max(1, estimateDps(stats, st, 0, false));
+  const augFactor = 3.0;
+  const maxDamage = maxDps * durSec * augFactor + 2000;
+  let totalDamage = Math.max(0, Number(input.totalDamage ?? 0) || 0);
+  if (totalDamage > maxDamage) {
+    totalDamage = maxDamage;
+    clamped = true;
+  }
+  const maxKills = rushMaxKills(stats, st, durMs);
+  let kills = Math.max(0, Math.floor(Number(input.kills ?? 0) || 0));
+  if (kills > maxKills) {
+    kills = maxKills;
+    clamped = true;
+  }
+  let maxCombo = Math.max(0, Math.floor(Number(input.maxCombo ?? 0) || 0));
+  if (maxCombo > kills) {
+    maxCombo = kills;
+    clamped = true;
+  }
+  const avgDps = Math.min(maxDps * augFactor, Math.round(totalDamage / Math.max(1, durSec)));
+  const augIds = Array.isArray(input.augments) ? input.augments.filter((a) => typeof a === 'string' && RUSH_AUGMENT_BY_ID[a]).slice(0, 40) : [];
+  // 중복 상한(같은 증강은 max 까지만)
+  const augCount: Record<string, number> = {};
+  for (const a of augIds) augCount[a] = (augCount[a] ?? 0) + 1;
+  for (const [a, n] of Object.entries(augCount)) {
+    if (n > RUSH_AUGMENT_BY_ID[a].max) clamped = true;
+  }
+
+  const mult = (manual ? 1.35 : 1) * (clamped ? 0.5 : 1);
+  const gold = Math.round((kills * (RUSH_BASE_GOLD + level * 1.5) + (bossKilled ? 600 : 0) + Math.min(maxCombo, 300) * 2) * mult);
+  let shard = 0;
+  let essence = bossKilled ? 20 : 0;
+  const gems: string[] = [];
+  const rareMains = Object.values(MAIN_GEM_BY_ID).filter((g) => g.school !== 'ult' && g.rarity !== 'basic');
+  const rareSups = Object.values(SUPPORT_GEM_BY_ID).filter((g) => g.rarity !== 'basic');
+  for (let i = 0; i < kills; i++) {
+    if (rngRoll(rng, Math.round(160 * mult))) shard += 1;
+    if (rngRoll(rng, Math.round(90 * mult)) && gems.length < 4) {
+      const pool = rng.below(2) === 0 ? rareMains : rareSups;
+      if (pool.length) gems.push(pool[rng.below(pool.length)].id);
+    }
+    if (rngRoll(rng, 400)) essence += 1;
+  }
+  const score = Math.round(kills * 100 + (bossKilled ? 5000 : 0) + avgDps + maxCombo * 5);
+
+  // 상태 반영 (골드는 characters.gold 로 커밋)
+  if (shard > 0) st.inv.shard = (st.inv.shard ?? 0) + shard;
+  if (essence > 0) st.inv.essence = (st.inv.essence ?? 0) + essence;
+  for (const g of gems) addGemToState(st, g);
+  st.totals.kills += kills;
+  questAdd(st, 'kills', kills);
+  if (bossKilled) questAdd(st, 'rushClear', 1);
+
+  return {
+    ok: true,
+    clamped,
+    durationMs: durMs,
+    kills,
+    maxCombo,
+    avgDps,
+    totalDamage: Math.round(totalDamage),
+    bossKilled,
+    manual,
+    score,
+    gold,
+    shard,
+    essence,
+    gems,
+  };
 }
 
 export const V3_MAX_LEVEL = MAX_LEVEL;

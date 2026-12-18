@@ -179,12 +179,13 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
   // ---------------------------------------------------------------- 사냥 (자동사냥 정산)
   app.post('/api/v3/hunt/tick', { preHandler: auth }, async (req) => {
     const { ch, st } = await ctx(req);
-    const b = (req.body ?? {}) as { ms?: number; casts?: number };
+    const b = (req.body ?? {}) as { ms?: number; casts?: number; manual?: boolean };
     const now = Date.now();
     const last = huntClock.get(ch.id) ?? now - 1000;
     const wall = Math.max(0, now - last);
     const requested = Number.isFinite(Number(b.ms)) ? Number(b.ms) : 1000;
-    const use = Math.max(0, Math.min(requested, wall + 500, 3000));
+    // 다른 탭/창에 있다 돌아온 경우 최대 5분까지 소급 정산한다(벽시계 상한).
+    const use = Math.max(0, Math.min(requested, wall + 500, 300_000));
     huntClock.set(ch.id, now);
     if (st.activity !== 'hunt' || use <= 0) {
       return { ok: true, summary: { idle: true, ms: 0, mapId: st.mapId, activity: st.activity }, character: publicV3(ch, st, now) };
@@ -193,13 +194,24 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     if (casts > 0) VR.questAdd(st, 'skillUse', casts);
     const map = VR.mapDef(st.mapId);
     const rng = new Rng((now ^ (ch.id.length * 2654435761)) >>> 0);
-    const sum = VR.applyHuntTick(st, Number(ch.level), Number(ch.xp), map, use, now, rng);
+    // 손컨(AUTO OFF)으로 몹을 몬 시간은 골드·드랍률 +35% (요청 ms 의 60% 이상을 손컨으로 쳤을 때만 … 클라는 항상 현재 상태를 보냄)
+    const manual = Boolean(b.manual);
+    const sum = VR.applyHuntTick(st, Number(ch.level), Number(ch.xp), map, use, now, rng, { manual });
     const res = await commit(ch, st, { goldDelta: sum.gold, level: sum.level, xp: sum.xpNow });
     // 사망 → 안전 사냥터 복귀 이벤트
     if (sum.died) {
       void live.broadcast(`${ch.name}님이 고티어 사냥터에서 쓰러져 달빛 초원으로 복귀했습니다`, 'blood').catch(() => undefined);
     }
     return { ok: true, summary: sum, character: res.character };
+  });
+
+  // 자동사냥 중 몹에게 피가 0 이 됐을 때 클라가 요청하는 즉시 물약 1개 사용
+  app.post('/api/v3/hunt/potion', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    if ((st.inv.potion_hp ?? 0) < 1) return fail(reply, 400, 'NO_POTION');
+    st.inv.potion_hp -= 1;
+    const res = await commit(ch, st, {});
+    return { ok: true, potionLeft: st.inv.potion_hp, character: res.character };
   });
 
   app.post('/api/v3/map', { preHandler: auth }, async (req, reply) => {
@@ -279,6 +291,9 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     if (out.result === 'success' || out.result === 'guaranteed') {
       await ledger(db, ch.id, 'slot_enhance', -out.goldCost, { target, result: out.result });
       if (out.to >= 20 && out.to % 10 === 0) void live.broadcast(`${ch.name}님의 캐릭터 슬롯 ${out.to}강 달성!`, 'gold').catch(() => undefined);
+      else if (out.to >= 10) void live.hanakoReact('enhance_up', ch.name);
+    } else if (out.to < out.from) {
+      void live.hanakoReact('enhance_fail', ch.name);
     }
     return { ok: true, outcome: out, character: res.character };
   });
@@ -366,6 +381,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     const out = VR.summonSkin(st, rng);
     if (!out.ok) return fail(reply, 400, out.error ?? 'FAIL', { shards: st.inv.shard ?? 0, need: VC.SHARD_PER_SUMMON });
     const res = await commit(ch, st, {});
+    if (out.isNew) void live.hanakoReact('skin_new', ch.name);
     return { ...out, ok: true, character: res.character };
   });
 
@@ -497,6 +513,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
         );
         await ledger(db, ch.id, 'boss_reward', r.gold, { bossId: rt.def.id });
         void live.broadcast(`${ch.name}님이 ${rt.def.name}을(를) 격파했습니다!`, 'gold').catch(() => undefined);
+        void live.hanakoReact('boss_win', ch.name);
         return { goldGain: r.gold };
       }
     }
@@ -683,6 +700,72 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     return { ok: true, ranking: list.map((r, i) => ({ rank: i + 1, ...r })) };
   });
 
+  // ---------------------------------------------------------------- 《심연의 폭주》 3분 도전 모드
+  app.get('/api/v3/rush/best', { preHandler: auth }, async (req) => {
+    const ch = charOf(req);
+    const row = await db.get<{ duration_ms: number; kills: number; max_combo: number; avg_dps: number; boss_killed: number; manual: number; score: number; created_at: number }>(
+      'SELECT duration_ms, kills, max_combo, avg_dps, boss_killed, manual, score, created_at FROM v3_rush_records WHERE character_id = ? ORDER BY score DESC, created_at ASC LIMIT 1',
+      ch.id,
+    );
+    return {
+      ok: true,
+      best: row
+        ? {
+            durationMs: Number(row.duration_ms),
+            kills: Number(row.kills),
+            maxCombo: Number(row.max_combo),
+            avgDps: Number(row.avg_dps),
+            bossKilled: Boolean(row.boss_killed),
+            manual: Boolean(row.manual),
+            score: Number(row.score),
+            createdAt: Number(row.created_at),
+          }
+        : null,
+    };
+  });
+
+  app.post('/api/v3/rush/finish', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const now = Date.now();
+    const stats = VR.deriveStats(Number(ch.level), st, now);
+    const rng = new Rng((now ^ randomInt(0, 0x7fffffff)) >>> 0);
+    const out = VR.applyRushFinish(st, Number(ch.level), stats, b as unknown as VR.RushFinishInput, rng, now);
+    if (!out.ok) return fail(reply, 400, out.error ?? 'FAIL');
+    const prev = await db.get<{ best: number }>('SELECT COALESCE(MAX(score), 0) AS best FROM v3_rush_records WHERE character_id = ?', ch.id);
+    const bestPrev = Number(prev?.best ?? 0);
+    const isNewRecord = out.score > bestPrev;
+    await db.run(
+      'INSERT INTO v3_rush_records (id, character_id, duration_ms, kills, max_combo, avg_dps, boss_killed, manual, score, gold, clamped, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      randomUUID(),
+      ch.id,
+      out.durationMs,
+      out.kills,
+      out.maxCombo,
+      out.avgDps,
+      out.bossKilled ? 1 : 0,
+      out.manual ? 1 : 0,
+      out.score,
+      out.gold,
+      out.clamped ? 1 : 0,
+      now,
+    );
+    const res = await commit(ch, st, { goldDelta: out.gold });
+    if (out.gold > 0) await ledger(db, ch.id, 'rush_reward', out.gold, { kills: out.kills, score: out.score });
+    if (isNewRecord) {
+      void live
+        .broadcast(`${ch.name}님이 《심연의 폭주》 신기록 ${out.score.toLocaleString('ko-KR')}점 (처치 ${out.kills} · 보스 ${out.bossKilled ? '격파' : '생존'})`, 'gold')
+        .catch(() => undefined);
+      void live.hanakoReact('rush_record', ch.name);
+    }
+    return {
+      ok: true,
+      result: { ...out, isNewRecord, best: Math.max(bestPrev, out.score) },
+      rewards: { gold: out.gold, shard: out.shard, essence: out.essence, gems: out.gems },
+      character: res.character,
+    };
+  });
+
   // ---------------------------------------------------------------- 소셜 (살아 있는 서버·채팅·길드·게시판)
   const chatRate = new Map<string, number>();
   const postRate = new Map<string, number>();
@@ -720,7 +803,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     const channel = String(b.channel ?? 'all') as (typeof CHANNELS)[number];
     const r = await postChat(db, ch, channel, String(b.text ?? ''));
     if (!r.ok) return fail(reply, r.error === 'NO_GUILD' ? 409 : 400, r.error);
-    void live.reactToUser(r.message.text, r.message.guildId);
+    if (channel !== 'guild') void live.reactToUser(r.message.text, r.message.guildId, ch.name);
     return { ok: true, message: r.message };
   });
 

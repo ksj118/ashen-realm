@@ -360,11 +360,13 @@ export class V3BossRuntime {
     if (this.phase !== 'won' || this.rewarded) return null;
     this.rewarded = true;
     const r = rollBossReward(this.def, this.rng);
+    // 보스전은 전부 손컨(이동·스킬·브레이크)이므로 반격 보상 골드 +35%
+    const gold = Math.round(r.gold * 1.35);
     this.st.inv.essence = (this.st.inv.essence ?? 0) + r.essence;
     this.st.inv.shard = (this.st.inv.shard ?? 0) + r.shard;
     for (const g of r.gems) addGemToState(this.st, g, 1);
     void now;
-    return r;
+    return { ...r, gold };
   }
 
   state(now = Date.now()) {

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0d1220" />
     <title>ASHEN REALM v3 · 달토끼 마검사</title>
-    <script type="module" crossorigin src="/ashen-realm/assets/index-B4gyfnBl.js"></script>
-    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-CrbipZ83.css">
+    <script type="module" crossorigin src="/ashen-realm/assets/index-Bp63ec7e.js"></script>
+    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-DcQjrR-k.css">
   </head>
   <body>
     <div id="app">
@@ -50,7 +50,7 @@
                   <span class="hud-cp" id="hud-cp" data-testid="cp">CP 0</span>
                 </div>
                 <div class="bar hp"><i id="bar-hp" style="width: 100%"></i><span id="hud-hp-num"></span></div>
-                <div class="bar xp"><i id="bar-xp" style="width: 0%"></i></div>
+                <div class="bar xp"><i id="bar-xp" style="width: 0%"></i><span id="hud-xp-text" data-testid="hud-xp-text">EXP 0% (0 / 0)</span></div>
               </div>
             </div>
             <div class="chips">
@@ -59,6 +59,7 @@
               <span class="chip" title="스킨조각">🧩 <b id="hud-shard">0</b></span>
               <span class="chip" title="회복 물약">🧪 <b id="hud-potion">0</b></span>
               <span class="chip" title="스킨조각 소환 게이지">💠 <b id="hud-shard-gauge">0/10</b></span>
+              <span class="chip manual hidden" id="hud-manual" data-testid="hud-manual" title="수동 조작(AUTO OFF) 보너스">⚔ 손컨 +35%</span>
             </div>
             <div class="top-right">
               <span class="server-dot" id="hud-server" title="서버 연결">●</span>
@@ -94,39 +95,66 @@
             <div class="boss-hint" id="boss-hint">장판을 피하고 브레이크를 채워 폭딜하라!</div>
           </div>
 
+          <!-- 《심연의 폭주》 3분 도전 HUD -->
+          <div id="rush-hud" class="hidden" data-testid="rush-hud">
+            <div class="rush-top">
+              <span class="rush-title">🔥 심연의 폭주</span>
+              <b id="rush-timer" data-testid="rush-timer">3:00</b>
+              <span id="rush-phase" class="pill gold">몹 떼</span>
+            </div>
+            <div class="rush-stats">
+              <span>처치 <b id="rush-kills" data-testid="rush-kills">0</b></span>
+              <span>LV <b id="rush-level">1</b></span>
+              <span>콤보 <b id="rush-combo">0</b></span>
+              <span>DPS <b id="rush-dps">0</b></span>
+              <button class="btn tiny danger" id="btn-rush-quit" data-testid="rush-quit">포기</button>
+            </div>
+            <div class="bar xp small"><i id="rush-xp" style="width: 0%"></i></div>
+            <div id="rush-boss" class="hidden">
+              <div class="rush-boss-top"><span>👹 심연의 보스</span><span id="rush-boss-pct">100%</span></div>
+              <div class="bar boss-hp small"><i id="rush-boss-hp" style="width: 100%"></i></div>
+              <div class="bar break-bar small"><i id="rush-break" style="width: 0%"></i><span id="rush-break-label">브레이크 0%</span></div>
+            </div>
+          </div>
+
+          <div id="combo" class="combo hidden" data-testid="combo"><b id="combo-count">x2</b> 연속 처치</div>
+          <div id="rush-banner" class="hidden" data-testid="rush-banner"></div>
+
           <div id="hanako-bubble" class="bubble hidden"></div>
           <div id="broadcast" class="hidden"><span class="bc-tag">모험 소식</span><b id="broadcast-text"></b></div>
           <div id="toasts" aria-live="polite"></div>
           <div id="prompt" class="hidden"></div>
+          <!-- 모바일 가상 조이스틱(좌하단) -->
+          <div id="joystick" data-testid="joystick" aria-label="이동 조이스틱"><div class="joy-base"><div class="joy-knob" id="joy-knob"></div></div></div>
         <!-- 하단 스킬 도크 -->
         <div id="controls" data-testid="controls">
           <div class="skill-row">
             <button class="skill-btn" id="btn-q" data-testid="skill-Q" data-key="Q">
               <span class="sk-cd" id="cd-q"></span>
               <span class="sk-icon" id="ic-q">⚔</span>
-              <b class="sk-name" id="nm-q">Q</b>
-              <small class="sk-key">Q</small>
+              <b class="sk-name" id="nm-q">1</b>
+              <small class="sk-key" data-testid="keycap-1">1</small>
               <span class="sk-sups" id="sups-q"></span>
             </button>
             <button class="skill-btn" id="btn-w" data-testid="skill-W" data-key="W">
               <span class="sk-cd" id="cd-w"></span>
               <span class="sk-icon" id="ic-w">🔥</span>
-              <b class="sk-name" id="nm-w">W</b>
-              <small class="sk-key">W</small>
+              <b class="sk-name" id="nm-w">2</b>
+              <small class="sk-key" data-testid="keycap-2">2</small>
               <span class="sk-sups" id="sups-w"></span>
             </button>
             <button class="skill-btn" id="btn-e" data-testid="skill-E" data-key="E">
               <span class="sk-cd" id="cd-e"></span>
               <span class="sk-icon" id="ic-e">❄</span>
-              <b class="sk-name" id="nm-e">E</b>
-              <small class="sk-key">E</small>
+              <b class="sk-name" id="nm-e">3</b>
+              <small class="sk-key" data-testid="keycap-3">3</small>
               <span class="sk-sups" id="sups-e"></span>
             </button>
             <button class="skill-btn ult" id="btn-r" data-testid="skill-R" data-key="R">
               <span class="sk-cd" id="cd-r"></span>
               <span class="sk-icon" id="ic-r">🌠</span>
-              <b class="sk-name" id="nm-r">R</b>
-              <small class="sk-key">R</small>
+              <b class="sk-name" id="nm-r">4</b>
+              <small class="sk-key" data-testid="keycap-4">4</small>
               <span class="sk-sups" id="sups-r"></span>
             </button>
           </div>

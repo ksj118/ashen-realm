@@ -88,20 +88,24 @@ export const HANAKO: BotDef = {
 };
 
 const HANAKO_TIPS = [
-  '장비 부서져도 파편으로 돌아오니까 너무 상심 마세요!',
-  '대검이 지겨우면 제작 탭에서 활이나 지팡이도 한 번 만들어 보세요~',
-  '자동 사냥만 켜 두셔도 오프라인 보상은 차곡차곡 쌓여요.',
+  '자동 사냥은 AUTO ON! 직접 WASD·화살표나 화면 드래그로 조종하면 손컨 보너스로 골드·드랍률이 +35% 올라요.',
+  '스킬 단축키는 1·2·3·4, 이동은 WASD와 방향키 둘 다 돼요.',
   '보스가 빨간 장판을 그리면 밖으로 이동해 피하고, 브레이크 게이지를 채워 무력화 타임에 폭딜하세요!',
-  '거래소에 재료를 올려 두시면 다른 모험가가 사 가기도 해요.',
-  '생활 탭에서 채광·낚시를 하면 장비 파편을 꾸준히 모을 수 있어요.',
-  '젬은 같은 스킬에 두 개까지 붙일 수 있어요. 조합을 바꿔 보세요.',
-  '낚시는 물보라가 터지는 순간에 훅! 그 다음엔 릴로 장력을 맞추시면 돼요.',
+  '거래소 상단 필터에서 스킬잼·보조잼·스킨조각·방지권·비약을 골라 볼 수 있어요. 수수료는 10%예요.',
+  '스킨은 외형(룩)과 성능(스탯) 슬롯이 따로라 최애 옷을 입고 최고 등급 스탯을 받을 수 있어요.',
+  '사냥 탭의 《심연의 폭주》는 3분 도전 모드! 금테 엘리트·폭주 웨이브·심연 보스를 차례로 상대해요.',
+  '같은 잼을 3·5·10·20개 모으면 Lv.1→5로 성장해요. 상점은 기본 잼만 팔아요.',
+  '고티어 사냥터는 물약을 주기적으로 소모하고, 다 떨어지면 달빛 초원으로 자동 복귀해요(손실 없음).',
+  '보조잼은 스킬당 2칸, 총 8칸! 화염·빙결·번개·검술 정체성으로 조합해 보세요.',
 ];
 
 const HANAKO_LINES: Record<string, string[]> = {
+  welcome: ['아셴 렐름에 오신 걸 환영해요! 사냥 탭에서 바로 시작하면 돼요~', '새 모험가님 반가워요! 스킬은 1·2·3·4, 이동은 WASD·방향키예요.'],
   enhance_up: ['강화 성공 축하드려요! 오늘 손이 좋으신가 봐요~', '방금 그 강화, 소리만 들어도 기분 좋네요. 축하합니다!', '강화 성공이요! 이 기세로 한 단계 더 가 볼까요?'],
-  enhance_burn: ['장비는 부서져도 파편은 남아요. 너무 상심 마세요!', '아이고… 다음엔 더 좋은 게 나올 거예요. 힘내세요!', '터질 때도 있죠. 파편으로 다시 시작하면 됩니다!'],
+  enhance_fail: ['아이고, 강화가 미끄러졌네요. 장인의 기운은 쌓였으니 다음에 붙어요!', '실패해도 천장이 있으니 너무 상심 마세요. 방지권을 챙겨 보세요!'],
   boss_win: ['보스 처치 축하드려요! 패턴 다 읽으셨네요.', '그 보스 잡으셨다니 대단해요. 오늘 기록 남겨 두세요~', '클리어! 다음 보스도 응원할게요.'],
+  skin_new: ['새 스킨 획득 축하드려요! 코디 한 벌 늘었네요~', '우와, 새 스킨이요! 외형 슬롯에 장착해 보세요.'],
+  rush_record: ['《심연의 폭주》 신기록! 3분 동안 손이 바쁘셨겠어요~', '폭주 신기록 축하드려요! 다음 목표는 심연 보스 격파예요.'],
   big_fish: ['대어 축하드려요! 낚시대가 휘는 소리가 좋았죠?', '그 크기면 오늘 최고 기록감이에요!'],
   level: ['레벨 업 축하드려요! 새 스킬도 하나 열렸을 거예요.', '성장 속도가 좋네요. 이대로 쭉 가시면 됩니다!'],
 };
@@ -184,6 +188,87 @@ const REACTIONS: Record<string, string[]> = {
   legend: ['전설 광물 떴다', '이거 뭐지', '오늘 운 좋은 날이네'],
   big_fish: ['대어!!', '이 크기 실화냐', '낚시대 버틸 만했네'],
   trade: ['방금 거래소에서 봤는데', '그 가격이면 살 만하네', '나도 하나 사야겠다'],
+  skin_new: ['새 스킨 이쁘다', '코디 뭐임?', '와 부럽다'],
+  rush_record: ['3분 기록 실화냐', '나도 폭주 도전해야지', '보스까지 잡았다고?'],
+  enhance_fail: ['장인의 기운은 쌓였다', '다음엔 붙는다', '오늘은 모루가 차가운데'],
+};
+
+// --------------------------------------------------------------------------- 유저 채팅 티키타카(하나코 + 가상 모험가 1~2명, 2~3턴)
+interface TikiLine {
+  hanako: string[];
+  bot: string[];
+  third: string[];
+  /** 이 주제에 어울리는 봇 성격 */
+  persona?: Persona[];
+}
+const TIKI: Record<string, TikiLine> = {
+  greet: {
+    hanako: ['안녕하세요! 오늘도 아셴 렐름 접속 반가워요~', '어서 오세요! 오늘 사냥 컨디션은 어떠세요?'],
+    bot: ['ㅎㅇ', '안녕하세요~', '출석!'],
+    third: ['오늘 《심연의 폭주》 신기록 나올 것 같은데', '다들 좋은 드랍 가득하시길!'],
+  },
+  enhance: {
+    hanako: ['10강부터는 실패하면 직전 10단위 안전선으로 돌아가요. 장인의 기운 천장과 방지권을 꼭 확인하세요!', '1~5강은 실패해도 유지, 6~10강은 하락방지권, 11강 이상은 회귀방지권(주간 3회)을 쓰면 안전해요.'],
+    bot: ['저 어제 천장 덕분에 20강 찍었어요 ㅋㅋ', '방지권은 주간 3회라 아껴 써야 돼요', '모루 앞에서 30분째 고민 중…'],
+    third: ['저는 6~10강은 하락방지권 꼭 써요', '오늘은 여기까지 하는 게 맞다 ㅋㅋ', '장인의 기운 쌓이는 거 보면 안 아깝지 않음'],
+    persona: ['enhancer'],
+  },
+  boss: {
+    hanako: ['보스는 붉은 장판을 피하면서 1·2·3·4 스킬로 브레이크 게이지를 채우면 돼요. 무력화되면 피해 +50%!', '보스 도전은 사냥 탭의 👹 보스 버튼에서! lv15 기사부터 차례로 열려요.'],
+    bot: ['장판만 피하면 됨 ㅋㅋ', '브레이크 타이밍만 잡으면 됨', '나 아직 마왕 기사 잡는 중'],
+    third: ['브레이크 때 궁극기 몰면 피가 확 빠져요', '기사는 lv15부터 도전할 수 있어요', '손컨으로 피하면 골드 보너스도 있어요'],
+    persona: ['boss'],
+  },
+  skin: {
+    hanako: ['스킨은 외형(룩)과 성능(스탯) 슬롯이 분리돼 있어서 좋아하는 룩을 입고 최고 등급 스탯을 받을 수 있어요!', '조각 10개로 소환하고, 중복은 15돌 각성으로 돌당 +1.5%p씩 성장해요. 15돌이 넘으면 조각 5개 환급이에요.'],
+    bot: ['이번 코디 색감 좋네', '나 A등급 하나 먹었어요 ㄷㄷ', '조각 10개 모아서 소환해 봤어?'],
+    third: ['15돌 각성까지 가면 +22.5%p라 차이가 커요', '도감 보너스도 영구라 모을수록 이득이에요'],
+    persona: ['collector'],
+  },
+  market: {
+    hanako: ['거래소는 기준가 40~300% 안에서만 등록되고 수수료 10%예요. 상단 필터에서 스킬잼·보조잼·스킨조각·방지권·비약별로 골라 볼 수 있어요.'],
+    bot: ['오늘 시세 좀 올랐네', '재료 남으면 사 갈게요', '수수료 10%가 은근 아프다'],
+    third: ['희귀 잼은 거래소에서 사고파는 게 빨라요', '지금 사는 게 나을지도 모르겠네'],
+    persona: ['trader'],
+  },
+  life: {
+    hanako: ['낚시는 제압률 100%에서만 잡히고, 밀렵은 진짜 약점만 눌러야 해요. 물약·비약 재료가 쌓여요.'],
+    bot: ['오늘 낚시 왜 이래', '물고기 도감 다 채우고 싶다', '입질 오는 타이밍이 다르네'],
+    third: ['비약은 10분 지속이에요', '고티어 사냥터는 물약 1개씩 자동으로 소모돼요'],
+    persona: ['fisher', 'gatherer'],
+  },
+  rush: {
+    hanako: ['《심연의 폭주》는 3분 도전이에요! 1:00 금테 엘리트, 1:50 폭주 웨이브, 2:20 심연 보스가 차례로 나와요.', '폭주 중 레벨업하면 3택1 증강 카드를 골라요. 쿨감·범위·흡혈 카드가 특히 인기예요!'],
+    bot: ['3분대 찍어보자', '저 방금 폭주 웨이브에서 녹았어요…', '레벨업 카드 뭐 고를지 고민돼'],
+    third: ['보스 브레이크 타임에 궁극기 박으면 점수 터져요', '2:20 보스 나오기 전에 몹을 최대한 몰아두세요'],
+    persona: ['boss'],
+  },
+  drop: {
+    hanako: ['스킬잼은 사냥터가 높을수록 잘 나와요. 기본 잼은 상점에서 골드로 살 수 있어요.', '희귀·고급 잼은 극악 확률 드랍과 거래소로 수급해요. 손컨(AUTO OFF)이면 드랍률 +35%!' ],
+    bot: ['여기 젬 나오는 자리 맞지?', '보석 하나 먹었다', '오늘 광석 잘 나오는 듯'],
+    third: ['드랍률은 손컨으로 치면 +35%예요', '희귀는 극악 확률이라 거래소가 빠릅니다'],
+    persona: ['gatherer'],
+  },
+  howto: {
+    hanako: ['이동은 WASD·방향키, 스킬은 1·2·3·4예요! 사냥 탭에서 보스와 《심연의 폭주》에 도전할 수 있어요.', '모바일은 화면 왼쪽 아래 조이스틱으로 이동하고 오른쪽 스킬 버튼을 눌러요. 화면을 드래그해도 이동돼요!'],
+    bot: ['저는 처음에 AUTO ON으로 켜 두고 시작했어요', '해보니까 괜찮았어요', '모르는 건 여기 채팅에 물어보면 하나코가 알려줘요'],
+    third: ['AUTO OFF로 직접 몰면 골드·드랍률 +35% 보너스!', '상단 필터에서 거래소 물품별로 볼 수 있어요'],
+  },
+  praise: {
+    hanako: ['칭찬 감사해요! 오늘 기세로 《심연의 폭주》 신기록도 노려 보세요~'],
+    bot: ['ㅇㅈ', '그렇네', '저도요'],
+    third: ['ㅋㅋ 그거 맞음', '오늘 운 좋은 날이네'],
+  },
+  tired: {
+    hanako: ['고생 많으셨어요. 물약 챙기고 달빛 초원에서 잠깐 쉬어 가도 좋아요. 오프라인 보상은 차곡차곡 쌓여요!'],
+    bot: ['저도 오늘은 여기까지', '쉬고 다시 하면 또 되더라', 'ㅇㅋ'],
+    third: ['힘내세요!', '한 판만 더 하지 ㅋㅋ'],
+  },
+  general: {
+    hanako: ['오늘 사냥은 순조로운가요? 《심연의 폭주》도 새로 열렸어요!', '반가워요! 뭐 궁금한 거 있으면 편하게 물어봐요.'],
+    bot: ['ㅇㅈ', '그렇네', '저도요'],
+    third: ['ㅋㅋ 그거 맞음', '한 판만 더 돌리고 자야지'],
+  },
 };
 
 export interface LiveMessage {
@@ -243,6 +328,8 @@ export class LivingWorld {
   /** 하나코 — 운영 비서 응답 쿨다운 */
   private lastHanakoAt = 0;
   private nextHanakoAt = 0;
+  /** 유저 채팅 티키타카 체인 최소 간격 */
+  private lastUserChainAt = 0;
   /** 최근 메시지(폴링 지연 없이 확성기를 바로 띄우기 위한 링 버퍼) */
   readonly feed: LiveMessage[] = [];
 
@@ -649,7 +736,7 @@ export class LivingWorld {
     this.lastHanakoAt = now;
   }
 
-  /** 실제 행동(강화·보스·대어·레벨업)에만 붙는 짧은 축하·응원 — 90초 쿨다운. */
+  /** 실제 행동(강화·보스·대어·레벨업·스킨·폭주기록)에만 붙는 짧은 축하·응원 — 90초 쿨다운(+2~6초 뒤 봇 1명 맞장구). */
   async hanakoReact(kind: string, name?: string): Promise<void> {
     const lines = HANAKO_LINES[kind];
     if (!lines || !this.hanakoReady(90_000)) return;
@@ -657,26 +744,108 @@ export class LivingWorld {
     const text = pick(lines);
     await this.say(HANAKO, 'all', name ? `${name}님, ${text}` : text);
     this.lastHanakoAt = Date.now();
+    // 강화·보스·스킨·폭주 신기록 소식 → 가상 모험가 1명이 자연스럽게 맞장구
+    const reactKey: Record<string, string> = {
+      enhance_up: 'enhance_up',
+      enhance_fail: 'enhance_fail',
+      boss_win: 'boss_kill',
+      skin_new: 'skin_new',
+      rush_record: 'rush_record',
+    };
+    const rk = reactKey[kind];
+    if (rk && REACTIONS[rk]?.length) {
+      const t = setTimeout(() => {
+        void (async () => {
+          try {
+            const pool = BOTS.filter((x) => x.persona !== 'mute' && this.canSpeak(x, 20_000));
+            if (!pool.length) return;
+            const bot = pick(pool);
+            const rt = pick(REACTIONS[rk]);
+            if (this.recentText.has(rt) && Date.now() - (this.recentText.get(rt) ?? 0) < 6 * 3600_000) return;
+            await this.say(bot, 'all', rt);
+          } catch {
+            /* ignore */
+          }
+        })();
+      }, Math.round(rand(2200, 6000)));
+      t.unref?.();
+    }
   }
 
-  /** 유저가 채팅을 보내면 가끔 한 명만 반응한다(대화를 밀어내지 않게). */
-  async reactToUser(text: string, guildId: string): Promise<void> {
-    if (Math.random() > 0.32) return;
-    const delay = Math.round(rand(3500, 9000));
-    const t = setTimeout(() => {
+  /** 유저 메시지의 주제를 고른다(티키타카 맥락용). */
+  private classifyChat(text: string): string {
+    const s = text.toLowerCase();
+    if (/안녕|ㅎㅇ|하이|반가|출석|오셨|왔어/.test(s)) return 'greet';
+    if (/폭주|심연의|러시|3분|도전|신기록|기록/.test(s)) return 'rush';
+    if (/보스|브레이크|장판|마왕|비룡|리치|격파/.test(s)) return 'boss';
+    if (/강화|모루|천장|방지권|슬롯|강\b|\+\d/.test(s)) return 'enhance';
+    if (/스킨|코디|룩|각성|조각|옷|외형/.test(s)) return 'skin';
+    if (/거래|시세|팔|매물|시장|가격|수수료|사요|팝니다/.test(s)) return 'market';
+    if (/낚시|밀렵|물약|비약|물고기|고기|생활/.test(s)) return 'life';
+    if (/잼|드랍|확률|득템|떨|어디서 나/.test(s)) return 'drop';
+    if (/재밌|좋아|최고|갓|미쳤|지린|멋지|오졌|대박/.test(s)) return 'praise';
+    if (/어렵|힘들|지친|망했|노잼|현타|피곤|쉬고|졸리/.test(s)) return 'tired';
+    if (/\?|？|어떻게|뭐|방법|팁|초보|처음|질문|나요|까요|어때|추천|알려/.test(s)) return 'howto';
+    return 'general';
+  }
+
+  /**
+   * 유저 채팅 → 하나코 + 가상 모험가 1~2명의 2~3턴 티키타카.
+   * 1턴: 하나코가 맥락에 맞게 응답 → 2턴: 주제에 맞는 성격의 봇이 리액션 → 3턴: 다른 봇(또는 하나코)이 한 번 더 받아친다.
+   * (가상 모험가와 NPC 하나코는 이름·표식으로 계속 구분된다. 사람인 척하지 않는다.)
+   */
+  async reactToUser(text: string, guildId: string, userName = '모험가'): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastUserChainAt < 1200) return; // 도배 방지
+    this.lastUserChainAt = now;
+    const topic = this.classifyChat(text);
+    const tiki = TIKI[topic] ?? TIKI.general;
+    const ch: 'all' | 'guild' = guildId ? 'guild' : 'all';
+    const opts = guildId ? { guildId } : {};
+    // 1~2명 봇 — 주제 성격 우선, 최근에 말한 봇은 피한다
+    const pref = tiki.persona ?? [];
+    const pool = BOTS.filter((x) => x.persona !== 'mute' && this.canSpeak(x, 25_000));
+    const preferred = pool.filter((x) => pref.includes(x.persona));
+    const bot1 = preferred.length ? pick(preferred) : pick(pool.length ? pool : BOTS.filter((x) => x.persona !== 'mute'));
+    const rest = (pool.length ? pool : BOTS.filter((x) => x.persona !== 'mute')).filter((x) => x.id !== bot1.id);
+    const bot2 = rest.length ? pick(rest) : null;
+
+    const sayTurn = async (who: BotDef, line: string): Promise<void> => {
+      try {
+        await this.say(who, ch, line, opts);
+      } catch {
+        /* one turn failure must not break the chain */
+      }
+    };
+
+    const d1 = Math.round(rand(1200, 2600));
+    const d2 = Math.round(rand(1800, 3200));
+    const d3 = Math.round(rand(2200, 3800));
+    const wantsThird = Math.random() < 0.65;
+    const thirdByHanako = Math.random() < 0.4;
+
+    const t1 = setTimeout(() => {
       void (async () => {
-        const pool = BOTS.filter((x) => x.persona !== 'mute' && this.canSpeak(x, 60_000));
-        if (!pool.length) return;
-        const bot = pick(pool);
-        const kind = /[?？]|나요|까요|어때|뭐/.test(text) ? 'answer' : 'agree';
-        const reply =
-          kind === 'answer'
-            ? pick(['그건 저도 궁금하네요', '해보니까 괜찮았어요', '상황 봐서 하시면 됩니다', '저는 그냥 계속 돌렸어요'])
-            : pick(['ㅇㅈ', '그렇네', '저도요', 'ㅋㅋ 그거 맞음']);
-        await this.say(bot, guildId ? 'guild' : 'all', reply, guildId ? { guildId } : {});
+        const line1 = topic === 'general' || topic === 'howto' ? `${userName}님, ${pick(tiki.hanako)}` : pick(tiki.hanako);
+        await sayTurn(HANAKO, line1);
+        this.lastHanakoAt = Date.now();
+        const t2 = setTimeout(() => {
+          void (async () => {
+            await sayTurn(bot1, pick(tiki.bot));
+            if (!wantsThird) return;
+            const t3 = setTimeout(() => {
+              void (async () => {
+                if (thirdByHanako || !bot2) await sayTurn(HANAKO, pick(tiki.third));
+                else await sayTurn(bot2, pick(tiki.third));
+              })();
+            }, d3);
+            t3.unref?.();
+          })();
+        }, d2);
+        t2.unref?.();
       })();
-    }, delay);
-    t.unref?.();
+    }, d1);
+    t1.unref?.();
   }
 
   // ------------------------------------------------------------------ 이벤트

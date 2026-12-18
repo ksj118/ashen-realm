@@ -10,7 +10,7 @@ import * as V3C from '../../../../packages/core/src/content_v3';
 import { MAIN_GEM_BY_ID, SUPPORT_GEM_BY_ID, V3_SKINS, SKIN_BY_ID, ITEM_BY_ID, V3_BOSSES, V3_MAPS, MAP_BY_ID, GRADE_PM, AWAKEN_PM_PER_STONE, LIFE_RECIPES, STAT_ENHANCE } from '../../../../packages/core/src/v3_content';
 import { api, getToken, setToken, apiBase, type CharacterView, type ApiError } from './api';
 import { loadV3Art, artUrl, type V3Art } from './art';
-import { V3World } from './world';
+import { V3World, type RushCard, type RushResult } from './world';
 import { ArcadeUI } from './arcade';
 import { sfx } from './sfx';
 
@@ -35,6 +35,20 @@ let bossEnded = false;
 let bossPollTimer = 0;
 let lastMoveSent = 0;
 let buffsExpireRender = 0;
+// v3.1 — 심연의 폭주 · 설정 · 자리비움 정산
+let rushDraft: { cards: RushCard[]; level: number; rerolls: number } | null = null;
+let rushResultOpen = false;
+let rushPollTimer = 0;
+let hiddenAt = 0;
+let settlingAway = false;
+let shakeEnabled = true;
+let comboHideTimer = 0;
+let rushBannerTimer = 0;
+// 거래소 물품별 필터
+type MarketCat = 'all' | 'main' | 'support' | 'shard' | 'ticket' | 'misc';
+let marketCat: MarketCat = 'all';
+let marketQuery = '';
+let marketSort: 'new' | 'price_asc' | 'price_desc' = 'new';
 
 // 시장·커뮤니티 캐시
 let marketListings: Record<string, unknown>[] = [];
@@ -50,6 +64,8 @@ let broadcastTimer = 0;
 
 const ERR_TEXT: Record<string, string> = {
   NEED_GOLD: '골드가 부족합니다',
+  NO_POTION: '회복 물약이 없습니다',
+  TOO_SHORT: '도전 시간이 너무 짧습니다',
   NEED_ESSENCE: '심연 정수가 부족합니다',
   NEED_TICKET: '방지권이 없습니다',
   NEED_SHARD: '스킨조각이 부족합니다 (10개 필요)',
@@ -165,7 +181,10 @@ function paintHUD(): void {
   $('#hud-shard-gauge').textContent = `${(ch.inv.shard ?? 0) % 10}/10`;
   const xpPct = ch.xpNeed > 0 ? Math.min(100, (ch.xp / ch.xpNeed) * 100) : 0;
   ($('#bar-xp') as HTMLElement).style.width = `${xpPct}%`;
-  // 사냥 중엔 최대 생명력 바, 보스 중엔 서버 hp
+  const xpText = $('#hud-xp-text');
+  if (xpText) xpText.textContent = `EXP ${Math.floor(xpPct)}% (${fmt(ch.xp)} / ${fmt(ch.xpNeed)})`;
+  // 사냥·폭주 중엔 클라이언트 피격 HP, 보스 중엔 서버 hp
+  world?.setPotionCount(ch.inv.potion_hp ?? 0);
   let hp = ch.stats.hpMax;
   let hpMax = ch.stats.hpMax;
   if (bossState) {
@@ -174,10 +193,16 @@ function paintHUD(): void {
       hp = pl.hp;
       hpMax = pl.hpMax;
     }
+  } else if (world && (world.getMode() === 'hunt' || world.getMode() === 'rush')) {
+    const ph = world.getPlayerHp();
+    hp = ph.hp;
+    hpMax = ph.hpMax;
   }
   $('#bar-hp').style.width = `${Math.max(0, Math.min(100, (hp / Math.max(1, hpMax)) * 100))}%`;
   $('#hud-hp-num').textContent = `${fmt(hp)} / ${fmt(hpMax)}`;
   $('#potion-cnt').textContent = String(ch.inv.potion_hp ?? 0);
+  const manualChip = $('#hud-manual');
+  if (manualChip && world) manualChip.classList.toggle('hidden', world.isAuto() || world.getMode() === 'boss');
 }
 
 function iconFor(sk: { vfx: { layer: string }; school: string; kind?: string } | null): string {
@@ -330,6 +355,10 @@ function panelHunt(): string {
         <button class="btn" data-act="map-open" data-testid="map-picker">🗺 사냥터 변경</button>
         <button class="btn gold" data-act="boss-open" data-testid="boss-open">👹 보스 도전${t ? ` · ${esc(t.name)}` : ''}</button>
       </div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn danger" data-act="rush-open" data-testid="rush-open" style="flex:1;background:linear-gradient(180deg,#6a2d7a,#42183a);border-color:#b06bd8">🔥 심연의 폭주 <small style="font-weight:700">3분 도전</small></button>
+      </div>
+      <div class="small muted" style="margin-top:4px">1:00 금테 엘리트 → 1:50 폭주 웨이브(20~30마리) → 2:20 심연 보스 + 브레이크. 런 레벨업 3택1 증강으로 빌드를 완성하고 결과창에서 스킬별 피해 비중을 확인한다.</div>
     </div>
     <div class="card">
       <h5>적용 중인 비약</h5>
@@ -338,8 +367,9 @@ function panelHunt(): string {
     <div class="card">
       <h5>전투 규칙</h5>
       <div class="small muted">
-        · <b>AUTO ON</b> — 몹 군집으로 스스로 이동해 Q·W·E·R 스킬과 기본 공격을 퍼붓는다.<br/>
-        · 방향키/WASD·화면 드래그 — 즉시 수동 이동으로 전환 (AUTO OFF).<br/>
+        · <b>AUTO ON</b> — 몹 군집으로 스스로 이동해 1·2·3·4 스킬과 기본 공격을 퍼붓는다.<br/>
+        · <b>WASD·방향키·화면 드래그·모바일 조이스틱</b> — 즉시 수동 이동으로 전환(AUTO OFF).<br/>
+        · 수동 조작(AUTO OFF)으로 몹을 몰면 <b>골드·드랍률 +35%</b> 손컨 보너스!<br/>
         · 고티어 사냥터에서 물약이 떨어지면 쓰러져 <b>달빛 초원</b>으로 자동 복귀한다(경험치·골드 손실 없음).<br/>
         · 회피 스탯·기능은 없다. 위치 이동으로 보스 장판을 피한다.
       </div>
@@ -597,6 +627,50 @@ function inventoryStacks(c: CharacterView): { itemId: string; qty: number; name:
   return out;
 }
 
+function marketCatOf(itemId: string): MarketCat {
+  if (itemId.startsWith('gem:')) return 'main';
+  if (itemId.startsWith('sup:')) return 'support';
+  if (itemId === 'shard') return 'shard';
+  if (itemId === 'ticket_down' || itemId === 'ticket_guard') return 'ticket';
+  return 'misc';
+}
+
+function marketFiltered(): Record<string, unknown>[] {
+  const q = marketQuery.trim().toLowerCase();
+  const rows = marketListings.filter((l) => {
+    const itemId = String(l.itemId ?? '');
+    if (marketCat !== 'all' && marketCatOf(itemId) !== marketCat) return false;
+    if (q && !String(l.itemName ?? '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (marketSort === 'price_asc') rows.sort((a, b) => Number(a.unitPrice) - Number(b.unitPrice));
+  else if (marketSort === 'price_desc') rows.sort((a, b) => Number(b.unitPrice) - Number(a.unitPrice));
+  return rows;
+}
+
+function marketListHtml(c: CharacterView): string {
+  const rows = marketFiltered();
+  if (!rows.length) {
+    if (marketListings.length === 0) return '<div class="small muted">등록된 매물이 없습니다. 새로고침을 눌러 보세요.</div>';
+    return '<div class="small muted">조건에 맞는 매물이 없습니다. 필터를 바꿔 보세요.</div>';
+  }
+  return rows
+    .map((l) => {
+      const mineFlag = l.sellerId === c.id;
+      return `<div class="list-item"><div><b>${esc(l.itemName)}</b> <span class="pill">${esc(l.sellerName)}</span><div class="small muted">단가 ${fmt(Number(l.unitPrice))}G · 총 ${fmt(Number(l.price))}G</div></div>${mineFlag ? '<span class="pill">내 매물</span>' : `<button class="btn tiny gold" data-act="market-buy" data-id="${esc(l.id)}" data-testid="market-buy-${esc(l.id)}">구매</button>`}</div>`;
+    })
+    .join('');
+}
+
+/** 검색어 입력 시 목록 영역만 다시 그린다(포커스 유지). */
+function refreshMarketList(): void {
+  if (!ch) return;
+  const el = document.getElementById('mkt-list');
+  if (el) el.innerHTML = marketListHtml(ch);
+  const cnt = document.getElementById('mkt-count');
+  if (cnt) cnt.textContent = `${marketFiltered().length} / ${marketListings.length}건`;
+}
+
 function panelMarket(): string {
   const c = ch!;
   const invRows = inventoryStacks(c)
@@ -610,20 +684,30 @@ function panelMarket(): string {
         })
         .join('')
     : '<div class="small muted">내 매물이 없습니다.</div>';
-  const list = marketListings.length
-    ? marketListings
-        .map((l) => {
-          const mineFlag = l.sellerId === c.id;
-          return `<div class="list-item"><div><b>${esc(l.itemName)}</b> <span class="pill">${esc(l.sellerName)}</span><div class="small muted">단가 ${fmt(Number(l.unitPrice))}G · 총 ${fmt(Number(l.price))}G</div></div>${mineFlag ? '<span class="pill">내 매물</span>' : `<button class="btn tiny gold" data-act="market-buy" data-id="${esc(l.id)}" data-testid="market-buy-${esc(l.id)}">구매</button>`}</div>`;
-        })
-        .join('')
-    : '<div class="small muted">등록된 매물이 없습니다. 새로고침을 눌러 보세요.</div>';
+  const list = `<div id="mkt-list">${marketListHtml(c)}</div>`;
+  const cats: [MarketCat, string][] = [
+    ['all', '전체'],
+    ['main', '스킬잼'],
+    ['support', '보조잼'],
+    ['shard', '스킨조각'],
+    ['ticket', '방지권'],
+    ['misc', '비약·재료'],
+  ];
   return `
     <div class="card">
       <h4>거래소 <button class="btn tiny" data-act="market-refresh" style="float:right">🔄 새로고침</button></h4>
       <div class="small muted">희귀·고급 스킬잼·보조잼, 스킨조각, 방지권, 비약을 유저·자율 봇과 거래한다. 판매 수수료 10%.</div>
+      <div class="mkt-filters" data-testid="market-filters">${cats.map(([id, label]) => `<button class="mkt-chip ${marketCat === id ? 'on' : ''}" data-act="mkt-cat" data-cat="${id}" data-testid="mkt-cat-${id}">${label}</button>`).join('')}</div>
+      <div class="mkt-tools">
+        <input id="mkt-search" data-testid="mkt-search" placeholder="🔍 이름 검색" value="${esc(marketQuery)}" />
+        <select id="mkt-sort" data-testid="mkt-sort">
+          <option value="new" ${marketSort === 'new' ? 'selected' : ''}>최신순</option>
+          <option value="price_asc" ${marketSort === 'price_asc' ? 'selected' : ''}>낮은 가격</option>
+          <option value="price_desc" ${marketSort === 'price_desc' ? 'selected' : ''}>높은 가격</option>
+        </select>
+      </div>
+      <div class="small muted" id="mkt-count" data-testid="mkt-count">${marketFiltered().length} / ${marketListings.length}건</div>
       <div class="divider"></div>
-      <h5>매물 목록</h5>
       ${list}
     </div>
     <div class="card">
@@ -662,6 +746,17 @@ function panelMore(): string {
       <div class="kv"><span>보스 격파</span><b>${fmt(c_totals().bossWins)}</b></div>
       <div class="kv"><span>스킨 소환</span><b>${fmt(c_totals().summons)}</b></div>
       <div class="kv"><span>슬롯 강화 시도</span><b>${fmt(c_totals().enhanceTries)}</b></div>
+    </div>
+    <div class="card">
+      <h5>설정</h5>
+      <div class="list-item">
+        <div><b>화면 흔들림</b><div class="small muted">치명타·스킬·브레이크·피격 시 화면 흔들림 (PC·모바일 끄기 가능)</div></div>
+        <button class="btn tiny ${shakeEnabled ? 'gold' : ''}" data-act="toggle-shake" data-testid="shake-toggle">${shakeEnabled ? 'ON' : 'OFF'}</button>
+      </div>
+      <div class="list-item">
+        <div><b>사운드</b><div class="small muted">CC0 실음원 15종 · 카테고리별 60ms 쿨다운 / 동시 4음 제한</div></div>
+        <button class="btn tiny ${sfx.enabled ? 'gold' : ''}" data-act="toggle-sfx" data-testid="sfx-toggle">${sfx.enabled ? 'ON' : 'OFF'}</button>
+      </div>
     </div>`;
 }
 function c_totals(): { kills: number; bossWins: number; summons: number; enhanceTries: number } {
@@ -693,6 +788,22 @@ async function onPanelClick(ev: Event): Promise<void> {
   if (act === 'map-open') return openMapPicker();
   if (act === 'boss-open') return openBossList();
   if (act === 'market-refresh') return loadMarket(true);
+  if (act === 'mkt-cat') {
+    marketCat = String(el.dataset.cat ?? 'all') as MarketCat;
+    sfx.play('click');
+    refreshPanel();
+    return;
+  }
+  if (act === 'rush-open') return openRushConfirm();
+  if (act === 'toggle-shake') {
+    setShakeEnabled(!shakeEnabled);
+    return;
+  }
+  if (act === 'toggle-sfx') {
+    sfx.enabled = !sfx.enabled;
+    refreshPanel();
+    return;
+  }
   if (act === 'market-buy') return withApi(() => api.marketBuy(String(el.dataset.id)), () => '구매 완료!');
   if (act === 'market-cancel') return withApi(() => api.marketCancel(String(el.dataset.id)), () => '매물 취소 완료');
   if (act === 'market-sell-open') return openSellModal(String(el.dataset.item));
@@ -835,6 +946,7 @@ function openMapPicker(): void {
 
 async function openBossList(): Promise<void> {
   try {
+    if (world?.getMode() === 'rush') return toast('《심연의 폭주》 진행 중에는 보스에 도전할 수 없습니다', 'warn');
     const r = await api.bossList();
     const rows = (r.bosses as unknown as (VC.V3BossDef & { unlocked: boolean; cleared: boolean })[])
       .map((b) => {
@@ -902,14 +1014,15 @@ async function loadRanking(force = false): Promise<void> {
 function openHelp(): void {
   openModal(`<h3>ASHEN REALM v3 — 달토끼 마검사</h3>
     <div class="small" style="line-height:1.7">
-      <b>전투</b> — 넓은 사선 탑뷰 맵에서 몹 10~20마리를 몰아 광역 스킬로 쓸어버린다. <b>AUTO ON</b>은 스스로 몹 군집을 찾아 이동·공격·스킬을 쓰고, <b>방향키/WASD·화면 드래그</b>를 하면 즉시 수동 이동으로 바뀐다. 회피(Dodge) 스탯·기능은 없다.<br/>
+      <b>전투</b> — 넓은 사선 탑뷰 맵에서 몹 10~20마리를 몰아 광역 스킬로 쓸어버린다. <b>AUTO ON</b>은 스스로 몹 군집을 찾아 이동·공격·스킬을 쓰고, <b>WASD·방향키·화면 드래그·모바일 조이스틱</b>을 쓰면 즉시 수동 이동으로 바뀐다. 수동 조작(AUTO OFF)으로 몹을 몰면 <b>골드·드랍률 +35%</b> 손컨 보너스! 회피(Dodge) 스탯·기능은 없다.<br/>
       <b>마검사 단일 클래스</b> — Q·W·E 자유 스킬잼 + R 궁극기, 스킬당 보조잼 2칸(총 8칸). 메인 스킬잼 ${VC.MAIN_GEMS.length}종 · 보조잼 ${VC.SUPPORT_GEMS.length}종.<br/>
+      <b>《심연의 폭주》</b> — 사냥 탭의 🔥 버튼으로 진입하는 3분(180초) 도전 모드. 1:00 금테 엘리트 → 1:50 폭주 웨이브 → 2:20 심연 보스(브레이크). 처치 경험치로 런 레벨업 → 3택1 증강 카드. 종료 시 스킬별 피해 비중·평균 DPS·최대 콤보·신기록과 보상을 정산한다.<br/>
       <b>잼 성장</b> — 같은 잼을 모아 Lv.1→2(3개) →2→3(5개) →3→4(10개) →4→5(20개). 상점은 기본 잼만 골드 판매, 희귀·고급은 극악 드랍과 거래소.<br/>
       <b>강화</b> — 골드로 기본 스탯(공격력·체력·방어력·공속·치명)을 고단/무한 강화. 캐릭터 슬롯 1~100강은 1~5 실패 유지 / 6~10 실패 -1강(하락방지권) / 11~100 실패 시 직전 10단위 회귀 + 장인의 기운 천장 + 주간 회귀방지권.<br/>
       <b>스킨</b> — D·C·B·A 16벌. 외형(룩) 슬롯과 성능(스탯) 슬롯 분리. 조각 10개 → 랜덤 소환, 중복은 15돌 각성, 도감·극악 미션으로 영구 스펙업. S·SS·SSS는 추후 업데이트.<br/>
       <b>생활</b> — 낚시·밀렵 2종. 물약·비약을 제작하고, 고티어 사냥터에서 물약이 고갈되면 사망 처리 후 1단계 달빛 초원으로 자동 복귀한다(경험치·골드 손실 없음).<br/>
       <b>보스</b> — 붉은 바닥 텔레그래프를 피하고 브레이크 게이지를 채워 무력화 타임에 폭딜.<br/>
-      단축키: Q·W·E·R 스킬, Space 공격, WASD/방향키 이동, AUTO 버튼.
+      단축키: 1·2·3·4 스킬, Space 공격, WASD/방향키 이동, AUTO 버튼. (심연의 폭주 카드 선택: 1·2·3, 렌롤: R)
     </div>`);
 }
 
@@ -962,6 +1075,7 @@ function renderCommunity(): void {
 async function onModalClick(ev: Event): Promise<void> {
   const closeEl = (ev.target as HTMLElement).closest('[data-close]');
   if (closeEl) {
+    if (rushDraft) return; // 증강은 반드시 선택
     if (bossEnded) leaveBoss();
     closeModal();
     return;
@@ -971,6 +1085,27 @@ async function onModalClick(ev: Event): Promise<void> {
   const act = el.dataset.mact ?? '';
   sfx.play('click');
   try {
+    if (act === 'rush-begin') {
+      await startRush();
+      return;
+    }
+    if (act === 'rush-card') {
+      const idx = rushDraft ? rushDraft.cards.findIndex((c) => c.id === String(el.dataset.id)) : -1;
+      if (idx >= 0) chooseRushCard(idx);
+      return;
+    }
+    if (act === 'rush-reroll') {
+      rerollRushDraft();
+      return;
+    }
+    if (act === 'rush-again') {
+      await startRush();
+      return;
+    }
+    if (act === 'rush-back') {
+      exitRush();
+      return;
+    }
     if (act === 'equip-gem') {
       const r = await api.equipGem(String(el.dataset.slot), String(el.dataset.id));
       applyCharacter(r.character, { panel: true });
@@ -999,6 +1134,7 @@ async function onModalClick(ev: Event): Promise<void> {
       closeModal();
       toast(`${VR.mapDef(r.character.mapId).name}으로 이동했습니다`, 'good');
     } else if (act === 'boss-start') {
+      if (world?.getMode() === 'rush') return toast('《심연의 폭주》 진행 중입니다', 'warn');
       await startBoss(String(el.dataset.id));
     } else if (act === 'market-list-confirm') {
       const qty = Number(($('#sell-qty') as HTMLInputElement).value);
@@ -1159,7 +1295,7 @@ function onBossEnd(win: boolean): void {
   sfx.play(win ? 'win' : 'lose');
   const def = bossDef;
   const lines = win
-    ? `<div class="row" style="justify-content:center"><span class="pill gold">🪙 ${fmt(def?.gold ?? 0)} G</span><span class="pill">🔮 ${def?.essence ?? 0}</span><span class="pill">🧩 ${def?.dropShard ?? 0}</span><span class="pill gold">💠 희귀 잼 ${def?.guaranteedRare ?? 1}개</span></div>`
+    ? `<div class="row" style="justify-content:center"><span class="pill gold">🪙 ${fmt(Math.round((def?.gold ?? 0) * 1.35))} G</span><span class="pill">⚔ 손컨 +35%</span><span class="pill">🔮 ${def?.essence ?? 0}</span><span class="pill">🧩 ${def?.dropShard ?? 0}</span><span class="pill gold">💠 희귀 잼 ${def?.guaranteedRare ?? 1}개</span></div>`
     : '<div class="small muted">물약을 챙기고 스킬·슬롯을 강화한 뒤 다시 도전하세요.</div>';
   openModal(`<h3>${win ? `🏆 ${esc(def?.name ?? '보스')} 격파!` : '💀 패배…'}</h3>
     <div class="arcade-result">
@@ -1184,6 +1320,299 @@ function leaveBoss(): void {
   $('#boss-hud').classList.add('hidden');
   world?.leaveBoss();
   void api.me().then((r) => applyCharacter(r.character, { panel: true })).catch(() => undefined);
+}
+
+// --------------------------------------------------------------------------- 《심연의 폭주》 3분 도전 모드
+function openRushConfirm(): void {
+  if (!ch || !world) return;
+  if (world.getMode() === 'rush') return toast('이미 《심연의 폭주》 진행 중입니다', 'warn');
+  if (bossState && !bossEnded) return toast('보스전을 마치고 도전하세요', 'warn');
+  openModal(`<h3>🔥 《심연의 폭주》 — 3분 도전 모드</h3>
+    <div class="small" style="line-height:1.7">
+      <b>시간표</b> — 0:00 몹 떼 → <b>1:00 금테 엘리트</b>(0.8초 경고) → <b>1:50~2:20 폭주 웨이브</b>(20~30마리) → <b>2:20 심연 보스</b> + 브레이크 → 3:00 종료.<br/>
+      <b>런 레벨업</b> — 처치 경험치로 레벨이 오르면 시간이 멈추고 <b>3택1 증강 카드</b>(쿨감·범위·공속·흡혈·피해 등)를 고른다. 카드는 1·2·3 또는 터치, 렌롤은 R.
+    </div>
+    <div class="small muted" style="margin-top:6px">보상: 골드·스킬잼·스킨조각·심연 정수, 그리고 개인 최고 기록(신기록 시 서버 확성기). 종료 후 결과창에서 스킬별 피해 비중·평균 DPS·최대 콤보를 볼 수 있다.</div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn primary" data-mact="rush-begin" data-testid="rush-begin">🔥 도전 시작</button>
+      <button class="btn" data-close>닫기</button>
+    </div>`);
+}
+
+async function startRush(): Promise<void> {
+  if (!ch || !world) return;
+  closeModal();
+  if (bossState) leaveBoss();
+  arcade?.closeIfOpen();
+  castsPending = 0;
+  rushDraft = null;
+  rushResultOpen = false;
+  await world.enterRush();
+  $('#rush-hud').classList.remove('hidden');
+  paintRushHud();
+  window.clearInterval(rushPollTimer);
+  rushPollTimer = window.setInterval(paintRushHud, 90);
+  toast('🔥 《심연의 폭주》 시작 — 180초 도전!', 'good');
+  sfx.play('ult');
+}
+
+function showRushBanner(text: string, tone: string): void {
+  const el = $('#rush-banner');
+  el.textContent = text;
+  el.className = tone;
+  el.classList.remove('hidden');
+  window.clearTimeout(rushBannerTimer);
+  rushBannerTimer = window.setTimeout(() => el.classList.add('hidden'), 1900);
+}
+
+const RUSH_PHASE_LABEL: Record<string, string> = { mobs: '몹 떼', 'mobs+': '몹 밀집', elite: '금테 엘리트', rush: '폭주 웨이브', boss: '심연 보스', clear: '보스 격파' };
+
+function paintRushHud(): void {
+  if (!world) return;
+  const info = world.getRushInfo() as {
+    active: boolean;
+    leftMs: number;
+    kills: number;
+    combo: number;
+    level: number;
+    xp: number;
+    xpNeed: number;
+    avgDps: number;
+    dps5s: number;
+    phase: string;
+    boss: { hp: number; hpMax: number } | null;
+    breakGauge: number;
+    breakMax: number;
+    breakLeft: number;
+  };
+  if (!info.active) {
+    $('#rush-hud').classList.add('hidden');
+    document.body.classList.remove('rush-active');
+    return;
+  }
+  $('#rush-hud').classList.remove('hidden');
+  document.body.classList.add('rush-active');
+  const s = Math.ceil(Math.max(0, info.leftMs) / 1000);
+  $('#rush-timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('#rush-kills').textContent = fmt(info.kills);
+  $('#rush-level').textContent = String(info.level);
+  $('#rush-combo').textContent = String(info.combo);
+  $('#rush-dps').textContent = fmt(info.dps5s);
+  $('#rush-phase').textContent = RUSH_PHASE_LABEL[info.phase] ?? info.phase;
+  ($('#rush-xp') as HTMLElement).style.width = `${Math.min(100, (info.xp / Math.max(1, info.xpNeed)) * 100)}%`;
+  const rb = $('#rush-boss');
+  if (info.boss) {
+    rb.classList.remove('hidden');
+    const pct = Math.max(0, Math.min(100, (info.boss.hp / Math.max(1, info.boss.hpMax)) * 100));
+    $('#rush-boss-pct').textContent = `${pct.toFixed(1)}%`;
+    ($('#rush-boss-hp') as HTMLElement).style.width = `${pct}%`;
+    ($('#rush-break') as HTMLElement).style.width = info.breakLeft > 0 ? '100%' : `${Math.min(100, (info.breakGauge / Math.max(1, info.breakMax)) * 100)}%`;
+    $('#rush-break-label').textContent = info.breakLeft > 0 ? `BREAK! ${(info.breakLeft / 1000).toFixed(1)}s 폭딜` : `브레이크 ${Math.floor((info.breakGauge / Math.max(1, info.breakMax)) * 100)}%`;
+  } else {
+    rb.classList.add('hidden');
+  }
+}
+
+function showRushDraft(): void {
+  if (!rushDraft) return;
+  const cards = rushDraft.cards;
+  openModal(`<h3>⬆ 심연의 폭주 Lv.${rushDraft.level} — 증강 선택</h3>
+    <div class="small muted">3장 중 1장을 고르세요 (키 1·2·3 또는 터치). 선택 전까지 시간이 멈춥니다.</div>
+    <div class="rush-cards" data-testid="rush-cards">${cards
+      .map((c, i) => `<button class="rush-card" data-mact="rush-card" data-id="${c.id}" data-testid="rush-card-${i}"><span class="rc-key">${i + 1}</span><span class="rc-tag">${esc(c.tag)}</span><span class="rc-name">${esc(c.name)}</span><span class="rc-desc">${esc(c.desc)}</span><span class="rc-stack">${c.stacks > 0 ? `현재 ${c.stacks}중첩` : 'NEW'}</span></button>`)
+      .join('')}</div>
+    <div class="rush-draft-foot"><span class="small muted">렌롤 남은 횟수 ${rushDraft.rerolls}회 (R)</span><button class="btn tiny ${rushDraft.rerolls > 0 ? 'gold' : ''}" data-mact="rush-reroll" data-testid="rush-reroll" ${rushDraft.rerolls > 0 ? '' : 'disabled'}>🎲 Reroll (${rushDraft.rerolls})</button></div>`);
+}
+
+function chooseRushCard(i: number): void {
+  if (!rushDraft || !world) return;
+  const card = rushDraft.cards[i];
+  if (!card) return;
+  if (world.pickRushCard(card.id)) {
+    rushDraft = null;
+    closeModal();
+    paintRushHud();
+    toast(`증강 획득 — ${card.name}`, 'good');
+  }
+}
+
+function rerollRushDraft(): void {
+  if (!rushDraft || !world) return;
+  const r = world.rerollRushCards();
+  if (!r) return;
+  rushDraft = { ...rushDraft, cards: r.cards, rerolls: r.rerolls };
+  showRushDraft();
+}
+
+async function onRushEnd(result: RushResult): Promise<void> {
+  rushDraft = null;
+  window.clearInterval(rushPollTimer);
+  $('#rush-hud').classList.add('hidden');
+  $('#rush-banner').classList.add('hidden');
+  rushResultOpen = true;
+  let resp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[] } } | null = null;
+  let err = '';
+  const minMs = result.bossKilled ? 20_000 : 30_000;
+  if (result.durationMs < minMs) {
+    // 30초(보스 격파 20초) 미만의 중도 포기는 서버 정산 없이 기록만 보여준다.
+    showRushResult(result, null, '30초 미만 도전은 보상이 없습니다');
+    return;
+  }
+  try {
+    resp = await api.rushFinish({ ...result });
+    const rr = resp as unknown as { character: CharacterView };
+    if (rr.character) applyCharacter(rr.character, { panel: false });
+    paintHUD();
+  } catch (e) {
+    err = errText(e);
+    resp = null;
+  }
+  showRushResult(result, resp, err);
+}
+
+function showRushResult(result: RushResult, resp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[] } } | null, err: string): void {
+  const s = Math.round(result.durationMs / 1000);
+  const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const rows = result.skills.length
+    ? result.skills
+        .map(
+          (sk) => `<div class="dmg-row" data-testid="dmg-row-${sk.slot}"><span class="dr-name">${esc(sk.name)}</span><span class="dr-bar"><i style="width:${Math.max(2, Math.min(100, sk.pct))}%"></i></span><span class="dr-val">${fmt(sk.dmg)} · ${sk.pct.toFixed(1)}%</span></div>`,
+        )
+        .join('')
+    : '<div class="small muted">집계된 피해가 없습니다.</div>';
+  const rj = (resp?.result ?? {}) as { isNewRecord?: boolean; best?: number; clamped?: boolean };
+  const badge = rj.isNewRecord
+    ? `<div class="rr-record" data-testid="rush-new-record">🏅 개인 최고 기록 갱신! ${fmt(Number(rj.best ?? 0))}점</div>`
+    : rj.best !== undefined
+      ? `<div class="small muted" data-testid="rush-best">최고 기록 ${fmt(Number(rj.best))}점</div>`
+      : '';
+  const rewards = resp
+    ? `<div class="row" style="justify-content:center;margin:6px 0">
+        <span class="pill gold" data-testid="rush-reward-gold">🪙 +${fmt(resp.rewards.gold)} G</span>
+        <span class="pill">🧩 +${resp.rewards.shard}</span>
+        <span class="pill">🔮 +${resp.rewards.essence}</span>
+        <span class="pill gold">💠 잼 +${resp.rewards.gems.length}</span>
+      </div>
+      <div class="small muted">${resp.rewards.gems.length ? resp.rewards.gems.map((g) => esc(MAIN_GEM_BY_ID[g]?.name ?? SUPPORT_GEM_BY_ID[g]?.name ?? g)).join(', ') : ''}${rj.clamped ? ' · 비정상 수치가 보정되어 보상이 절반으로 적용되었습니다.' : ''}${result.manual ? ' · 손컨 +35% 적용' : ''}</div>`
+    : err && err.includes('30초 미만')
+      ? `<div class="small muted" data-testid="rush-too-short">${esc(err)}</div>`
+      : `<div class="small muted">보상 정산 실패: ${esc(err || '알 수 없음')}</div>`;
+  openModal(`<h3>${result.bossKilled ? '🏆 심연의 폭주 — 심연 보스 격파!' : '🔥 심연의 폭주 — 3분 종료'}</h3>
+    <div class="rush-result" data-testid="rush-result">
+      <div class="rr-stats">
+        <span class="pill">생존 ${mmss}</span>
+        <span class="pill gold">처치 ${fmt(result.kills)}</span>
+        <span class="pill">평균 DPS ${fmt(result.avgDps)}</span>
+        <span class="pill">최대 콤보 x${fmt(result.maxCombo)}</span>
+        <span class="pill">런 Lv.${result.level}</span>
+        <span class="pill gold">${result.bossKilled ? '보스 격파' : '보스 생존'}</span>
+      </div>
+      ${badge}
+      <div class="dmg-rows" data-testid="rush-dmg-rows">${rows}</div>
+      ${rewards}
+      <div class="arcade-actions">
+        <button class="btn primary" data-mact="rush-again" data-testid="rush-again">🔥 다시 도전</button>
+        <button class="btn gold" data-mact="rush-back" data-testid="rush-back">사냥 복귀</button>
+      </div>
+    </div>`);
+}
+
+function exitRush(): void {
+  rushDraft = null;
+  rushResultOpen = false;
+  window.clearInterval(rushPollTimer);
+  $('#rush-hud').classList.add('hidden');
+  $('#rush-banner').classList.add('hidden');
+  closeModal();
+  if (world?.getMode() === 'rush') world.leaveRush();
+  castsPending = 0;
+  void api.me().then((r) => applyCharacter(r.character, { panel: true })).catch(() => undefined);
+}
+
+function setShakeEnabled(on: boolean): void {
+  shakeEnabled = on;
+  world?.setShakeEnabled(on);
+  try {
+    localStorage.setItem('ashen.shake', on ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+  if (tab === 'more') refreshPanel();
+  toast(on ? '화면 흔들림 ON' : '화면 흔들림 OFF', 'good');
+}
+
+// --------------------------------------------------------------------------- 자리비움/다른 탭 복귀 정산
+async function settleAway(forceMs?: number): Promise<void> {
+  if (!ch || !world) return;
+  if (forceMs !== undefined) hiddenAt = Date.now() - forceMs;
+  if (hiddenAt <= 0) return;
+  const elapsed = Math.min(300_000, Date.now() - hiddenAt);
+  hiddenAt = 0;
+  if (elapsed < 1500) return;
+  if (ch.activity !== 'hunt' || bossState || arcade?.isOpen()) return;
+  if (world.getMode() !== 'hunt' || !world.isAuto() || huntBusy || settlingAway) return;
+  huntBusy = true;
+  settlingAway = true;
+  try {
+    const res = await api.huntTick(elapsed, 0, false);
+    setServerDot(true);
+    const sum = res.summary as { idle?: boolean; kills?: number; gold?: number; xp?: number; levelUps?: number; level?: number; died?: boolean; potionUsed?: number; drops?: Record<string, number>; gemDrops?: string[] };
+    applyCharacter(res.character, { panel: false });
+    if (sum && !sum.idle) {
+      const sec = Math.round(elapsed / 1000);
+      if ((sum.kills ?? 0) > 0 || (sum.gold ?? 0) > 0) {
+        sfx.play('coin');
+        toast(`🌙 자리 비운 ${sec}초 자동사냥 정산 — 처치 ${fmt(sum.kills ?? 0)} · +${fmt(sum.gold ?? 0)}G · +${fmt(sum.xp ?? 0)} EXP`, 'good');
+      }
+      if ((sum.levelUps ?? 0) > 0) {
+        sfx.play('levelup');
+        toast(`⬆ 레벨 업! Lv.${sum.level}`, 'good');
+      }
+      if (sum.died) toast('💀 물약 고갈 — 달빛 초원으로 자동 복귀했습니다', 'bad');
+    }
+    paintHUD();
+    paintQuestGuide();
+  } catch (e) {
+    setServerDot(false);
+    void e;
+  } finally {
+    huntBusy = false;
+    settlingAway = false;
+  }
+}
+
+async function useHuntPotion(): Promise<void> {
+  if (!world) return;
+  try {
+    const r = await api.huntPotion();
+    applyCharacter(r.character, { panel: false });
+    world.notifyPotionResult(true);
+    sfx.play('catch');
+    toast('🧪 물약 자동 사용 — 생명력 40% 회복', 'good');
+    paintHUD();
+  } catch {
+    world.notifyPotionResult(false);
+    await handlePlayerDown();
+  }
+}
+
+async function handlePlayerDown(): Promise<void> {
+  if (!ch || !world) return;
+  sfx.play('lose');
+  if (ch.mapId !== 'meadow') {
+    toast('💀 물약 고갈! 쓰러져 달빛 초원으로 자동 복귀했습니다 (경험치·골드 손실 없음)', 'bad');
+    try {
+      const r = await api.moveMap('meadow');
+      worldMapId = r.character.mapId;
+      applyCharacter(r.character, { panel: false });
+      world.setMap(VR.mapDef(r.character.mapId));
+    } catch {
+      /* ignore */
+    }
+  } else {
+    toast('💀 쓰러졌다 — 달빛 초원에서 다시 일어섰다', 'bad');
+  }
+  paintHUD();
 }
 
 async function bossAct(action: string, extra: Record<string, unknown> = {}): Promise<void> {
@@ -1230,11 +1659,16 @@ function toggleAuto(force?: boolean): void {
   if (!world) return;
   const next = force !== undefined ? force : !world.isAuto();
   world.setAuto(next);
+  syncAutoUi(next);
+}
+function syncAutoUi(auto: boolean): void {
   const btn = $('#btn-auto');
-  btn.classList.toggle('on', next);
-  btn.classList.toggle('off', !next);
-  btn.textContent = next ? 'AUTO ON' : 'AUTO OFF';
-  btn.setAttribute('aria-pressed', String(next));
+  btn.classList.toggle('on', auto);
+  btn.classList.toggle('off', !auto);
+  btn.textContent = auto ? 'AUTO ON' : 'AUTO OFF';
+  btn.setAttribute('aria-pressed', String(auto));
+  const chip = $('#hud-manual');
+  if (chip) chip.classList.toggle('hidden', auto || world?.getMode() === 'boss');
 }
 
 // --------------------------------------------------------------------------- 루프·채팅·피드
@@ -1248,13 +1682,15 @@ async function huntLoop(): Promise<void> {
   if (!ch || bossState || !world) return;
   if (arcade?.isOpen()) return;
   if (document.hidden) return;
-  if (huntBusy) return;
+  if (huntBusy || settlingAway) return;
   if (ch.activity !== 'hunt') return;
+  if (world.getMode() !== 'hunt') return; // 폭주 도전 중에는 일반 사냥 정산을 멈춘다
   huntBusy = true;
   try {
     const casts = castsPending;
     castsPending = 0;
-    const res = await api.huntTick(1000, casts);
+    const manual = !world.isAuto();
+    const res = await api.huntTick(1000, casts, manual);
     setServerDot(true);
     const sum = res.summary as {
       idle?: boolean;
@@ -1268,10 +1704,12 @@ async function huntLoop(): Promise<void> {
       drops?: Record<string, number>;
       gemDrops?: string[];
       potionUsed?: number;
+      manualBonus?: number;
     };
     const prevMap = worldMapId;
     applyCharacter(res.character, { panel: false });
     if (sum && !sum.idle) {
+      if ((sum.potionUsed ?? 0) > 0) world.onServerPotion();
       if (sum.died) {
         sfx.play('lose');
         toast('💀 물약 고갈! 쓰러져 달빛 초원으로 자동 복귀했습니다 (경험치·골드 손실 없음)', 'bad');
@@ -1310,6 +1748,13 @@ function startLoops(): void {
   window.setInterval(() => void huntLoop(), 1000);
   window.setInterval(paintCooldowns, 80);
   window.setInterval(() => void pollFeed(), 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenAt = Date.now();
+    } else {
+      void settleAway();
+    }
+  });
   window.setInterval(() => {
     if (tab === 'enhance' || tab === 'life' || tab === 'hunt') paintBuffsTimer();
   }, 15000);
@@ -1404,6 +1849,7 @@ function showAuth(): void {
   $('#game').classList.add('hidden');
   $('#side').classList.add('hidden');
   if (bossState) leaveBoss();
+  if (world?.getMode() === 'rush') exitRush();
   arcade?.closeIfOpen();
 }
 
@@ -1449,6 +1895,15 @@ async function enterGame(character: CharacterView): Promise<void> {
   await world!.setSkin(character.lookSkin);
   world!.setCharacter(asState(character), character.level, character.lookSkin);
   world!.setMap(VR.mapDef(character.mapId));
+  // 화면 흔들림 설정 복원(기본: 데스크톱 ON / 모바일 OFF — 설정에서 언제든 토글)
+  try {
+    const saved = localStorage.getItem('ashen.shake');
+    const isCoarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    shakeEnabled = saved === null ? !isCoarse : saved === '1';
+  } catch {
+    shakeEnabled = true;
+  }
+  world!.setShakeEnabled(shakeEnabled);
   applyCharacter(character, { panel: true });
   await refreshPortrait();
   setTab('hunt');
@@ -1479,13 +1934,36 @@ async function bootPixi(): Promise<void> {
   world.onEvent = (e) => {
     if (e.type === 'prompt') paintPrompt(e.kind);
     else if (e.type === 'autoChanged') {
-      const btn = $('#btn-auto');
-      btn.classList.toggle('on', e.auto);
-      btn.classList.toggle('off', !e.auto);
-      btn.textContent = e.auto ? 'AUTO ON' : 'AUTO OFF';
-      btn.setAttribute('aria-pressed', String(e.auto));
+      syncAutoUi(e.auto);
+      paintHUD();
     } else if (e.type === 'cast') {
       if (e.slot === 'R') sfx.play('ult');
+    } else if (e.type === 'mobKilled') {
+      // (자석 루팅·콤보는 월드 내부 연출)
+    } else if (e.type === 'combo') {
+      const el = $('#combo');
+      if (e.count >= 2) {
+        $('#combo-count').textContent = `x${e.count}`;
+        el.classList.remove('hidden');
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = 'comboPop 0.18s ease';
+        window.clearTimeout(comboHideTimer);
+        comboHideTimer = window.setTimeout(() => el.classList.add('hidden'), 1400);
+      }
+    } else if (e.type === 'hurt') {
+      paintHUD();
+    } else if (e.type === 'needPotion') {
+      void useHuntPotion();
+    } else if (e.type === 'playerDown') {
+      void handlePlayerDown();
+    } else if (e.type === 'rushBanner') {
+      showRushBanner(e.text, e.tone);
+    } else if (e.type === 'rushLevelUp') {
+      rushDraft = { cards: e.cards, level: e.level, rerolls: e.rerolls };
+      showRushDraft();
+    } else if (e.type === 'rushEnd') {
+      void onRushEnd(e.result);
     } else if (e.type === 'moveRequest') {
       const now = performance.now();
       if (bossState && !bossEnded && now - lastMoveSent > 70) {
@@ -1547,10 +2025,80 @@ function bindGlobal(): void {
   $('#modal-card').addEventListener('click', (e) => void onModalClick(e));
   $('#modal').addEventListener('click', (e) => {
     if (e.target === $('#modal')) {
+      if (rushDraft) return; // 증강 카드는 반드시 1장을 골라야 닫힌다
       if (bossEnded) leaveBoss();
       closeModal();
     }
   });
+
+  // 거래소 필터: 이름 검색(목록만 갱신) · 가격 정렬
+  $('#panel').addEventListener('input', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.id === 'mkt-search') {
+      marketQuery = (t as HTMLInputElement).value;
+      refreshMarketList();
+    }
+  });
+  $('#panel').addEventListener('change', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.id === 'mkt-sort') {
+      marketSort = ((t as HTMLSelectElement).value as typeof marketSort) || 'new';
+      refreshMarketList();
+    }
+  });
+
+  // 모바일 가상 조이스틱 (좌하단) — 드래그 즉시 AUTO OFF 수동 이동
+  const joyEl = $('#joystick');
+  const knob = $('#joy-knob');
+  if (joyEl) {
+    let joyId = -1;
+    const moveJoy = (e: PointerEvent): void => {
+      const rect = joyEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const maxR = rect.width * 0.36;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      if (knob) knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      const nx = dx / maxR;
+      const ny = dy / maxR;
+      if (Math.hypot(nx, ny) > 0.18) {
+        if (world?.isAuto()) toggleAuto(false);
+        world?.setJoystick(nx, ny, true);
+      } else {
+        world?.setJoystick(0, 0, false);
+      }
+    };
+    const endJoy = (): void => {
+      joyId = -1;
+      if (knob) knob.style.transform = 'translate(0px, 0px)';
+      world?.setJoystick(0, 0, false);
+    };
+    joyEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      joyId = e.pointerId;
+      try {
+        joyEl.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      sfx.unlock();
+      moveJoy(e);
+    });
+    joyEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyId) return;
+      e.preventDefault();
+      moveJoy(e);
+    });
+    joyEl.addEventListener('pointerup', endJoy);
+    joyEl.addEventListener('pointercancel', endJoy);
+    joyEl.addEventListener('lostpointercapture', endJoy);
+  }
 
   $('#btn-quest-claim').addEventListener('click', async () => {
     const id = ($('#btn-quest-claim') as HTMLElement).dataset.qid;
@@ -1572,6 +2120,11 @@ function bindGlobal(): void {
   });
   $('#btn-auto').addEventListener('click', () => toggleAuto());
   $('#btn-attack').addEventListener('click', () => pressAttack());
+  $('#btn-rush-quit')?.addEventListener('click', () => {
+    if (!world || world.getMode() !== 'rush') return;
+    if (rushDraft) return;
+    world.debugEndRush();
+  });
   $('#btn-potion').addEventListener('click', () => {
     if (bossState && !bossEnded) {
       void bossAct('potion');
@@ -1637,10 +2190,19 @@ function bindGlobal(): void {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (!ch) return;
     const k = e.key.toLowerCase();
-    if (k === 'q') useSlot('Q');
-    else if (k === 'w' && !window.__v3KeysMove) useSlot('W');
-    else if (k === 'e') useSlot('E');
-    else if (k === 'r') useSlot('R');
+    // 증강 카드 모달이 떠 있으면 1·2·3 선택 / R 렌롤
+    if (rushDraft) {
+      if (k === '1') chooseRushCard(0);
+      else if (k === '2') chooseRushCard(1);
+      else if (k === '3') chooseRushCard(2);
+      else if (k === 'r') rerollRushDraft();
+      return;
+    }
+    // 스킬 단축키 1·2·3·4 (이동은 WASD·방향키 — 키 충돌 없음)
+    if (k === '1') useSlot('Q');
+    else if (k === '2') useSlot('W');
+    else if (k === '3') useSlot('E');
+    else if (k === '4') useSlot('R');
     else if (k === ' ') {
       e.preventDefault();
       pressAttack();
@@ -1672,7 +2234,28 @@ function installTestHooks(): void {
       boss: bossState ? { phase: bossState.phase, hp: bossState.hp, hpMax: bossState.hpMax, breakGauge: bossState.breakGauge, breakLeft: bossState.breakLeft, telegraph: bossState.telegraph } : null,
       arcade: arcade?.isOpen() ? arcade.getKind() : null,
       modalOpen: modalOpen(),
+      rush: world?.getRushInfo() ?? null,
+      rushDraft: rushDraft ? { cards: rushDraft.cards.map((c) => c.id), level: rushDraft.level, rerolls: rushDraft.rerolls } : null,
+      shakeEnabled,
+      sfx: sfx.status(),
+      market: { cat: marketCat, query: marketQuery, sort: marketSort, filtered: marketFiltered().length, total: marketListings.length },
     }),
+    startRush,
+    setTimeScale: (s: number) => {
+      if (world) world.debugTimeScale = s;
+    },
+    rushSeek: (ms: number) => world?.debugRushSeek(ms),
+    rushEnd: () => world?.debugEndRush(),
+    exitRush,
+    settleAway,
+    simulateAway: (ms: number) => settleAway(ms),
+    setShake: (on: boolean) => setShakeEnabled(on),
+    setShakeDirect: (on: boolean) => {
+      shakeEnabled = on;
+      world?.setShakeEnabled(on);
+    },
+    sfxStatus: () => sfx.status(),
+    getRushDraft: () => rushDraft,
     setTab,
     toggleAuto,
     setAuto: (on: boolean) => toggleAuto(on),

@@ -407,6 +407,25 @@ const M006 = [
   `CREATE INDEX IF NOT EXISTS ix_v3_enhance_log_char ON v3_enhance_log(character_id, ts)`,
 ];
 
+// v3.1 — 《심연의 폭주》 3분 도전 모드 기록
+const M007 = [
+  `CREATE TABLE IF NOT EXISTS v3_rush_records (
+    id           TEXT PRIMARY KEY,
+    character_id TEXT NOT NULL,
+    duration_ms  BIGINT NOT NULL DEFAULT 0,
+    kills        INTEGER NOT NULL DEFAULT 0,
+    max_combo    INTEGER NOT NULL DEFAULT 0,
+    avg_dps      INTEGER NOT NULL DEFAULT 0,
+    boss_killed  INTEGER NOT NULL DEFAULT 0,
+    manual       INTEGER NOT NULL DEFAULT 0,
+    score        BIGINT NOT NULL DEFAULT 0,
+    gold         BIGINT NOT NULL DEFAULT 0,
+    clamped      INTEGER NOT NULL DEFAULT 0,
+    created_at   BIGINT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ix_v3_rush_records_char ON v3_rush_records(character_id, score)`,
+];
+
 export const MIGRATIONS: { id: string; statements: string[] }[] = [
   { id: '001_core', statements: M001 },
   { id: '002_stage3', statements: M002 },
@@ -414,11 +433,12 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
   { id: '004_stage4_arcade_enhance', statements: M004 },
   { id: '005_social_guild_board', statements: M005 },
   { id: '006_v3_rework', statements: M006 },
+  { id: '007_v3_rush', statements: M007 },
 ];
 
-/** PostgreSQL 배포용 DDL(001~006) — deploy/migrations/001_init.sql 과 같은 내용 */
+/** PostgreSQL 배포용 DDL(001~007) — deploy/migrations/001_init.sql 과 같은 내용 */
 export function postgresDdl(): string {
-  return [...M001, ...M002, ...M003, ...M004, ...M005, ...M006].map((s) => `${s.trim()};`).join('\n\n');
+  return [...M001, ...M002, ...M003, ...M004, ...M005, ...M006, ...M007].map((s) => `${s.trim()};`).join('\n\n');
 }
 
 /** 005 단독 배포본 — deploy/migrations/005_social_guild_board.sql */

@@ -513,3 +513,119 @@ input { font-family: inherit; }
   .modal-card .list-item { min-height: 56px; }
   .hunt-field { height: 230px; }
 }
+
+/* ================= v3.1 — 손맛·심연의 폭주·조이스틱·거래소 필터 ================= */
+/* EXP 숫자·퍼센트 (하늘색 바 안) */
+.bar.xp > i { background: linear-gradient(90deg, #2f8fd0, #7fd8ff); }
+.bar.xp > span#hud-xp-text {
+  justify-content: flex-end; padding-right: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.01em;
+  color: #eaf8ff; text-shadow: 0 1px 2px #04121e, 0 0 3px #04121e;
+}
+.chip.manual { color: #ffe066; border-color: #b8965a; background: rgba(120, 90, 20, 0.35); font-weight: 800; }
+
+/* 연속 처치 콤보 */
+.combo {
+  position: absolute; right: 14px; top: 122px; z-index: 7; pointer-events: none;
+  font-size: 18px; font-weight: 900; color: #ffe066; text-shadow: 0 2px 0 #2a1600, 0 0 12px rgba(255, 180, 40, 0.55);
+  animation: comboPop 0.18s ease;
+}
+.combo b { font-size: 26px; margin-right: 2px; }
+@keyframes comboPop { from { transform: scale(1.35); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+
+/* 심연의 폭주 HUD */
+#rush-hud {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 7; width: min(540px, 92%);
+  background: linear-gradient(180deg, rgba(40, 18, 44, 0.94), rgba(20, 12, 26, 0.92));
+  border: 1px solid #b06bd8; border-radius: 12px; padding: 7px 11px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+.rush-top { display: flex; align-items: center; gap: 8px; font-weight: 900; }
+.rush-title { color: #ffcf7a; font-size: 13px; }
+#rush-timer { font-size: 20px; color: #fff; letter-spacing: 0.04em; margin-left: auto; font-variant-numeric: tabular-nums; }
+.rush-stats { display: flex; gap: 10px; align-items: center; font-size: 11.5px; color: var(--muted); margin: 3px 0 4px; flex-wrap: wrap; }
+.rush-stats b { color: #ffe066; }
+#btn-rush-quit { margin-left: auto; }
+#rush-hud .bar { margin-bottom: 3px; }
+.rush-boss-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #e0b0ff; margin-top: 3px; }
+#rush-banner {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 8; pointer-events: none;
+  padding: 10px 22px; border-radius: 12px; background: rgba(18, 12, 24, 0.9); border: 2px solid var(--gold);
+  font-size: 18px; font-weight: 900; color: #ffe8b0; text-align: center; white-space: nowrap; max-width: 94%;
+  text-shadow: 0 2px 0 #000; animation: bannerIn 0.2s ease;
+}
+#rush-banner.gold { border-color: #ffd166; color: #ffe066; }
+#rush-banner.bad { border-color: #ff5c6b; color: #ffd0d6; }
+#rush-banner.good { border-color: #6fe0a0; color: #c8ffdf; }
+@keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+/* 모바일 가상 조이스틱 */
+#joystick { display: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.joy-base {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(160, 200, 255, 0.16), rgba(30, 40, 55, 0.35));
+  border: 2px solid rgba(180, 210, 240, 0.45); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.joy-knob {
+  width: 44px; height: 44px; border-radius: 50%; background: rgba(200, 225, 255, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.04s linear;
+}
+
+/* 증강 3택1 카드 */
+.rush-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.rush-card {
+  position: relative; text-align: left; border: 1px solid #6a5a8a; border-radius: 10px; padding: 12px 10px 10px;
+  background: linear-gradient(180deg, #2a2340, #1c1a2a); color: var(--text); min-height: 128px;
+  display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+}
+.rush-card:hover { border-color: #ffd166; filter: brightness(1.12); }
+.rush-card .rc-key { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 900; color: #ffd166; border: 1px solid #8a7440; border-radius: 5px; padding: 0 5px; background: #1a1408; }
+.rush-card .rc-tag { font-size: 10px; font-weight: 800; color: #c9b3ff; letter-spacing: 0.04em; }
+.rush-card .rc-name { font-size: 14px; font-weight: 900; color: #fff; }
+.rush-card .rc-desc { font-size: 12px; color: #d3dbe6; line-height: 1.35; }
+.rush-card .rc-stack { margin-top: auto; font-size: 10.5px; color: var(--muted); }
+.rush-draft-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+/* 폭주 결과창 */
+.rush-result { text-align: center; }
+.rush-result .rr-stats { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+.dmg-rows { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; text-align: left; }
+.dmg-row { display: grid; grid-template-columns: 96px 1fr 92px; align-items: center; gap: 6px; font-size: 12px; }
+.dmg-row .dr-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmg-row .dr-bar { height: 12px; border-radius: 6px; background: #10151b; border: 1px solid #2c353e; overflow: hidden; }
+.dmg-row .dr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #b98cff, #ffd166); border-radius: 6px; }
+.dmg-row .dr-val { text-align: right; color: var(--gold-hi); font-weight: 800; font-size: 11.5px; white-space: nowrap; }
+.rr-record { display: inline-block; margin: 2px 0 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; background: #3a2c10; border: 1px solid #ffd166; color: #ffe066; }
+
+/* 거래소 물품별 필터 */
+.mkt-filters { display: flex; gap: 4px; flex-wrap: wrap; margin: 5px 0; }
+.mkt-chip { border: 1px solid #4a5663; background: #1a2028; color: var(--muted); border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.mkt-chip.on { color: #1c1406; background: linear-gradient(180deg, #c2a368, #9a7c45); border-color: #e0bf82; }
+.mkt-tools { display: flex; gap: 5px; align-items: center; margin-bottom: 4px; }
+.mkt-tools input, .mkt-tools select { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: #0a1122; color: #fff; font-size: 12px; }
+
+@media (max-width: 860px) {
+  .bar.xp > span#hud-xp-text { font-size: 8.5px; padding-right: 4px; }
+  .bars .bar.xp { height: 11px; }
+  #rush-hud { top: calc(var(--hud-h) + var(--context-h) + 4px); width: 94%; padding: 5px 9px; }
+  #rush-timer { font-size: 17px; }
+  .rush-stats { font-size: 10.5px; gap: 7px; }
+  #rush-banner { font-size: 14px; padding: 8px 14px; }
+  .combo { top: calc(var(--hud-h) + var(--context-h) + 6px); right: 8px; font-size: 14px; }
+  .combo b { font-size: 20px; }
+  #joystick {
+    display: block; grid-area: canvas; align-self: end; justify-self: start;
+    margin: 0 0 8px 10px; width: 108px; height: 108px; z-index: 9;
+
+  }
+  .joy-knob { width: 40px; height: 40px; }
+  .rush-cards { grid-template-columns: 1fr; gap: 6px; }
+  .rush-card { min-height: 0; padding: 9px 10px 8px; }
+  .rush-card .rc-desc { font-size: 11.5px; }
+  .dmg-row { grid-template-columns: 78px 1fr 84px; font-size: 11px; }
+  .mkt-chip { padding: 4px 8px; }
+}
+
+/* 《심연의 폭주》 진행 중에는 가이드·지도 태그를 숨겨 HUD를 깔끔하게 */
+body.rush-active #quest-guide, body.rush-active #map-tag { display: none !important; }

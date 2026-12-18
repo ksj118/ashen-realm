@@ -11,7 +11,7 @@
  *  - 사냥터 5곳(달토끼식 사선 탑뷰 몹몰이) + 보스 3종(장판 텔레그래프·브레이크 게이지)
  */
 
-export const V3_VERSION = 'ashen-v3.0';
+export const V3_VERSION = 'ashen-v3.1';
 
 // --------------------------------------------------------------------------- 등급·공통
 export type Grade = 'D' | 'C' | 'B' | 'A';
@@ -804,3 +804,36 @@ export function weekKey(ms: number): string {
   const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day));
   return `${monday.getUTCFullYear()}-${String(monday.getUTCMonth() + 1).padStart(2, '0')}-${String(monday.getUTCDate()).padStart(2, '0')}`;
 }
+
+// --------------------------------------------------------------------------- 《심연의 폭주》 3분 도전 모드
+export const RUSH_DURATION_MS = 180_000;
+export const RUSH_ELITE_AT_MS = 60_000;
+export const RUSH_WAVE_AT_MS = 110_000;
+export const RUSH_BOSS_AT_MS = 140_000;
+export const RUSH_BASE_GOLD = 8;
+
+export interface RushAugmentDef {
+  id: string;
+  name: string;
+  tag: string;
+  /** 카드 한 줄 설명 (수치 명시) */
+  desc: string;
+  max: number;
+}
+
+/** 런 레벨업 3택1 증강 카드 풀 (12종) */
+export const RUSH_AUGMENTS: RushAugmentDef[] = [
+  { id: 'dmg', name: '마력 주입', tag: '공격', desc: '모든 피해 +15%', max: 8 },
+  { id: 'cdm', name: '신속 시전', tag: '쿨감', desc: '스킬 재사용 대기 -12%', max: 6 },
+  { id: 'aoe', name: '광역 확장', tag: '범위', desc: '스킬 범위 +15%', max: 6 },
+  { id: 'aspd', name: '연속 베기', tag: '공속', desc: '기본 공격 속도 +15%', max: 6 },
+  { id: 'crit', name: '급소 노림', tag: '치명', desc: '치명타 확률 +8%p', max: 6 },
+  { id: 'critdmg', name: '일격 필살', tag: '치명', desc: '치명타 피해 +25%', max: 6 },
+  { id: 'leech', name: '피의 갈증', tag: '흡혈', desc: '가한 피해의 +2%를 회복', max: 5 },
+  { id: 'heal', name: '전장의 활력', tag: '회복', desc: '적 처치 시 최대 생명력 +1.5% 회복', max: 5 },
+  { id: 'move', name: '질풍 발걸음', tag: '이동', desc: '이동 속도 +12%', max: 4 },
+  { id: 'gold', name: '욕심쟁이', tag: '보상', desc: '골드 획득 +25%', max: 4 },
+  { id: 'ultcd', name: '궁극기 공명', tag: '궁극', desc: '궁극기 재사용 대기 -18%', max: 4 },
+  { id: 'breakdmg', name: '파쇄의 일격', tag: '브레이크', desc: '브레이크 게이지 피해 +30%', max: 4 },
+];
+export const RUSH_AUGMENT_BY_ID: Record<string, RushAugmentDef> = Object.fromEntries(RUSH_AUGMENTS.map((a) => [a.id, a]));

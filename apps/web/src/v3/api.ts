@@ -155,7 +155,11 @@ export const api = {
   logout: () => call('POST', '/api/auth/logout', {}),
   me: () => call<{ character: CharacterView }>('GET', '/api/me'),
 
-  huntTick: (ms: number, casts = 0) => call<{ summary: Record<string, unknown>; character: CharacterView }>('POST', '/api/v3/hunt/tick', { ms, casts }),
+  huntTick: (ms: number, casts = 0, manual = false) => call<{ summary: Record<string, unknown>; character: CharacterView }>('POST', '/api/v3/hunt/tick', { ms, casts, manual }),
+  huntPotion: () => call<Ok<CharacterView> & { potionLeft: number }>('POST', '/api/v3/hunt/potion', {}),
+  rushBest: () => call<{ best: Record<string, unknown> | null }>('GET', '/api/v3/rush/best'),
+  rushFinish: (payload: Record<string, unknown>) =>
+    call<{ result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[] }; character: CharacterView }>('POST', '/api/v3/rush/finish', payload),
   moveMap: (mapId: string) => call<Ok<CharacterView>>('POST', '/api/v3/map', { mapId }),
   enhanceStat: (stat: string, count = 1) => call<Ok<CharacterView> & { ups: number; spent: number }>('POST', '/api/v3/stats/enhance', { stat, count }),
   enhanceSlot: (useDown: boolean, useGuard: boolean) => call<Ok<CharacterView> & { outcome: Record<string, unknown> }>('POST', '/api/v3/slot/enhance', { useDown, useGuard }),
