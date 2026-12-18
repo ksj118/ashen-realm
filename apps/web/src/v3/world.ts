@@ -44,6 +44,10 @@ interface Mob {
   phase: number;
   scaleH: number;
   tint: number;
+  walkCfg?: SheetCfg | null;
+  attackCfg?: SheetCfg | null;
+  animCfg?: SheetCfg | null;
+  animT?: number;
 }
 
 interface FloatNum {
@@ -120,6 +124,11 @@ export class V3World {
   private castLock = 0;
 
   private vfx: VfxItem[] = [];
+  private sheetVfx: { spr: Sprite; age: number; life: number; cfg: SheetCfg }[] = [];
+  private vfxSheets = new Map<string, SheetCfg | null>();
+  private vfxPending = new Set<string>();
+  private bossSheets: { attack?: SheetCfg | null; idle?: SheetCfg | null } = {};
+  private bossAnim: { cfg: SheetCfg; t: number } | null = null;
   private floats: FloatNum[] = [];
   private bossTelegraph: Graphics = new Graphics();
   private bossStateRaw: Record<string, unknown> | null = null;
@@ -344,6 +353,7 @@ export class V3World {
         }
       }
       const tex = await this.art.mobTex(pick.key);
+      const [walkCfg, attackCfg] = await Promise.all([this.art.mobSheet(pick.key, 'walk'), this.art.mobSheet(pick.key, 'attack')]);
       const root = new Container();
       const shadow = new Graphics().ellipse(0, 0, 34, 11).fill({ color: 0x05070d, alpha: 0.4 });
       const sprite = new Sprite(tex);
@@ -378,6 +388,10 @@ export class V3World {
         phase: Math.random() * 1000,
         scaleH: h,
         tint: pick.tint ?? 0xffffff,
+        walkCfg,
+        attackCfg,
+        animCfg: null,
+        animT: 0,
       };
       sprite.tint = mob.tint;
       root.position.set(x, y);
@@ -444,6 +458,15 @@ export class V3World {
     this.bossSprite.width = (tex.width / tex.height) * 330;
     this.bossRoot.position.set(BOSS_X, BOSS_Y);
     this.bossRoot.visible = true;
+    // Ludo 모션 시트(대기 = move, 공격 = attack)를 불러온다
+    this.bossSheets = { attack: null, idle: null };
+    this.bossAnim = null;
+    void this.art.bossSheet(def.sprite, 'idle').then((cfg) => {
+      if (this.mode === 'boss') this.bossSheets.idle = cfg;
+    });
+    void this.art.bossSheet(def.sprite, 'attack').then((cfg) => {
+      if (this.mode === 'boss') this.bossSheets.attack = cfg;
+    });
     this.state.x = 700;
     this.state.y = 600;
     this.playerRoot.position.set(this.state.x, this.state.y);
@@ -660,11 +683,47 @@ export class V3World {
     this.playerSprite.scale.set(this.state.facing >= 0 ? s : -s, s);
   }
 
+  private vfxKeyFor(sk: DerivedSkill): string {
+    const layer = sk.vfx.layer;
+    if (layer === 'meteor' || layer === 'flame') return 'vfx_meteor_impact';
+    if (layer === 'void' || layer === 'dark') return 'vfx_blackhole';
+    if (layer === 'bolt' || layer === 'holy') return 'vfx_lightning_pillar';
+    if (layer === 'ice' || layer === 'wave') return 'vfx_pierce_beam';
+    if (layer === 'slash') return 'vfx_crescent_wave';
+    if (layer === 'blade' || layer === 'ring' || layer === 'orb') return 'vfx_whirlwind';
+    if (sk.shape === 'vortex' || sk.shape === 'ring') return 'vfx_whirlwind';
+    if (sk.shape === 'line' || sk.shape === 'beam' || sk.shape === 'dash') return 'vfx_pierce_beam';
+    return 'vfx_crescent_wave';
+  }
+
   spawnVfx(sk: DerivedSkill, tx: number, ty: number, angle: number): void {
     const v = sk.vfx;
     const sx = this.state.x;
     const sy = this.state.y - 60;
     const dur = sk.kind === 'ult' ? 950 : sk.shape === 'rain' || sk.shape === 'summon' ? 780 : 560;
+    // Ludo VFX 시트가 있으면 시트 프레임 애니메이션으로 재생 (첫 사용 시 지연 로드)
+    const vfxKey = this.vfxKeyFor(sk);
+    const cached = this.vfxSheets.get(vfxKey);
+    if (cached === undefined && !this.vfxPending.has(vfxKey)) {
+      this.vfxPending.add(vfxKey);
+      void this.art.vfxSheet(vfxKey).then((cfg) => {
+        this.vfxSheets.set(vfxKey, cfg);
+        this.vfxPending.delete(vfxKey);
+      });
+    }
+    if (cached) {
+      const spr = new Sprite(frameTexture(cached, 0));
+      spr.anchor.set(0.5, 0.5);
+      spr.position.set(tx, ty);
+      const fw = cached.tex.width / cached.cols;
+      const fh = cached.tex.height / cached.rows;
+      const target = Math.max(150, Math.min(560, sk.radius * 2.0));
+      const s = target / Math.max(fw, fh);
+      spr.scale.set(s, s);
+      this.fxLayer.addChild(spr);
+      this.sheetVfx.push({ spr, age: 0, life: dur, cfg: cached });
+      return;
+    }
     this.vfx.push({
       g: new Graphics(),
       age: 0,
@@ -878,6 +937,19 @@ export class V3World {
         this.vfx.splice(i, 1);
       }
     }
+    // Ludo VFX 시트 애니메이션
+    for (let i = this.sheetVfx.length - 1; i >= 0; i--) {
+      const v = this.sheetVfx[i];
+      v.age += dt;
+      const t = Math.min(1, v.age / v.life);
+      const f = Math.min(v.cfg.frames - 1, Math.floor(t * v.cfg.frames));
+      v.spr.texture = frameTexture(v.cfg, f);
+      v.spr.alpha = t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1;
+      if (v.age >= v.life) {
+        v.spr.destroy();
+        this.sheetVfx.splice(i, 1);
+      }
+    }
     // 데미지 숫자
     for (let i = this.floats.length - 1; i >= 0; i--) {
       const f = this.floats[i];
@@ -899,6 +971,7 @@ export class V3World {
       }
       this.drawBossTelegraph();
       this.updatePlayerSprite(dt, false);
+      this.updateBossSprite(dt);
       return;
     }
 
@@ -992,7 +1065,6 @@ export class V3World {
         const sp = m.speed * (dt / 1000);
         m.x += (dx / dist) * sp;
         m.y += (dy / dist) * sp;
-        m.sprite.scale.x = dx >= 0 ? Math.abs(m.sprite.scale.x) : -Math.abs(m.sprite.scale.x);
       } else if (dist >= 560) {
         m.phase += dt * 0.001;
         const wx = m.hx + Math.cos(m.phase * 0.7) * 60;
@@ -1002,8 +1074,8 @@ export class V3World {
       }
       m.root.position.set(m.x, m.y);
       m.root.zIndex = 40 + Math.round(m.y);
-      // 살아 있는 몹은 살짝 출렁이게
-      m.sprite.y = Math.sin(this.time * 0.006 + m.phase) * 3;
+      // Ludo 모션 시트가 있으면 이동(walk)/근접 공격(attack) 애니메이션, 없으면 정적 출렁임
+      this.updateMobSprite(m, dt, dist);
       const dmgFlash = m.hp / m.hpMax < 0.5 ? 0xdddddd : 0xffffff;
       void dmgFlash;
     }
@@ -1019,6 +1091,28 @@ export class V3World {
       this.promptKind = kind;
       this.onEvent({ type: 'prompt', kind });
     }
+  }
+
+  private updateMobSprite(m: Mob, dt: number, dist: number): void {
+    const face = this.state.x >= m.x ? 1 : -1;
+    const near = dist <= 46; // 사거리 안 — 공격 모션
+    const cfg = near ? (m.attackCfg ?? m.walkCfg ?? null) : (m.walkCfg ?? m.attackCfg ?? null);
+    if (cfg) {
+      if (m.animCfg !== cfg) {
+        m.animCfg = cfg;
+        m.animT = 0;
+      }
+      m.animT = (m.animT ?? 0) + dt;
+      const f = Math.floor((m.animT / 1000) * cfg.fps) % cfg.frames;
+      m.sprite.texture = frameTexture(cfg, f);
+      const s = m.scaleH / (cfg.tex.height / cfg.rows);
+      m.sprite.scale.set(face * s, s);
+      m.sprite.y = 0;
+      return;
+    }
+    // 시트가 없는 경우의 정적 폴백
+    m.sprite.scale.x = face * Math.abs(m.sprite.scale.x);
+    m.sprite.y = Math.sin(this.time * 0.006 + m.phase) * 3;
   }
 
   private updatePlayerSprite(dt: number, moving: boolean): void {
@@ -1088,6 +1182,21 @@ export class V3World {
     this.playerSprite.x = 0;
     this.playerSprite.y = 0;
     this.playerSprite.rotation = 0;
+  }
+
+  private updateBossSprite(dt: number): void {
+    const st = this.bossStateRaw as { telegraph?: unknown } | null;
+    const attacking = !!(st && st.telegraph);
+    const cfg = attacking
+      ? (this.bossSheets.attack ?? this.bossSheets.idle ?? null)
+      : (this.bossSheets.idle ?? this.bossSheets.attack ?? null);
+    if (!cfg) return;
+    if (!this.bossAnim || this.bossAnim.cfg !== cfg) this.bossAnim = { cfg, t: 0 };
+    this.bossAnim.t += dt;
+    const f = Math.floor((this.bossAnim.t / 1000) * cfg.fps) % cfg.frames;
+    this.bossSprite.texture = frameTexture(cfg, f);
+    const s = 330 / (cfg.tex.height / cfg.rows);
+    this.bossSprite.scale.set(s, s);
   }
 
   private drawBossTelegraph(): void {

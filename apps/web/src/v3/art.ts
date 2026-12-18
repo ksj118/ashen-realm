@@ -42,7 +42,7 @@ interface ManifestV3 {
   skins?: Record<string, { static?: string; attack?: ManifestSheet | string; move?: ManifestSheet | string }>;
   mobs?: Record<string, { static?: string; walk?: ManifestSheet | string; attack?: ManifestSheet | string }>;
   bosses?: Record<string, { static?: string; attack?: ManifestSheet | string; idle?: ManifestSheet | string }>;
-  vfx?: Record<string, string>;
+  vfx?: Record<string, ManifestSheet | string>;
 }
 
 export interface V3Art {
@@ -54,6 +54,7 @@ export interface V3Art {
   skinSheet: (id: string, kind: 'attack' | 'move') => Promise<SheetCfg | null>;
   mobSheet: (key: string, kind: 'attack' | 'walk') => Promise<SheetCfg | null>;
   bossSheet: (sprite: string, kind: 'attack' | 'idle') => Promise<SheetCfg | null>;
+  vfxSheet: (id: string) => Promise<SheetCfg | null>;
   plate: (text: string, color: string) => Texture;
 }
 
@@ -132,7 +133,7 @@ export async function loadV3Art(): Promise<V3Art> {
     const meta: ManifestSheet = typeof entry === 'string' ? { src: entry } : entry;
     const file = meta.src ?? meta.file ?? '';
     if (!file) return null;
-    const url = file.startsWith('http') || file.startsWith('/') || file.startsWith('./') ? file : artUrl(basePath + file.replace(/^skins\//, '').replace(/^mobs\//, '').replace(/^bosses\//, ''));
+    const url = file.startsWith('http') || file.startsWith('/') || file.startsWith('./') ? file : artUrl(basePath + file.replace(/^skins\//, '').replace(/^mobs\//, '').replace(/^bosses\//, '').replace(/^vfx\//, ''));
     return makeSheet(url, meta.cols ?? 6, meta.rows ?? 6, meta.frames ?? (meta.cols ?? 6) * (meta.rows ?? 6), meta.fps ?? fallbackFps);
   };
 
@@ -200,6 +201,11 @@ export async function loadV3Art(): Promise<V3Art> {
     },
     async bossSheet(sprite: string, kind: 'attack' | 'idle'): Promise<SheetCfg | null> {
       return sheetFor('bosses', sprite, kind, manifest?.bosses?.[sprite]?.[kind]);
+    },
+    async vfxSheet(id: string): Promise<SheetCfg | null> {
+      const entry = manifest?.vfx?.[id];
+      if (!entry) return null;
+      return sheetFromManifest(entry, 'vfx/');
     },
     plate(text: string, color: string): Texture {
       const key = `plate:${text}:${color}`;

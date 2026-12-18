@@ -1,80 +1,431 @@
 {
- "version": "v3-static-20261218",
- "note": "현재 정적 스프라이트만 등록. ludo-ai 모션 시트(스킬·이동·공격) 양산 시 이 manifest.json 에 sheets 항목이 추가됩니다.",
+ "version": "v3-ludo-20261219",
+ "note": "Ludo.ai 모션 시트 — skins attack/move, mobs attack/walk, bosses attack/idle, vfx 6종",
  "skins": {
   "A_f1": {
-   "static": "skins/A_f1_static.png"
+   "static": "skins/A_f1_static.png",
+   "attack": {
+    "src": "skins/A_f1_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/A_f1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "A_f2": {
-   "static": "skins/A_f2_static.png"
+   "static": "skins/A_f2_static.png",
+   "attack": {
+    "src": "skins/A_f2_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/A_f2_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "A_m1": {
-   "static": "skins/A_m1_static.png"
+   "static": "skins/A_m1_static.png",
+   "attack": {
+    "src": "skins/A_m1_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/A_m1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "A_m2": {
    "static": "skins/A_m2_static.png"
   },
   "B_f1": {
-   "static": "skins/B_f1_static.png"
+   "static": "skins/B_f1_static.png",
+   "attack": {
+    "src": "skins/B_f1_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/B_f1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "B_f2": {
-   "static": "skins/B_f2_static.png"
+   "static": "skins/B_f2_static.png",
+   "attack": {
+    "src": "skins/B_f2_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/B_f2_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "B_m1": {
-   "static": "skins/B_m1_static.png"
+   "static": "skins/B_m1_static.png",
+   "attack": {
+    "src": "skins/B_m1_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.4
+   },
+   "move": {
+    "src": "skins/B_m1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "B_m2": {
-   "static": "skins/B_m2_static.png"
+   "static": "skins/B_m2_static.png",
+   "attack": {
+    "src": "skins/B_m2_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/B_m2_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "C_f1": {
-   "static": "skins/C_f1_static.png"
+   "static": "skins/C_f1_static.png",
+   "attack": {
+    "src": "skins/C_f1_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 15.2
+   },
+   "move": {
+    "src": "skins/C_f1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "C_f2": {
-   "static": "skins/C_f2_static.png"
+   "static": "skins/C_f2_static.png",
+   "attack": {
+    "src": "skins/C_f2_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/C_f2_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 12.8
+   }
   },
   "C_m1": {
-   "static": "skins/C_m1_static.png"
+   "static": "skins/C_m1_static.png",
+   "attack": {
+    "src": "skins/C_m1_attack.png",
+    "cols": 7,
+    "rows": 5,
+    "frames": 35,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/C_m1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "C_m2": {
-   "static": "skins/C_m2_static.png"
+   "static": "skins/C_m2_static.png",
+   "attack": {
+    "src": "skins/C_m2_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/C_m2_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "D_f1": {
-   "static": "skins/D_f1_static.png"
+   "static": "skins/D_f1_static.png",
+   "attack": {
+    "src": "skins/D_f1_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/D_f1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "D_f2": {
-   "static": "skins/D_f2_static.png"
+   "static": "skins/D_f2_static.png",
+   "attack": {
+    "src": "skins/D_f2_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/D_f2_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 16.9
+   }
   },
   "D_m1": {
-   "static": "skins/D_m1_static.png"
+   "static": "skins/D_m1_static.png",
+   "attack": {
+    "src": "skins/D_m1_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 23.8
+   },
+   "move": {
+    "src": "skins/D_m1_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "D_m2": {
-   "static": "skins/D_m2_static.png"
+   "static": "skins/D_m2_static.png",
+   "attack": {
+    "src": "skins/D_m2_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "move": {
+    "src": "skins/D_m2_run.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   }
  },
  "mobs": {
   "goblin": {
-   "static": "mobs/mob_goblin_static.png"
+   "static": "mobs/mob_goblin_static.png",
+   "walk": {
+    "src": "mobs/mob_goblin_walk.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "attack": {
+    "src": "mobs/mob_goblin_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "wolf": {
-   "static": "mobs/mob_wolf_static.png"
+   "static": "mobs/mob_wolf_static.png",
+   "walk": {
+    "src": "mobs/mob_wolf_walk.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "attack": {
+    "src": "mobs/mob_wolf_attack.png",
+    "cols": 6,
+    "rows": 5,
+    "frames": 30,
+    "fps": 20.0
+   }
   },
   "skeleton": {
-   "static": "mobs/mob_skeleton_static.png"
+   "static": "mobs/mob_skeleton_static.png",
+   "walk": {
+    "src": "mobs/mob_skeleton_walk.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "attack": {
+    "src": "mobs/mob_skeleton_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "golem": {
-   "static": "mobs/mob_golem_static.png"
+   "static": "mobs/mob_golem_static.png",
+   "walk": {
+    "src": "mobs/mob_golem_walk.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "attack": {
+    "src": "mobs/mob_golem_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   }
  },
  "bosses": {
   "boss_knight": {
-   "static": "bosses/boss_knight_static.png"
+   "static": "bosses/boss_knight_static.png",
+   "attack": {
+    "src": "bosses/boss_knight_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "idle": {
+    "src": "bosses/boss_knight_move.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "boss_dragon": {
-   "static": "bosses/boss_dragon_static.png"
+   "static": "bosses/boss_dragon_static.png",
+   "attack": {
+    "src": "bosses/boss_dragon_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "idle": {
+    "src": "bosses/boss_dragon_move.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   },
   "boss_lich": {
-   "static": "bosses/boss_lich_static.png"
+   "static": "bosses/boss_lich_static.png",
+   "attack": {
+    "src": "bosses/boss_lich_attack.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   },
+   "idle": {
+    "src": "bosses/boss_lich_move.png",
+    "cols": 6,
+    "rows": 6,
+    "frames": 36,
+    "fps": 20.0
+   }
   }
  },
- "vfx": {}
+ "vfx": {
+  "vfx_crescent_wave": {
+   "src": "vfx/vfx_crescent_wave.png",
+   "cols": 5,
+   "rows": 4,
+   "frames": 19,
+   "fps": 20.0
+  },
+  "vfx_lightning_pillar": {
+   "src": "vfx/vfx_lightning_pillar.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 36,
+   "fps": 20.0
+  },
+  "vfx_whirlwind": {
+   "src": "vfx/vfx_whirlwind.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 35,
+   "fps": 20.0
+  },
+  "vfx_blackhole": {
+   "src": "vfx/vfx_blackhole.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 35,
+   "fps": 20.0
+  },
+  "vfx_meteor_impact": {
+   "src": "vfx/vfx_meteor_impact.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 35,
+   "fps": 20.0
+  },
+  "vfx_pierce_beam": {
+   "src": "vfx/vfx_pierce_beam.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 36,
+   "fps": 20.0
+  }
+ }
 }
