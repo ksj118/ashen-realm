@@ -1388,6 +1388,9 @@ function renderChat(): void {
     })
     .join('');
   log.scrollTop = log.scrollHeight;
+  const lastEl = document.getElementById('chat-last');
+  const last = filtered[filtered.length - 1];
+  if (lastEl) lastEl.textContent = last ? `${String(last.author ?? '')}: ${String(last.text ?? '')}` : '대화 없음 — 눌러서 열기';
 }
 
 // --------------------------------------------------------------------------- 인증·부트
@@ -1592,6 +1595,20 @@ function bindGlobal(): void {
   for (const k of VC.SKILL_KEYS) {
     $(`#btn-${k.toLowerCase()}`).addEventListener('click', () => useSlot(k));
   }
+  // 채팅 접힘 바 (기본 접힘 → 누르면 펼침, 모바일은 패널 위 오버레이)
+  const chatEl = $('#chat');
+  const chatToggle = $('#chat-toggle');
+  chatToggle?.addEventListener('click', () => {
+    const open = chatEl.classList.toggle('open');
+    chatToggle.setAttribute('aria-expanded', String(open));
+    const caret = $('#chat-caret');
+    if (caret) caret.textContent = open ? '▼' : '▲';
+    if (open) {
+      renderChat();
+      const log = $('#chat-log');
+      log.scrollTop = log.scrollHeight;
+    }
+  });
   // 채팅
   $$('.chat-tab').forEach((b) =>
     b.addEventListener('click', () => {

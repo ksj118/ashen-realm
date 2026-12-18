@@ -140,16 +140,21 @@
       <!-- 우측 패널 -->
       <aside id="side" class="hidden" data-testid="side-panel">
         <nav id="tabs" role="tablist">
-          <button class="tab active" data-tab="hunt" id="tab-hunt" data-testid="tab-hunt">🗺 사냥</button>
-          <button class="tab" data-tab="skills" id="tab-skills" data-testid="tab-skills">💠 스킬잼</button>
-          <button class="tab" data-tab="skins" id="tab-skins" data-testid="tab-skins">👗 스킨</button>
-          <button class="tab" data-tab="enhance" id="tab-enhance" data-testid="tab-enhance">⚒ 강화</button>
-          <button class="tab" data-tab="life" id="tab-life" data-testid="tab-life">🎣 생활</button>
-          <button class="tab" data-tab="market" id="tab-market" data-testid="tab-market">⚖ 거래</button>
-          <button class="tab" data-tab="more" id="tab-more" data-testid="tab-more">🏆 더보기</button>
+          <button class="tab active" data-tab="hunt" id="tab-hunt" data-testid="tab-hunt"><span class="tab-ico">🗺</span><span class="tab-txt">사냥</span></button>
+          <button class="tab" data-tab="skills" id="tab-skills" data-testid="tab-skills"><span class="tab-ico">💠</span><span class="tab-txt">스킬잼</span></button>
+          <button class="tab" data-tab="skins" id="tab-skins" data-testid="tab-skins"><span class="tab-ico">👗</span><span class="tab-txt">스킨</span></button>
+          <button class="tab" data-tab="enhance" id="tab-enhance" data-testid="tab-enhance"><span class="tab-ico">⚒</span><span class="tab-txt">강화</span></button>
+          <button class="tab" data-tab="life" id="tab-life" data-testid="tab-life"><span class="tab-ico">🎣</span><span class="tab-txt">생활</span></button>
+          <button class="tab" data-tab="market" id="tab-market" data-testid="tab-market"><span class="tab-ico">⚖</span><span class="tab-txt">거래</span></button>
+          <button class="tab" data-tab="more" id="tab-more" data-testid="tab-more"><span class="tab-ico">🏆</span><span class="tab-txt">더보기</span></button>
         </nav>
         <div id="panel" class="panel" data-testid="panel"></div>
         <section id="chat" data-testid="chat">
+          <button type="button" class="chat-bar" id="chat-toggle" data-testid="chat-toggle" aria-expanded="false" aria-controls="chat-log">
+            <span class="cb-tag">💬 채팅</span>
+            <span class="cb-last" id="chat-last">대화 불러오는 중…</span>
+            <span class="cb-caret" id="chat-caret" aria-hidden="true">▲</span>
+          </button>
           <header class="chat-head">
             <div class="chat-tabs">
               <button type="button" class="chat-tab on" data-chat-tab="all">전체</button>
