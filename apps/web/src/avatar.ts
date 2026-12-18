@@ -202,6 +202,8 @@ export class Avatar {
   private faceSprite = new Sprite();
   private weaponWrap = new Container();
   private weapon = new Sprite();
+  private weaponOffWrap = new Container();
+  private weaponOff = new Sprite();
   private ghosts: Sprite[] = [];
   private trail = new Graphics();
   private trailAngles: { a: number; life: number }[] = [];
@@ -248,6 +250,9 @@ export class Avatar {
     this.dollSprite.anchor.set(0, 0);
     this.faceSprite.anchor.set(0, 0);
     this.weapon.anchor.set(0.5, 0.5);
+    this.weaponOff.anchor.set(0.5, 0.5);
+    this.weaponOffWrap.visible = false;
+    this.weaponOffWrap.addChild(this.weaponOff);
     this.weaponWrap.addChild(this.trail, this.weapon);
     for (let i = 0; i < 2; i++) {
       const g = new Sprite();
@@ -260,7 +265,8 @@ export class Avatar {
     this.aura.visible = false;
     this.auraWrap.addChild(this.aura);
     this.weaponWrap.addChild(this.auraWrap);
-    this.bodyWrap.addChild(this.dollSprite, this.faceSprite, this.weaponWrap);
+    // 반대손 무기(쌍검 뒷손)는 몸 뒤에 그려 자연스럽게 양손에 쥔 것처럼 보이게 한다
+    this.bodyWrap.addChild(this.weaponOffWrap, this.dollSprite, this.faceSprite, this.weaponWrap);
     this.root.addChild(this.awakenRing, this.bodyWrap);
     this.awakenRing.visible = false;
     this.awakenRing.blendMode = 'add';
@@ -327,13 +333,15 @@ export class Avatar {
     const a = auraTier(this.enhanceLevel);
     if (a.tier === 0) {
       this.weapon.tint = base;
+      this.weaponOff.tint = base;
       return;
     }
     const mix = a.tier === 1 ? 0.34 : a.tier === 2 ? 0.56 : 0.52;
     const ch = (v: number, shift: number): number => (v >> shift) & 0xff;
     const mixc = (x: number, y: number): number => Math.round(x * (1 - mix) + y * mix);
-    this.weapon.tint =
-      (mixc(ch(base, 16), ch(a.color, 16)) << 16) | (mixc(ch(base, 8), ch(a.color, 8)) << 8) | mixc(ch(base, 0), ch(a.color, 0));
+    const tint = (mixc(ch(base, 16), ch(a.color, 16)) << 16) | (mixc(ch(base, 8), ch(a.color, 8)) << 8) | mixc(ch(base, 0), ch(a.color, 0));
+    this.weapon.tint = tint;
+    this.weaponOff.tint = tint;
   }
   get enhance(): number {
     return this.enhanceLevel;
@@ -382,11 +390,12 @@ export class Avatar {
     }
     // 무기 — 원화의 손 위치(hand)에 고정
     this.weaponWrap.position.set(meta.hand[0] - meta.cx, meta.hand[1] - meta.feet_y);
-    const wtex = this.art.weapon(this.weaponId);
     const wmeta = this.art.manifest.weapon[this.weaponId];
-    if (!wtex || !wmeta) return;
+    if (!wmeta) return;
+    const texKey = wmeta.tex ?? this.weaponId;
+    const wtex = this.art.weapon(texKey) ?? this.art.weapon(this.weaponId);
+    if (!wtex) return;
     this.weapon.texture = wtex as Texture;
-    this.applyWeaponTint();
     const gx = wmeta.grip?.[0] ?? 0.5;
     const gy = wmeta.grip?.[1] ?? 0.5;
     this.weapon.anchor.set(gx, gy);
@@ -399,6 +408,22 @@ export class Avatar {
       gh.scale.set(wmeta.flip ? -wScale : wScale, wScale);
       gh.position.set(0, wmeta.dy ?? 0);
     }
+    // 반대손(뒷손) 무기 — 왼손 위치에 따로 배치(쌍검)
+    const off = wmeta.offhand;
+    if (off) {
+      const offTex = (this.art.weapon(off.tex ?? texKey) ?? wtex) as Texture;
+      this.weaponOffWrap.visible = true;
+      this.weaponOff.texture = offTex;
+      this.weaponOff.anchor.set(off.grip?.[0] ?? gx, off.grip?.[1] ?? gy);
+      const oScale = off.scale ?? wScale;
+      this.weaponOff.scale.set(off.flip ? -oScale : oScale, oScale);
+      this.weaponOff.position.set(0, off.dy ?? 0);
+      const offHandX = 2 * meta.cx - meta.hand[0];
+      this.weaponOffWrap.position.set(offHandX - meta.cx + (off.dx ?? 0), meta.hand[1] - meta.feet_y);
+    } else {
+      this.weaponOffWrap.visible = false;
+    }
+    this.applyWeaponTint();
   }
 
   // ------------------------------------------------------------------ 강화 아우라(4단계 그대로)
@@ -601,10 +626,22 @@ export class Avatar {
     const baseRot = ((wmeta?.rot ?? 0) * Math.PI) / 180;
     const wRot = baseRot + pose.weaponRot;
     this.weapon.rotation = wRot;
+    const dmeta = this.art.manifest.doll[this.dollKey];
     this.weaponWrap.position.set(
-      (this.art.manifest.doll[this.dollKey]?.hand[0] ?? 80) - (this.art.manifest.doll[this.dollKey]?.cx ?? 55) + pose.weaponDx + (wmeta?.dx ?? 0),
-      (this.art.manifest.doll[this.dollKey]?.hand[1] ?? 108) - (this.art.manifest.doll[this.dollKey]?.feet_y ?? 170) + pose.weaponDy,
+      (dmeta?.hand[0] ?? 80) - (dmeta?.cx ?? 55) + pose.weaponDx + (wmeta?.dx ?? 0),
+      (dmeta?.hand[1] ?? 108) - (dmeta?.feet_y ?? 170) + pose.weaponDy,
     );
+    // 반대손 무기 — 메인 손과 대칭으로 흔들리며, 공격 시 함께 앞으로 나간다(쌍검)
+    const offMeta = wmeta?.offhand;
+    if (offMeta && this.weaponOffWrap.visible) {
+      const baseOffRot = ((offMeta.rot ?? 0) * Math.PI) / 180;
+      this.weaponOff.rotation = baseOffRot - pose.weaponRot * (offMeta.mirror ?? 1);
+      const offHandX = 2 * (dmeta?.cx ?? 55) - (dmeta?.hand[0] ?? 80);
+      this.weaponOffWrap.position.set(
+        offHandX - (dmeta?.cx ?? 55) + (offMeta.dx ?? 0) + pose.weaponDx * (offMeta.followX ?? 0.6),
+        (dmeta?.hand[1] ?? 108) - (dmeta?.feet_y ?? 170) + pose.weaponDy * 0.5,
+      );
+    }
     this.swingSpeed = dt > 0 ? Math.abs(wRot - this.prevWeaponRot) / dt : 0;
     this.prevWeaponRot = wRot;
 

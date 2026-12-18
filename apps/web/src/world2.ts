@@ -599,6 +599,17 @@ export class World2 {
     this.setMob(MOB_BY_TIER[tier] ?? 'goblin');
   }
 
+  /** 채집 오브젝트 표시 상태(E2E 검증용) */
+  gatherInfo(): { kind: string | null; iconVisible: boolean; enemyVisible: boolean; nameplateVisible: boolean; iconX: number } {
+    return {
+      kind: this.gatherKind,
+      iconVisible: this.gatherLayer.visible,
+      enemyVisible: this.enemy.root.visible,
+      nameplateVisible: this.nameplate.visible,
+      iconX: Math.round(this.gatherLayer.position.x),
+    };
+  }
+
   /**
    * 생활 채집 장면 — 몬스터·HP바를 숨기고 그 자리에 채집 대상(광맥·나무·약초·물고기)을 세운다.
    * kind 가 null 이면 원래 사냥 화면으로 바로 돌아간다.

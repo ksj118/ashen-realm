@@ -17,6 +17,22 @@ export interface DollMeta {
   eyeY?: number;
   mouthY?: number;
 }
+export interface WeaponOffhandMeta {
+  /** 쥠점(이미지 정규화) */
+  grip?: [number, number];
+  /** 기본 회전(도) */
+  rot: number;
+  dx?: number;
+  dy?: number;
+  scale?: number;
+  flip?: boolean;
+  /** 메인 손 무기 회전에 대한 반대 회전 배율(쌍검 대칭 스윙) */
+  mirror?: number;
+  /** 공격 시 앞으로 나가는 이동 배율 */
+  followX?: number;
+  /** 다른 텍스처를 쓸 때(예: 쌍검 단검) */
+  tex?: string;
+}
 export interface WeaponMeta {
   w: number;
   h: number;
@@ -30,6 +46,10 @@ export interface WeaponMeta {
   /** 표시 배율 */
   scale?: number;
   trail?: number;
+  /** 무기 스프라이트 텍스처 id (기본은 weaponId) */
+  tex?: string;
+  /** 반대손(뒷손)에 함께 드는 무기 — 쌍검처럼 양손 무기 */
+  offhand?: WeaponOffhandMeta;
 }
 export interface ArtManifest {
   design: [number, number];
@@ -116,6 +136,17 @@ export async function loadArt2(): Promise<Art2> {
         weaponCache.set(w, t);
       }),
     );
+  }
+  // 무기별 대체 텍스처(예: 쌍검 → 한 자루 단검 twin_blade.png)도 함께 불러온다
+  for (const wm of Object.values(manifest.weapon)) {
+    const extras = [wm.tex, wm.offhand?.tex].filter((x): x is string => typeof x === 'string' && x.length > 0 && !(WEAPON_IDS as readonly string[]).includes(x));
+    for (const ex of extras) {
+      jobs.push(
+        tex(`art2/wp/${ex}.png`).then((t) => {
+          weaponCache.set(ex, t);
+        }),
+      );
+    }
   }
   for (const m of Object.keys(manifest.mob)) {
     jobs.push(

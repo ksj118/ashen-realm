@@ -248,17 +248,19 @@ export async function claimFishing(db: Db, ch: CharRow, sessionId: string, input
   }
   const sim = A.simulateFishing(plan, clean);
   const fish = A.FISH_BY_ID[plan.fishId] ?? A.FISH[0];
+  const diff = A.FISH_DIFFICULTY[fish.difficulty] ?? A.FISH_DIFFICULTY.EASY;
   const cur = await skillRow(db, ch.id, 'fishing');
   const level = V3.skillLevelForXp(cur.xp).level;
   const now = Date.now();
   let applied = 0;
   let sizeCm = 0;
   let reward: A.FishReward | null = null;
+  // 제압률 100%(passBp=10000)에 도달한 순간에만 포획 성공 — 못 채우면 어획 0, 위로 소량 경험치만
   if (sim.caught) {
-    sizeCm = A.fishSize(fish, sim.ratioBp, Number(s.seed), level);
+    sizeCm = A.fishSize(fish, sim.perfBp, Number(s.seed), level);
     reward = A.fishReward(fish, sim, sizeCm);
   }
-  const xp = reward ? reward.xp : 8 + Math.round((sim.ratioBp / 10000) * 12);
+  const xp = reward ? reward.xp : Math.max(3, 5 + Math.round((sim.ratioBp / 10000) * 15));
   await db.tx(async (t) => {
     const upd = await t.run(
       "UPDATE arcade_sessions SET state='claimed', score=?, ratio_bp=?, claimed_at=?, result=? WHERE id=? AND character_id=? AND state='open'",
@@ -293,11 +295,27 @@ export async function claimFishing(db: Db, ch: CharRow, sessionId: string, input
     result: {
       caught: sim.caught,
       ratioBp: sim.ratioBp,
+      requiredBp: A.FISHING.passBp,
       inZoneMs: sim.inZoneMs,
       totalMs: sim.totalMs,
       breaks: sim.breaks,
+      reachedMs: sim.reachedMs,
+      perfBp: sim.perfBp,
       sizeCm,
-      fish: { id: fish.id, name: fish.name, pattern: fish.pattern, minCm: fish.minCm, maxCm: fish.maxCm, color: fish.color },
+      difficulty: fish.difficulty,
+      difficultyLabel: diff.label,
+      difficultyStars: diff.stars,
+      rewardBp: diff.rewardBp,
+      fish: {
+        id: fish.id,
+        name: fish.name,
+        pattern: fish.pattern,
+        minCm: fish.minCm,
+        maxCm: fish.maxCm,
+        color: fish.color,
+        difficulty: fish.difficulty,
+        difficultyLabel: diff.label,
+      },
     },
     rewards: { xp, ...(reward ?? {}) },
   };

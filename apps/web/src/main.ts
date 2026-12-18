@@ -136,6 +136,7 @@ let catalogs: Map<string, Profile> = new Map();
 let tickTimer = 0;
 let bossTimer = 0;
 let gatherTimer = 0;
+let gatherEpoch = 0;
 let skillBarTimer = 0;
 let cutinTimer = 0;
 let loggingOut = false;
@@ -1207,6 +1208,7 @@ async function useSkill(key: string): Promise<void> {
     return;
   }
   if (!hunt) return;
+  if ((ui.ch.activity ?? 'hunt').startsWith('gather:')) void resumeHunt('', { silent: true });
   const res = hunt.castManual(k);
   if (res.locked) {
     toast(`${def.name} · Lv.${def.unlock}에 해금`, 'warn');
@@ -1395,6 +1397,7 @@ async function moveRegion(regionId: string): Promise<void> {
 async function startGather(skill: string): Promise<void> {
   try {
     await api.gatherStart(skill);
+    gatherEpoch += 1;
     if (ui.ch) ui.ch.activity = `gather:${skill}`;
     ui.gather = { skill, total: 0, last: '' };
     ui.auto = false;
@@ -1407,34 +1410,66 @@ async function startGather(skill: string): Promise<void> {
   }
 }
 
-async function stopGather(): Promise<void> {
-  try {
-    await api.gatherStop();
-    if (ui.ch) ui.ch.activity = 'hunt';
-    ui.auto = true;
-    if (gatherTimer) clearInterval(gatherTimer);
+/**
+ * 채집(생활)을 멈추고 즉시 사냥 상태로 돌아간다.
+ * 서버 응답을 기다리지 않고 로컬 activity·채집 타이머·채집 오브젝트(물고기/광맥/나무/약초)를
+ * 먼저 정리한 뒤, /api/gather/stop 과 /api/me 로 서버 상태를 맞춘다.
+ * AUTO 사냥 루프는 activity 가 'hunt' 가 되는 즉시(필요하면 다음 tick 을 기다리지 않고) 재개한다.
+ */
+async function resumeHunt(reason = '채집을 멈추고 사냥을 다시 시작합니다', opts: { auto?: boolean; silent?: boolean } = {}): Promise<void> {
+  const ch = ui.ch;
+  const wasGathering = Boolean(ch && (ch.activity ?? 'hunt').startsWith('gather:'));
+  gatherEpoch += 1;
+  if (gatherTimer) {
+    clearInterval(gatherTimer);
     gatherTimer = 0;
-    refreshHud();
-    renderPanel();
-    toast('채집을 멈추고 사냥을 다시 시작합니다', '');
-    const me = await api.me();
-    applyCharacter(me.character, { syncRegion: true });
-  } catch (e) {
-    toast(`정지 실패: ${(e as Error).message}`, 'warn');
   }
+  if (ch) ch.activity = 'hunt';
+  ui.gather = null;
+  if (opts.auto !== false) ui.auto = true;
+  // 티커가 이전 채집 종류를 기억해 두었더라도 즉시 채집 오브젝트를 지운다.
+  lastGatherKind = null;
+  world?.setGather(null);
+  refreshHud();
+  if (wasGathering) {
+    try {
+      await api.gatherStop();
+    } catch {
+      /* 오프라인이어도 화면은 사냥 상태로 되돌린다 */
+    }
+  }
+  if (!opts.silent) toast(reason, wasGathering ? '' : 'good');
+  if (ui.tab === 'battle' || ui.tab === 'life') renderPanel();
+  if (wasGathering) {
+    try {
+      const me = await api.me();
+      if (!(me.character.activity ?? 'hunt').startsWith('gather:')) applyCharacter(me.character, { syncRegion: true });
+    } catch {
+      /* ignore */
+    }
+  }
+  if (ui.auto && ui.mode === 'hunt' && !loggingOut) void huntTickOnce();
+}
+
+async function stopGather(): Promise<void> {
+  await resumeHunt('채집을 멈추고 사냥을 다시 시작합니다');
 }
 
 function startGatherLoop(): void {
   if (gatherTimer) clearInterval(gatherTimer);
+  const epoch = gatherEpoch;
   gatherTimer = window.setInterval(async () => {
     const ch = ui.ch;
-    if (!ch || !(ch.activity ?? '').startsWith('gather:')) {
-      if (gatherTimer) clearInterval(gatherTimer);
-      gatherTimer = 0;
+    if (epoch !== gatherEpoch || !ch || !(ch.activity ?? '').startsWith('gather:')) {
+      if (epoch === gatherEpoch && gatherTimer) {
+        clearInterval(gatherTimer);
+        gatherTimer = 0;
+      }
       return;
     }
     try {
       const res = await api.gatherTick(1000);
+      if (epoch !== gatherEpoch) return; // 채집 중단 뒤 늦게 도착한 응답은 버린다
       const o = res.outcome;
       if (o && o.minutes > 0) {
         ui.gather = {
@@ -1708,31 +1743,36 @@ function startLoops(): void {
     if (loggingOut || !ui.ch) return;
     void pollLive();
   }, 2000);
-  tickTimer = window.setInterval(async () => {
-    if (loggingOut || !ui.ch || ui.mode !== 'hunt') return;
-    if (!ui.auto) return;
-    if ((ui.ch.activity ?? 'hunt').startsWith('gather:')) return;
-    try {
-      const res = await api.huntTick(1000);
-      const s = res.summary;
-      const prevLevel = ui.ch.level;
-      applyLive(s);
-      if (s.halted) {
-        ui.auto = false;
-        toast(s.haltReason || '안전 중단', 'warn');
-        refreshHud();
-      }
-      if (s.level > prevLevel) {
-        toast(`레벨 업! Lv.${s.level}`, 'good');
-        void refreshWorld();
-      }
-      if (ui.tab === 'battle' && Math.random() < 0.34) renderPanel();
-      $('#hud-server').classList.remove('off');
-      if (Math.random() < 0.25) refreshHud();
-    } catch {
-      $('#hud-server').classList.add('off');
-    }
+  tickTimer = window.setInterval(() => {
+    void huntTickOnce();
   }, 1000);
+}
+
+/** 자동 사냥 서버 tick 1회 — 채집 중이 아니고 AUTO ON 일 때만 돈다. */
+async function huntTickOnce(): Promise<void> {
+  if (loggingOut || !ui.ch || ui.mode !== 'hunt') return;
+  if (!ui.auto) return;
+  if ((ui.ch.activity ?? 'hunt').startsWith('gather:')) return;
+  try {
+    const res = await api.huntTick(1000);
+    const s = res.summary;
+    const prevLevel = ui.ch.level;
+    applyLive(s);
+    if (s.halted) {
+      ui.auto = false;
+      toast(s.haltReason || '안전 중단', 'warn');
+      refreshHud();
+    }
+    if (s.level > prevLevel) {
+      toast(`레벨 업! Lv.${s.level}`, 'good');
+      void refreshWorld();
+    }
+    if (ui.tab === 'battle' && Math.random() < 0.34) renderPanel();
+    $('#hud-server').classList.remove('off');
+    if (Math.random() < 0.25) refreshHud();
+  } catch {
+    $('#hud-server').classList.add('off');
+  }
 }
 
 /** 일반 사냥 회피 쿨다운(ms) — 보스전은 서버가 쿨다운을 관리한다. */
@@ -1780,6 +1820,7 @@ async function manualHit(): Promise<void> {
     await bossAction('atk');
     return;
   }
+  if ((ui.ch.activity ?? 'hunt').startsWith('gather:')) void resumeHunt('', { silent: true });
   hunt?.stepManual();
   try {
     const res = await api.huntTick(1200);
@@ -2042,8 +2083,13 @@ async function enterGame(ch: Character): Promise<void> {
     if (ui.tab === 'craft') renderPanel();
   });
   if ((ch.activity ?? '').startsWith('gather:')) {
-    ui.gather = { skill: (ch.activity ?? '').slice(7), total: 0, last: '' };
-    startGatherLoop();
+    if (ui.tab === 'battle') {
+      // 기본 진입 화면(전투)에서 이전 채집 활동이 남아 있으면 물고기/광맥이 떠 있고 AUTO 가 막힌다 → 즉시 사냥 복귀
+      void resumeHunt('채집을 정리하고 사냥을 시작합니다', { silent: true });
+    } else {
+      ui.gather = { skill: (ch.activity ?? '').slice(7), total: 0, last: '' };
+      startGatherLoop();
+    }
   }
   startLoops();
   renderPanel();
@@ -2229,6 +2275,12 @@ function bindGlobal(): void {
     el.onclick = () => {
       ui.tab = (el.dataset.tab as Tab) ?? 'battle';
       document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === el));
+      // 전투 탭으로 돌아오면 채집을 즉시 멈추고 사냥(채집 오브젝트 제거 + AUTO 재개)으로 복귀
+      if (ui.tab === 'battle' && (ui.ch?.activity ?? 'hunt').startsWith('gather:')) void resumeHunt('전투 복귀 · 채집을 멈추고 사냥을 다시 시작합니다', { silent: true });
+      else if (ui.tab === 'battle' && !(ui.ch?.activity ?? 'hunt').startsWith('gather:')) {
+        lastGatherKind = null;
+        world?.setGather(null);
+      }
       renderPanel();
       if (ui.tab === 'trade') {
         void refreshMarket();
@@ -2242,10 +2294,17 @@ function bindGlobal(): void {
       if (ui.tab === 'life') void refreshWorld();
       if (ui.tab === 'cody') void refreshCosmetics().then(renderPanel);
     };
-  });  $('#btn-auto').onclick = () => {
+  });
+  $('#btn-auto').onclick = () => {
+    // 채집 중에 AUTO 를 누르면 채집을 멈추고 바로 자동 사냥으로 복귀한다
+    if ((ui.ch?.activity ?? 'hunt').startsWith('gather:')) {
+      void resumeHunt('자동 사냥을 켰습니다 · 채집을 멈추고 사냥을 다시 시작합니다');
+      return;
+    }
     ui.auto = !ui.auto;
     refreshHud();
     toast(ui.auto ? '자동 사냥을 켰습니다 · 서버가 정산합니다' : '자동 사냥을 껐습니다 · 공격 버튼으로 한 수씩', '');
+    if (ui.auto) void huntTickOnce();
   };
   $('#btn-boss').onclick = () => void openBossPicker();
   $('#btn-attack').onclick = () => void manualHit();
@@ -2380,6 +2439,10 @@ type ArcadeMode = 'mining' | 'fishing' | 'promotion';
     hookQuality: 'perfect' | 'late' | 'early' | '';
     fishJerk: number;
     lastReelAt: number;
+    /** 낚시 제압률(bp, 10000=100%) · 장력 끊김 횟수 · 포획 확정 중복 방지 */
+    suppressBp: number;
+    breaks: number;
+    catching: boolean;
     detach?: () => void;
   }
 
@@ -2405,10 +2468,12 @@ function arcadeHudHtml(mode: ArcadeMode, start: ArcadeStart): string {
   if (mode === 'fishing') {
     const plan = start.plan as unknown as ARC.FishPlan;
     const fish = ARC.FISH_BY_ID[plan.fishId];
+    const diff = ARC.FISH_DIFFICULTY[fish?.difficulty ?? 'EASY'] ?? ARC.FISH_DIFFICULTY.EASY;
     return `<div class="arcade-hud">
       <span>어종 <b>${fish?.name ?? plan.fishId}</b></span>
+      <span>난이도 <b data-testid="fish-diff" style="color:${diff.color}">${diff.label} ${'★'.repeat(diff.stars)}${'☆'.repeat(5 - diff.stars)}</b></span>
       <span>패턴 <b>${fish?.pattern ?? '-'}</b></span>
-      <span>유지 <b id="arc-ratio">0%</b></span>
+      <span>제압 <b id="arc-ratio" data-testid="fish-ratio">0%</b><small>/100%</small></span>
       <span>남은 <b id="arc-time">0.0</b>s</span>
     </div>`;
   }
@@ -2461,18 +2526,21 @@ function beginArcade(mode: ArcadeMode, start: ArcadeStart): void {
     endedAt: 0,
     fishPhase: mode === 'fishing' ? 'wait' : 'done',
     biteUntil: 0,
-    nextBiteAt: performance.now() + 900 + Math.random() * 1100,
+    nextBiteAt: performance.now() + 320 + Math.random() * 260,
     hookTries: 0,
     spooks: 0,
     hookQuality: '',
     fishJerk: 0,
     lastReelAt: 0,
+    suppressBp: 0,
+    breaks: 0,
+    catching: false,
   };
   const title =
     mode === 'fishing' ? '🎣 손컨 대어 낚시' : mode === 'promotion' ? `📜 생활 승급 시험 — ${V3.SKILL_BY_ID[start.skill]?.name ?? start.skill}` : '⛏ 손컨 집중 채광';
   const sub =
     mode === 'fishing'
-      ? '찌가 흔들리다 물보라가 터지는 순간 훅! 그 뒤에는 누르고 있으면 장력이 오르고, 놓으면 내려갑니다. 물고기 위치에 찌를 맞추세요.'
+      ? '찌가 흔들리다 물보라가 터지는 순간 훅! 그 뒤에는 누르고 있으면 장력이 오르고, 놓으면 내려갑니다. 초록 띠 안에 찌를 두면 제압률이 오르고, 100%에 도달하면 즉시 포획! 시간 안에 100%를 못 채우면 놓칩니다.'
       : mode === 'promotion'
         ? `제압률 ${Math.round(ARC.PROMOTION.passBp / 100)}% 이상이면 승급합니다.`
         : '자동 채집은 그대로예요. 이 20초만 집중하면 2~3배를 뽑습니다.';
@@ -2509,7 +2577,7 @@ function beginArcade(mode: ArcadeMode, start: ArcadeStart): void {
               <button class="arcade-hold" id="arcade-hold" data-testid="arcade-hold">훅!<br><small>입질 순간 탭</small></button>
             </div>
           </div>
-          <div class="arcade-foot">물보라가 터질 때 <b>훅!</b> · 릴 구간에서는 누르고 있으면 <b>당김</b>, 놓으면 <b>풀림</b>. 찌(노랑)를 물고기(초록 띠) 위에 두면 제압률이 올라갑니다.</div>`
+          <div class="arcade-foot">물보라가 터질 때 <b>훅!</b> · 릴 구간에서는 누르고 있으면 <b>당김</b>, 놓으면 <b>풀림</b>. 찌(노랑)가 물고기(초록 띠) 안에 있으면 <b>제압률 상승</b>, 밖이면 하락. <b>100%</b>에서 즉시 포획!</div>`
         : ''
     }
     <div class="arcade-result" id="arcade-result"></div>
@@ -2724,8 +2792,13 @@ function bindFishingInput(): void {
     run.tension = ARC.FISHING.start;
     run.inZoneMs = 0;
     run.totalMs = 0;
+    run.suppressBp = 0;
+    run.breaks = 0;
+    run.catching = false;
     run.holding = false;
     run.lastReelAt = 0;
+    const ratioEl = q('#arc-ratio');
+    if (ratioEl) ratioEl.textContent = '0%';
     markStage();
     splash('hook');
     sfx.layer('hook', { volume: 0.95 });
@@ -2750,7 +2823,7 @@ function bindFishingInput(): void {
       setHint('너무 빨랐다! 미끼만 훔쳐갔다…', 'warn');
       splash('miss');
       sfx.layer('splash', { volume: 0.3, rate: 0.8 });
-      backToWait(now + 900 + Math.random() * 900);
+      backToWait(now + 600 + Math.random() * 700);
       return;
     }
     if (run.fishPhase === 'bite') {
@@ -2762,7 +2835,7 @@ function bindFishingInput(): void {
   };
 
   const setHold = (v: boolean): void => {
-    if (!arcadeRun || arcadeRun !== run) return;
+    if (!arcadeRun || arcadeRun !== run || run.ended || run.catching) return;
     if (run.fishPhase !== 'reel') {
       if (v) tryHook();
       return;
@@ -2829,7 +2902,7 @@ function bindFishingInput(): void {
     else if (zone.center > run.tension) setHint('릴 감아! (누르기)', 'warn');
     else setHint('조금 풀어! (놓기)', 'warn');
     const ratio = q('#arc-ratio');
-    if (ratio) ratio.textContent = `${run.totalMs > 0 ? Math.round((run.inZoneMs / run.totalMs) * 100) : 0}%`;
+    if (ratio) ratio.textContent = `${Math.round(run.suppressBp / 100)}%`;
     const timeEl = q('#arc-time');
     if (timeEl) timeEl.textContent = (Math.max(0, plan.durationMs - t) / 1000).toFixed(1);
   };
@@ -2853,22 +2926,25 @@ function bindFishingInput(): void {
         setHint('놓쳤다… 다시 기다리는 중', 'warn');
         splash('miss');
         sfx.layer('splash', { volume: 0.28, rate: 0.72 });
-        backToWait(now + 700 + Math.random() * 900);
+        backToWait(now + 500 + Math.random() * 700);
       }
     } else if (run.fishPhase === 'reel') {
       const t = now - run.gameStart;
-      const prev = run.tension;
-      run.tension += ((run.holding ? ARC.FISHING.holdPerSec : -ARC.FISHING.releasePerSec) * dt) / 1000;
-      if (run.tension <= 0 || run.tension >= 1) {
-        run.tension = Math.max(0.02, Math.min(0.98, run.tension));
-        // 장력이 바닥/천장에 닿는 순간의 팽팽한 삐걱임
-        sfx.layer('crunch', { volume: 0.16, rate: 1.7 });
-      }
-      void prev;
+      // 서버와 같은 50ms 격자로 입력을 재시뮬레이션해 제압률·장력을 표시한다(서버 권위와 일치).
+      const cap = Math.max(0, Math.min(plan.durationMs, Math.floor(t / ARC.FISHING.stepMs) * ARC.FISHING.stepMs));
+      const sim = ARC.simulateFishing(plan, run.inputs, cap);
       const zone = ARC.tensionAt(plan, Math.max(0, t));
+      run.tension = sim.finalTension;
+      run.suppressBp = sim.ratioBp;
+      run.inZoneMs = sim.inZoneMs;
+      run.totalMs = sim.totalMs;
       const inZone = Math.abs(run.tension - zone.center) <= zone.width;
-      if (inZone) run.inZoneMs += dt;
-      run.totalMs += dt;
+      if (sim.breaks > run.breaks) {
+        run.breaks = sim.breaks;
+        // 장력이 바닥/천장에 닿아 끊기는 순간의 팽팽한 삐걱임
+        sfx.layer('crunch', { volume: 0.16, rate: 1.7 });
+        if (navigator.vibrate) navigator.vibrate(30);
+      }
       if (run.holding && now - run.lastReelAt > 135) {
         run.lastReelAt = now;
         sfx.layer('reel', { volume: 0.3, rate: run.tension > zone.center ? 1.15 : 0.95 });
@@ -2882,7 +2958,27 @@ function bindFishingInput(): void {
         if (navigator.vibrate) navigator.vibrate(10);
       }
       paint(t, zone, inZone);
+      // 제압률 100% 도달 → 즉시 포획 완료 연출 후 서버 채점
+      if (sim.caught) {
+        run.catching = true;
+        run.suppressBp = 10000;
+        const ratioEl = q('#arc-ratio');
+        if (ratioEl) ratioEl.textContent = '100%';
+        if (stage) {
+          stage.dataset.phase = 'done';
+          stage.classList.add('caught');
+        }
+        setHint('제압 100%! 물고기를 끌어올렸다!', 'good');
+        splash('hook');
+        sfx.play('enhance_success', { volume: 0.85 });
+        if (navigator.vibrate) navigator.vibrate([25, 40, 70]);
+        void finishArcadeRun();
+        return;
+      }
       if (t >= plan.durationMs) {
+        // 제한 시간 종료 — 100%에 못 닿았으므로 실패(서버가 같은 규칙으로 다시 판정)
+        if (stage) stage.dataset.phase = 'done';
+        setHint('시간 종료… 제압률 100%를 채우지 못했다', 'warn');
         void finishArcadeRun();
         return;
       }
@@ -2901,10 +2997,16 @@ function bindFishingInput(): void {
       tension: Number(run.tension.toFixed(3)),
       inZoneMs: Math.round(run.inZoneMs),
       totalMs: Math.round(run.totalMs),
+      suppressPct: Math.round(run.suppressBp / 100),
+      ratioPct: Math.round(run.suppressBp / 100),
+      breaks: run.breaks,
+      caught: run.catching,
       hookQuality: run.hookQuality,
       spooks: run.spooks,
       inputs: run.inputs.length,
       durationMs: plan.durationMs,
+      fishId: plan.fishId,
+      difficulty: ARC.FISH_BY_ID[plan.fishId]?.difficulty ?? 'EASY',
     }),
   };
 }
@@ -2984,15 +3086,27 @@ async function finishArcadeRun(): Promise<void> {
 function arcadeResultLines(mode: ArcadeMode, result: Record<string, unknown>, rewards: Record<string, unknown>): { title: string; body: string[]; tone: 'good' | 'warn' | '' } {
   if (mode === 'fishing') {
     const caught = Boolean(result.caught);
-    const fish = result.fish as { name?: string } | undefined;
+    const fish = result.fish as { name?: string; difficultyLabel?: string } | undefined;
     const ratio = Number(result.ratioBp ?? 0);
     const size = Number(result.sizeCm ?? 0);
-    const body = [
-      `제압률 ${(ratio / 100).toFixed(0)}% · 안전 유지 ${(Number(result.inZoneMs ?? 0) / 1000).toFixed(1)}초`,
-      caught ? `획득 ${fish?.name ?? '물고기'} ${size}cm (${fmt(Number(rewards.fishQty ?? 0))}마리)` : '물고기가 도망갔습니다. 안전 구간을 충분히 유지하지 못했습니다.',
-      `장비 파편 +${fmt(Number(rewards.shard ?? 0))}${Number(rewards.fabranium ?? 0) ? ` · 파브라늄 +${rewards.fabranium}` : ''} · 숙련도 +${fmt(Number(rewards.xp ?? 0))}`,
-    ];
-    return { title: caught ? `🎣 대어 포획! ${fish?.name ?? ''} ${size}cm` : '🎣 놓쳤습니다', body, tone: caught ? 'good' : 'warn' };
+    const reached = Number(result.reachedMs ?? 0);
+    const label = fish?.difficultyLabel ?? String(result.difficultyLabel ?? '');
+    const body = caught
+      ? [
+          `제압률 100% 달성 · 소요 ${(reached / 1000).toFixed(1)}초 · 안전 유지 ${(Number(result.inZoneMs ?? 0) / 1000).toFixed(1)}초`,
+          `획득 ${fish?.name ?? '물고기'} ${size}cm (${fmt(Number(rewards.fishQty ?? 0))}마리)${label ? ` · 난이도 ${label}` : ''}`,
+          `장비 파편 +${fmt(Number(rewards.shard ?? 0))}${Number(rewards.fabranium ?? 0) ? ` · 파브라늄 +${rewards.fabranium}` : ''} · 숙련도 +${fmt(Number(rewards.xp ?? 0))}`,
+        ]
+      : [
+          `제압률 ${(ratio / 100).toFixed(0)}% / 100% 미달 · 안전 유지 ${(Number(result.inZoneMs ?? 0) / 1000).toFixed(1)}초`,
+          '물고기가 도망갔습니다. 제압률 100%를 채워야 포획할 수 있습니다.',
+          `획득 물고기 0마리 · 숙련도 +${fmt(Number(rewards.xp ?? 0))}`,
+        ];
+    return {
+      title: caught ? `🎣 대어 포획! ${fish?.name ?? ''} ${size}cm` : '🎣 놓쳤습니다!',
+      body,
+      tone: caught ? 'good' : 'warn',
+    };
   }
   if (mode === 'promotion') {
     const passed = Boolean(result.passed);
@@ -3032,7 +3146,17 @@ function closeArcade(silent = false): void {
   }
   arcadeRun = null;
   fishCtl = null;
-  if (!silent) $('#modal').classList.add('hidden');
+  if (!silent) {
+    $('#modal').classList.add('hidden');
+    // 손컨 모달을 닫고 사냥 상태(전투 탭)라면 채집 오브젝트를 지우고 AUTO 사냥을 재개한다.
+    if (ui.ch && (ui.ch.activity ?? 'hunt').startsWith('gather:')) {
+      if (ui.tab === 'battle') void resumeHunt('사냥을 다시 시작합니다', { silent: true });
+    } else {
+      lastGatherKind = null;
+      world?.setGather(null);
+    }
+    if (ui.auto && ui.mode === 'hunt' && !loggingOut) void huntTickOnce();
+  }
   document.querySelectorAll('.judge-pop').forEach((el) => el.remove());
 }
 
@@ -3061,7 +3185,16 @@ async function arcadeAutoFinish(quality: 'perfect' | 'good' = 'perfect'): Promis
       run.gameStart = performance.now();
       run.inputs = [{ t: 0, hold: false }];
     }
-    run.inputs = ARC.autoFishInputs(run.plan as ARC.FishPlan);
+    const planF = run.plan as ARC.FishPlan;
+    run.inputs = ARC.autoFishInputs(planF);
+    const sim = ARC.simulateFishing(planF, run.inputs);
+    run.suppressBp = sim.ratioBp;
+    run.inZoneMs = sim.inZoneMs;
+    run.totalMs = sim.totalMs;
+    run.breaks = sim.breaks;
+    run.catching = sim.caught;
+    const ratioEl = document.querySelector('#arc-ratio');
+    if (ratioEl) ratioEl.textContent = `${Math.round(sim.ratioBp / 100)}%`;
   } else {
     const plan = run.plan as ARC.MinePlan;
     const off = quality === 'good' ? Math.round((ARC.MINE.perfectMs + ARC.MINE.goodMs) / 2) : 0;
@@ -3996,6 +4129,11 @@ function installTestHooks(): void {
     setTab: (t: Tab) => {
       ui.tab = t;
       document.querySelectorAll('.tab').forEach((el) => el.classList.toggle('active', (el as HTMLElement).dataset.tab === t));
+      if (t === 'battle' && (ui.ch?.activity ?? 'hunt').startsWith('gather:')) void resumeHunt('전투 복귀 · 채집을 멈추고 사냥을 다시 시작합니다', { silent: true });
+      else if (t === 'battle') {
+        lastGatherKind = null;
+        world?.setGather(null);
+      }
       if (t === 'trade') void refreshMarket().then(renderPanel);
       else if (t === 'craft') {
         void refreshInventory().then(renderPanel);
@@ -4032,9 +4170,9 @@ function installTestHooks(): void {
             good: arcadeRun.good,
             miss: arcadeRun.miss,
             combo: arcadeRun.combo,
-            hits: arcadeRun.hits.length,
+            hits: arcadeRun.mode === 'fishing' ? arcadeRun.inputs.length : arcadeRun.hits.length,
             fishId: arcadeRun.mode === 'fishing' ? (arcadeRun.plan as ARC.FishPlan).fishId : null,
-            ratioPct: arcadeRun.totalMs ? Math.round((arcadeRun.inZoneMs / arcadeRun.totalMs) * 100) : 0,
+            ratioPct: arcadeRun.mode === 'fishing' ? Math.round(arcadeRun.suppressBp / 100) : arcadeRun.totalMs ? Math.round((arcadeRun.inZoneMs / arcadeRun.totalMs) * 100) : 0,
             targets: (arcadeRun.plan as ARC.MinePlan).targets?.length ?? 0,
             fakes: ((arcadeRun.plan as ARC.MinePlan).targets ?? []).filter((t) => t.fake).length,
             fishPhase: arcadeRun.mode === 'fishing' ? arcadeRun.fishPhase : null,
@@ -4042,6 +4180,9 @@ function installTestHooks(): void {
             fishHook: arcadeRun.hookQuality,
             fishSpooks: arcadeRun.spooks,
             fishInputs: arcadeRun.inputs.length,
+            fishSuppressPct: arcadeRun.mode === 'fishing' ? Math.round(arcadeRun.suppressBp / 100) : 0,
+            fishCatching: arcadeRun.catching,
+            fishDifficulty: arcadeRun.mode === 'fishing' ? (ARC.FISH_BY_ID[(arcadeRun.plan as ARC.FishPlan).fishId]?.difficulty ?? 'EASY') : null,
           }
         : null,
     arcadeFish: () => fishCtl?.state() ?? null,
@@ -4085,6 +4226,18 @@ function installTestHooks(): void {
     sfxLog: (ms = 1500) => sfx.recent(ms),
     fxAlive: () => world?.fx.alive ?? 0,
     huntInfo: () => (hunt ? { hp: hunt.actor.hp, halted: hunt.actor.halted, mode: hunt.actor.mode, pack: hunt.actor.pack.slice(0, 3), next: hunt.actor.next_at, auto: ui.auto } : null),
+    huntScene: () => ({
+      tab: ui.tab,
+      mode: ui.mode,
+      auto: ui.auto,
+      activity: ui.ch?.activity ?? 'hunt',
+      kills: ui.ch?.kills ?? 0,
+      gold: ui.ch?.gold ?? 0,
+      hp: ui.ch ? ui.live.hp : null,
+      gather: world?.gatherInfo?.() ?? null,
+      modalHidden: $('#modal')?.classList.contains('hidden') ?? true,
+      arcade: Boolean(arcadeRun),
+    }),
     guardPose: (on: boolean) => {
       guardHold = Boolean(on);
       world?.setGuard(Boolean(on));

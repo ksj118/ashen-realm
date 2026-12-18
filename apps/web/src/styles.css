@@ -646,6 +646,8 @@ input { user-select: text; }
   transition: box-shadow 0.15s linear, border-color 0.15s linear;
 }
 .fish-scene.in-zone { border-color: rgba(143, 224, 160, 0.85); box-shadow: inset 0 0 16px rgba(95, 200, 120, 0.35); }
+.fish-scene.caught { border-color: #ffd977; box-shadow: inset 0 0 28px rgba(255, 217, 119, 0.55), 0 0 18px rgba(255, 217, 119, 0.45); }
+.fish-scene.caught .fish-swimmer { opacity: 1; animation: fishWiggle 0.16s ease-in-out infinite; }
 .fish-sky { position: absolute; inset: 0 0 42% 0; background: linear-gradient(180deg, #1c3047 0%, #37556f 62%, #7c9bb0 100%); }
 .fish-sky::after { content: ''; position: absolute; right: 16%; top: 16%; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #ffeab4, rgba(255, 234, 180, 0.05) 70%); opacity: 0.85; }
 .fish-water { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(180deg, #2a7c8f 0%, #145363 22%, #082b39 62%, #04121a 100%); }

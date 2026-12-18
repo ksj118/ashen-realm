@@ -130,22 +130,73 @@ describe('아케이드 손컨 — 채광 점수·낚시 시뮬레이션', () => 
     expect(rs.fabranium).toBe(0);
   });
 
-  it('탐욕 정책 입력은 낚시를 성공시킨다(서버 재시뮬레이션 동일)', () => {
-    for (const seed of [1, 42, 999, 123456]) {
-      const plan = A.fishingPlan(seed, 20);
-      const inputs = A.autoFishInputs(plan);
-      const sim = A.simulateFishing(plan, inputs);
-      expect(sim.caught, `seed ${seed} ratio ${sim.ratioBp}`).toBe(true);
-      expect(sim.ratioBp).toBeLessThanOrEqual(10000);
-      expect(sim.breaks).toBe(0);
+  it('탐욕 정책 입력은 모든 난이도에서 제압률 100%에 도달해 포획하고, 시간 안에 끝난다', () => {
+    for (const lv of [1, 5, 12, 20, 40]) {
+      for (const seed of [1, 42, 999, 123456, 7, 77, 31415]) {
+        const plan = A.fishingPlan(seed, lv);
+        const inputs = A.autoFishInputs(plan);
+        const sim = A.simulateFishing(plan, inputs);
+        expect(sim.caught, `lv${lv} seed ${seed} ${plan.fishId} ratio ${sim.ratioBp}`).toBe(true);
+        expect(sim.ratioBp).toBe(10000);
+        expect(sim.ratioBp).toBeLessThanOrEqual(10000);
+        expect(sim.breaks).toBe(0);
+        expect(sim.reachedMs).toBeGreaterThan(0);
+        expect(sim.reachedMs).toBeLessThanOrEqual(plan.durationMs);
+      }
     }
   });
 
-  it('입력이 없으면 낚시는 실패하고 크기 기록도 없다', () => {
+  it('입력이 없거나 제압률이 100%에 못 미치면 실패한다 (시간이 끝나도 포획 없음)', () => {
     const plan = A.fishingPlan(4242, 20);
     const sim = A.simulateFishing(plan, []);
     expect(sim.caught).toBe(false);
     expect(sim.ratioBp).toBeLessThan(A.FISHING.passBp);
+    expect(sim.reachedMs).toBe(0);
+    // 아무렇게나 누르고 있으면 장력이 끊기고 100%에 닿지 못한다
+    const sloppy = A.simulateFishing(plan, [{ t: 0, hold: false }, { t: 100, hold: true }]);
+    expect(sloppy.caught).toBe(false);
+    expect(sloppy.ratioBp).toBeLessThan(10000);
+    // 중간까지만 돌리면(capMs) 아직 포획 전 상태를 볼 수 있다
+    const partial = A.simulateFishing(plan, A.autoFishInputs(plan), 2000);
+    expect(partial.caught).toBe(false);
+    expect(partial.ratioBp).toBeGreaterThan(0);
+    expect(partial.ratioBp).toBeLessThan(10000);
+  });
+
+  it('어종별 난이도 5단계: 쉬움→전설로 안전 띠가 좁아지고 물고기가 빨라지며 보상이 커진다', () => {
+    const order: A.FishDifficulty[] = ['EASY', 'NORMAL', 'HARD', 'EXTREME', 'LEGEND'];
+    for (let i = 0; i < order.length; i++) {
+      const m = A.FISH_DIFFICULTY[order[i]];
+      expect(m.label).toBeTruthy();
+      expect(A.FISH.some((f) => f.difficulty === order[i])).toBe(true);
+      if (i > 0) {
+        const prev = A.FISH_DIFFICULTY[order[i - 1]];
+        expect(m.widthMul).toBeLessThan(prev.widthMul);
+        expect(m.speedMul).toBeGreaterThan(prev.speedMul);
+        expect(m.rewardBp).toBeGreaterThan(prev.rewardBp);
+      }
+    }
+    // 쉬움 계열에는 붕어·은어가, 극악/전설에는 대어가 있다
+    expect(A.FISH_BY_ID.crucian_carp.difficulty).toBe('EASY');
+    expect(A.FISH_BY_ID.sweetfish.difficulty).toBe('EASY');
+    expect(A.FISH_BY_ID.dragonscale_carp.difficulty).toBe('LEGEND');
+    expect(A.FISH_BY_ID.legend_abyss.difficulty).toBe('LEGEND');
+    // 레벨이 높으면 쉬움부터 전설까지 여러 난이도가 실제로 뽑힌다
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 120; seed++) seen.add(A.FISH_BY_ID[A.fishingPlan(seed, 20).fishId].difficulty);
+    expect(seen.size).toBe(5);
+  });
+
+  it('같은 숙련도라도 난이도가 높은 어종이 보상이 크다', () => {
+    const easy = A.FISH_BY_ID.crucian_carp;
+    const legend = A.FISH_BY_ID.legend_abyss;
+    const sim = { inZoneMs: 9000, totalMs: 10000, breaks: 0, ratioBp: 10000, caught: true, finalTension: 0.5, reachedMs: 10000, perfBp: 9000 };
+    const re = A.fishReward(easy, sim, Math.round(easy.maxCm * 0.9));
+    const rl = A.fishReward(legend, sim, Math.round(legend.maxCm * 0.9));
+    expect(rl.fishQty).toBeGreaterThan(re.fishQty);
+    expect(rl.xp).toBeGreaterThan(re.xp);
+    expect(rl.rewardBp).toBeGreaterThan(re.rewardBp);
+    expect(rl.fabranium).toBeGreaterThanOrEqual(re.fabranium);
   });
 
   it('물고기 크기는 어종 최소~최대 범위 안에 있고 제압률이 높을수록 크다', () => {
