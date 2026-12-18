@@ -10,7 +10,21 @@ import type { CharRow } from './domain';
 import { ledger } from './domain';
 import { ITEM_BY_ID, V3_ITEMS, type ItemDef } from '../../../packages/core/src/v3_content';
 import { itemBasePrice, marketPriceOk, type V3State } from '../../../packages/core/src/v3_rules';
+import { GEAR_INV_CAP, gearBasePrice, gearDisplayName, gearGradeLabel, normalizeGearItem, type GearItem } from '../../../packages/core/src/v3_gear';
 import { giveItem, itemQty, loadV3, saveV3, takeItem } from './v3_state';
+
+function parseGearMeta(meta: unknown): GearItem | null {
+  if (!meta) return null;
+  try {
+    const obj = typeof meta === 'string' ? JSON.parse(meta) : meta;
+    return normalizeGearItem(obj);
+  } catch {
+    return null;
+  }
+}
+function gearListingName(g: GearItem): string {
+  return `${gearGradeLabel(g.grade)} · ${gearDisplayName(g)}`;
+}
 
 export const MARKET_FEE_BP = 1000; // 10%
 export const LISTING_TTL_MS = 7 * 24 * 3600 * 1000;
@@ -27,6 +41,9 @@ export interface ListingView {
   price: number;
   unitPrice: number;
   basePrice: number;
+  itemGrade?: string | null;
+  itemSlot?: string | null;
+  enhanced?: number;
   createdAt: number;
   expiresAt: number;
 }
@@ -51,32 +68,37 @@ export async function listMarketV3(db: Db, viewerId: string): Promise<ListingVie
     qty: number;
     created_at: number;
     expires_at: number;
+    meta?: string;
     seller_name?: string;
   }>(
-    `SELECT l.id, l.seller_id, l.item_id, l.item_name, l.price, l.item_kind, l.qty, l.created_at, l.expires_at, c.name AS seller_name
+    `SELECT l.id, l.seller_id, l.item_id, l.item_name, l.price, l.item_kind, l.qty, l.created_at, l.expires_at, l.meta, c.name AS seller_name
        FROM market_listings l LEFT JOIN characters c ON c.id = l.seller_id
       WHERE l.status = 'active' AND l.expires_at > ?
-        AND (l.item_id LIKE 'gem:%' OR l.item_id LIKE 'sup:%' OR l.item_id IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat'))
+        AND (l.item_id LIKE 'gem:%' OR l.item_id LIKE 'sup:%' OR l.item_id LIKE 'gear:%' OR l.item_id IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat','gear_stone'))
       ORDER BY l.created_at DESC LIMIT 120`,
     now,
   );
   void viewerId;
   return rows
-    .filter((r) => Boolean(ITEM_BY_ID[r.item_id]))
+    .filter((r) => Boolean(ITEM_BY_ID[r.item_id]) || r.item_id.startsWith('gear:'))
     .map((r) => {
       const qty = Math.max(1, Number(r.qty ?? 1));
       const price = Number(r.price);
+      const gear = r.item_id.startsWith('gear:') ? parseGearMeta(r.meta) : null;
       return {
         id: r.id,
         sellerId: r.seller_id,
         sellerName: r.seller_name ?? '상인',
         itemId: r.item_id,
-        itemName: r.item_name || itemName(r.item_id, qty),
+        itemName: r.item_name || (gear ? gearListingName(gear) : itemName(r.item_id, qty)),
         itemKind: r.item_kind ?? ITEM_BY_ID[r.item_id]?.kind ?? 'main',
         qty,
         price,
         unitPrice: Math.round(price / qty),
-        basePrice: itemBasePrice(r.item_id),
+        basePrice: gear ? gearBasePrice(gear) : itemBasePrice(r.item_id),
+        itemGrade: gear?.grade ?? null,
+        itemSlot: gear?.slot ?? null,
+        enhanced: gear?.enhance ?? 0,
         createdAt: Number(r.created_at),
         expiresAt: Number(r.expires_at),
       };
@@ -84,12 +106,13 @@ export async function listMarketV3(db: Db, viewerId: string): Promise<ListingVie
 }
 
 export async function myListingsV3(db: Db, ch: CharRow): Promise<ListingView[]> {
-  const rows = await db.all<{ id: string; seller_id: string; item_id: string; item_name: string; price: number; item_kind: string; qty: number; created_at: number; expires_at: number; status: string }>(
-    "SELECT id, seller_id, item_id, item_name, price, item_kind, qty, created_at, expires_at, status FROM market_listings WHERE seller_id = ? AND status IN ('active','sold','canceled') ORDER BY created_at DESC LIMIT 40",
+  const rows = await db.all<{ id: string; seller_id: string; item_id: string; item_name: string; price: number; item_kind: string; qty: number; meta?: string; created_at: number; expires_at: number; status: string }>(
+    "SELECT id, seller_id, item_id, item_name, price, item_kind, qty, meta, created_at, expires_at, status FROM market_listings WHERE seller_id = ? AND status IN ('active','sold','canceled') ORDER BY created_at DESC LIMIT 40",
     ch.id,
   );
   return rows.map((r) => {
     const qty = Math.max(1, Number(r.qty ?? 1));
+    const gear = r.item_id.startsWith('gear:') ? parseGearMeta(r.meta) : null;
     return {
       id: r.id,
       sellerId: r.seller_id,
@@ -100,7 +123,10 @@ export async function myListingsV3(db: Db, ch: CharRow): Promise<ListingView[]> 
       qty,
       price: Number(r.price),
       unitPrice: Math.round(Number(r.price) / qty),
-      basePrice: itemBasePrice(r.item_id),
+      basePrice: gear ? gearBasePrice(gear) : itemBasePrice(r.item_id),
+      itemGrade: gear?.grade ?? null,
+      itemSlot: gear?.slot ?? null,
+      enhanced: gear?.enhance ?? 0,
       createdAt: Number(r.created_at),
       expiresAt: Number(r.expires_at),
       status: r.status,
@@ -116,6 +142,36 @@ export async function createListingV3(
   qty: number,
   price: number,
 ): Promise<{ ok: boolean; error?: string; listingId?: string }> {
+  // v3.2 — 장비 매물: 스냅샷을 meta 에 저장하고 판매자 인벤에서 제거
+  if (itemId.startsWith('gear:')) {
+    const gid = itemId.slice(5);
+    const idx = st.gear.findIndex((g) => g.id === gid);
+    if (idx < 0) return { ok: false, error: 'NOT_ENOUGH' };
+    if (Object.values(st.gearEquipped ?? {}).includes(gid)) return { ok: false, error: 'GEAR_EQUIPPED' };
+    const item = st.gear[idx];
+    const q = Math.floor(Number(qty));
+    const p = Math.floor(Number(price));
+    if (!Number.isFinite(q) || q !== 1) return { ok: false, error: 'BAD_QTY' };
+    if (!Number.isFinite(p) || p < 1) return { ok: false, error: 'BAD_PRICE' };
+    const base = gearBasePrice(item);
+    if (p < Math.floor(base * 0.4) || p > Math.ceil(base * 3.0)) return { ok: false, error: 'BAD_PRICE' };
+    st.gear.splice(idx, 1);
+    const now = Date.now();
+    const id = randomUUID();
+    await db.run(
+      `INSERT INTO market_listings (id, seller_id, item_id, item_name, tier, price, status, created_at, expires_at, item_kind, qty, meta)
+       VALUES (?, ?, ?, ?, 1, ?, 'active', ?, ?, 'gear', 1, ?)`,
+      id,
+      ch.id,
+      itemId,
+      gearListingName(item),
+      p,
+      now,
+      now + LISTING_TTL_MS,
+      JSON.stringify(item),
+    );
+    return { ok: true, listingId: id };
+  }
   const def = ITEM_BY_ID[itemId];
   if (!def || !def.tradable) return { ok: false, error: 'NOT_TRADABLE' };
   const q = Math.floor(Number(qty));
@@ -143,14 +199,32 @@ export async function createListingV3(
 }
 
 export async function buyListingV3(db: Db, ch: CharRow, st: V3State, listingId: string): Promise<{ ok: boolean; error?: string; itemId?: string; qty?: number; price?: number }> {
-  const l = await db.get<{ id: string; seller_id: string; item_id: string; price: number; status: string; expires_at: number; qty: number }>(
+  const l = await db.get<{ id: string; seller_id: string; item_id: string; price: number; status: string; expires_at: number; qty: number; meta?: string }>(
     'SELECT * FROM market_listings WHERE id = ?',
     listingId,
   );
   if (!l) return { ok: false, error: 'NO_LISTING' };
+  if (l.item_id.startsWith('gear:')) {
+    const gear = parseGearMeta(l.meta);
+    if (!gear) return { ok: false, error: 'NO_LISTING' };
+    if (st.gear.length >= GEAR_INV_CAP) return { ok: false, error: 'GEAR_FULL' };
+    return buyListingCore(db, ch, st, l, () => {
+      if (!st.gear.some((g) => g.id === gear.id)) st.gear.push(gear);
+    });
+  }
   if (l.status !== 'active') return { ok: false, error: 'NOT_ACTIVE' };
   if (Number(l.expires_at) < Date.now()) return { ok: false, error: 'EXPIRED' };
   if (l.seller_id === ch.id) return { ok: false, error: 'OWN_LISTING' };
+  return buyListingCore(db, ch, st, l, null);
+}
+
+async function buyListingCore(
+  db: Db,
+  ch: CharRow,
+  st: V3State,
+  l: { id: string; seller_id: string; item_id: string; price: number; status: string; qty: number },
+  grant: (() => void) | null,
+): Promise<{ ok: boolean; error?: string; itemId?: string; qty?: number; price?: number }> {
   const price = Number(l.price);
   const qty = Math.max(1, Number(l.qty ?? 1));
   if (Number(ch.gold) < price) return { ok: false, error: 'NEED_GOLD' };
@@ -163,7 +237,8 @@ export async function buyListingV3(db: Db, ch: CharRow, st: V3State, listingId: 
   if (sold !== 1) return { ok: false, error: 'SOLD_OUT' };
   await db.run('UPDATE characters SET gold = gold - ?, updated_at = ? WHERE id = ?', price, now, ch.id);
   await db.run('UPDATE characters SET gold = gold + ?, updated_at = ? WHERE id = ?', price - fee, now, l.seller_id);
-  giveItem(st, l.item_id, qty);
+  if (grant) grant();
+  else giveItem(st, l.item_id, qty);
   await db.run(
     'INSERT INTO market_trades (id, listing_id, seller_id, buyer_id, tier, price, fee, ts) VALUES (?, ?, ?, ?, 1, ?, ?, ?)',
     randomUUID(),
@@ -186,12 +261,20 @@ export async function buyListingV3(db: Db, ch: CharRow, st: V3State, listingId: 
 }
 
 export async function cancelListingV3(db: Db, ch: CharRow, st: V3State, listingId: string): Promise<{ ok: boolean; error?: string }> {
-  const l = await db.get<{ id: string; seller_id: string; item_id: string; status: string; qty: number }>('SELECT * FROM market_listings WHERE id = ?', listingId);
+  const l = await db.get<{ id: string; seller_id: string; item_id: string; status: string; qty: number; meta?: string }>('SELECT * FROM market_listings WHERE id = ?', listingId);
   if (!l) return { ok: false, error: 'NO_LISTING' };
   if (l.seller_id !== ch.id) return { ok: false, error: 'NOT_OWNER' };
   if (l.status !== 'active') return { ok: false, error: 'NOT_ACTIVE' };
+  if (l.item_id.startsWith('gear:')) {
+    const gear = parseGearMeta(l.meta);
+    if (gear && !st.gear.some((g) => g.id === gear.id)) {
+      if (st.gear.length >= GEAR_INV_CAP) return { ok: false, error: 'GEAR_FULL' };
+      st.gear.push(gear);
+    }
+  } else {
+    giveItem(st, l.item_id, Math.max(1, Number(l.qty ?? 1)));
+  }
   await db.run("UPDATE market_listings SET status = 'canceled' WHERE id = ? AND status = 'active'", l.id);
-  giveItem(st, l.item_id, Math.max(1, Number(l.qty ?? 1)));
   return { ok: true };
 }
 
@@ -224,7 +307,7 @@ export async function v3BotList(db: Db): Promise<{ botId: string; text: string }
   const botId = pick(BOT_IDS);
   const active = await db.get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM market_listings WHERE seller_id = ? AND status = 'active'
-       AND (item_id LIKE 'gem:%' OR item_id LIKE 'sup:%' OR item_id IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat'))`,
+       AND (item_id LIKE 'gem:%' OR item_id LIKE 'sup:%' OR item_id IN ('shard','essence','ticket_down','ticket_guard','potion_hp','buff_atk','buff_def','buff_haste','fish','meat','gear_stone'))`,
     botId,
   );
   if (Number(active?.n ?? 0) >= 2) return null;

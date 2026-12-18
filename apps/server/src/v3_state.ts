@@ -23,6 +23,7 @@ import {
   slotGoldCost,
   slotRateBp,
   slotSafeLine,
+  V3_MAPS,
   weekKey,
   xpNeed,
   type ItemKind,
@@ -32,14 +33,20 @@ import {
   addGemToState,
   collectionInfo,
   deriveStats,
+  ensureGateSnapshot,
+  equippedGear,
+  gearTotals,
   guardTicketCost,
   loadoutSkills,
+  mapAccess,
   mapDef,
+  nextObjective,
   normalizeState,
   questViews,
   defaultState,
   type V3State,
 } from '../../../packages/core/src/v3_rules';
+import type { GearItem, GearSlot } from '../../../packages/core/src/v3_gear';
 
 export async function loadV3(db: Db, ch: CharRow): Promise<V3State> {
   const row = await db.get<{ state_json: string }>('SELECT state_json FROM v3_state WHERE character_id = ?', ch.id);
@@ -52,7 +59,10 @@ export async function loadV3(db: Db, ch: CharRow): Promise<V3State> {
     return st;
   }
   try {
-    return normalizeState(JSON.parse(row.state_json), ch.gender === 'm' ? 'm' : 'f');
+    const st = normalizeState(JSON.parse(row.state_json), ch.gender === 'm' ? 'm' : 'f');
+    // v3.2 — 기존 계정이 이미 열어둔 지역 권한 보존(레거시 스냅샷 1회)
+    if (ensureGateSnapshot(Number(ch.level), st)) await saveV3(db, ch.id, st);
+    return st;
   } catch {
     const st = defaultState(ch.gender === 'm' ? 'm' : 'f', ch.gender === 'm' ? 'D_m1' : 'D_f1');
     await saveV3(db, ch.id, st);
@@ -191,11 +201,28 @@ export interface V3Public {
   totals: V3State['totals'];
   carryKillMs: number;
   carryPotionMs: number;
+  /** v3.2 — 장비 인벤토리·4슬롯 장착·옵션 합산 */
+  gear: GearItem[];
+  gearEquipped: Record<GearSlot, string | null>;
+  equippedGear: (GearItem | null)[];
+  gearTotals: ReturnType<typeof gearTotals>;
+  /** v3.2 — 관문 정복 업적·레거시 권한·맵 입장 판정 */
+  conquests: string[];
+  legacyMaps: string[];
+  gateVer: number;
+  mapAccess: Record<string, ReturnType<typeof mapAccess>>;
+  unlockedMaps: string[];
+  /** v3.2 — 하나코 목표 1개 */
+  nextObjective: ReturnType<typeof nextObjective>;
+  /** v3.2 — 보스/관문 실패 비교용 도전 이력 */
+  bossHistory: V3State['bossHistory'];
   updatedAt: number;
 }
 
-export function publicV3(ch: CharRow, st: V3State, nowMs = Date.now()): V3Public {
+export function publicV3(ch: CharRow, st: V3State, nowMs = Date.now(), extras: { riftCleared?: number } = {}): V3Public {
   const stats = deriveStats(Number(ch.level), st, nowMs);
+  const access: V3Public['mapAccess'] = {};
+  for (const m of VC_MAPS) access[m.id] = mapAccess(Number(ch.level), st, m.id);
   const col = collectionInfo(st);
   const nextTarget = st.slotLevel + 1;
   const gc = guardTicketCost(st, nowMs);
@@ -251,9 +278,22 @@ export function publicV3(ch: CharRow, st: V3State, nowMs = Date.now()): V3Public
     totals: st.totals,
     carryKillMs: st.carryKillMs,
     carryPotionMs: st.carryPotionMs,
+    gear: st.gear,
+    gearEquipped: st.gearEquipped,
+    equippedGear: equippedGear(st),
+    gearTotals: gearTotals(st),
+    conquests: st.conquests,
+    legacyMaps: st.legacyMaps,
+    gateVer: st.gateVer,
+    mapAccess: access,
+    unlockedMaps: VC_MAPS.filter((m) => access[m.id]?.unlocked).map((m) => m.id),
+    nextObjective: nextObjective(Number(ch.level), st, { riftCleared: extras.riftCleared ?? 0 }),
+    bossHistory: st.bossHistory,
     updatedAt: Date.now(),
   };
 }
+
+const VC_MAPS = V3_MAPS;
 
 export function newId(): string {
   return randomUUID();

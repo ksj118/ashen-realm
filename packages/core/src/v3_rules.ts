@@ -2,6 +2,27 @@
  * ASHEN REALM v3 — 상태·공식·전투·경제 규칙 (클라·서버 공용 순수 함수)
  */
 import { Rng, rngRoll } from './rng';
+import {
+  GEAR_ENHANCE_GAIN_PM,
+  GEAR_INV_CAP,
+  GEAR_OPT_BY_KEY,
+  GEAR_GRADE_BY_ID,
+  GEAR_MAX_ENHANCE,
+  GEAR_SLOT_IDS,
+  aggregateGear,
+  gearEffectiveOpts,
+  dismantleValue,
+  gearEnhanceCost,
+  gearPower,
+  huntGradeWeights,
+  normalizeGearItem,
+  riftGearTier,
+  riftGradeWeights,
+  rollGear,
+  type GearItem,
+  type GearSlot,
+  type GearTotals,
+} from './v3_gear';
 import { BP, PM, mulDiv, clamp } from './math';
 import {
   AWAKEN_PM_PER_STONE,
@@ -22,10 +43,16 @@ import {
   MAP_BY_ID,
   MAX_LEVEL,
   QUESTS,
+  RIFT_BOSS_AT_MS,
+  RIFT_DURATION_MS,
+  RIFT_MAX_STAGE,
+  RIFT_MIN_CLEAR_MS,
   RUSH_AUGMENT_BY_ID,
   RUSH_BASE_GOLD,
   RUSH_DURATION_MS,
   SAFE_MAP_ID,
+  formatClearTime,
+  riftStageScale,
   SHARD_PER_SUMMON,
   SHOP_GEMS,
   SKILL_KEYS,
@@ -97,6 +124,17 @@ export interface V3State {
   /** 사냥 정산 이월(ms) — 킬 타이밍·물약 소모 격자 */
   carryKillMs: number;
   carryPotionMs: number;
+  /** v3.2 — 랜덤 옵션 장비 인벤토리·4슬롯 장착 */
+  gear: GearItem[];
+  gearEquipped: Record<GearSlot, string | null>;
+  /** v3.2 — 처치한 관문 보스 id 목록(정복 업적) */
+  conquests: string[];
+  /** v3.2 — v3.1 이전 계정이 이미 열어둔 지역 권한(회수하지 않고 보존) */
+  legacyMaps: string[];
+  /** v3.2 — 관문 규칙 버전(2 = 레거시 스냅샷 완료) */
+  gateVer: number;
+  /** v3.2 — 보스/관문 도전 이력(실패 비교 화면용) */
+  bossHistory: Record<string, { attempts: number; lastDamagePct: number; bestDamagePct: number; lastSurviveMs: number }>;
 }
 
 export const DEFAULT_INV: Record<string, number> = {
@@ -110,6 +148,7 @@ export const DEFAULT_INV: Record<string, number> = {
   ticket_guard: 0,
   fish: 0,
   meat: 0,
+  gear_stone: 0,
 };
 
 export function defaultLoadout(): Record<SkillKey, LoadoutSlot> {
@@ -150,6 +189,12 @@ export function defaultState(gender: 'm' | 'f', dSkinId: string): V3State {
     life: { fishing: 0, hunting: 0 },
     carryKillMs: 0,
     carryPotionMs: 0,
+    gear: [],
+    gearEquipped: { weapon: null, armor: null, ring: null, amulet: null },
+    conquests: [],
+    legacyMaps: [],
+    gateVer: 2,
+    bossHistory: {},
   };
 }
 
@@ -230,7 +275,52 @@ export function normalizeState(raw: unknown, fallbackGender: 'm' | 'f' = 'f'): V
   st.carryKillMs = Math.max(0, num(r.carryKillMs, 0));
   st.carryPotionMs = Math.max(0, num(r.carryPotionMs, 0));
   st.life = { fishing: Math.max(0, num(r.life?.fishing, 0)), hunting: Math.max(0, num(r.life?.hunting, 0)) };
+  // v3.2 장비·관문 상태 정규화
+  st.gear = [];
+  const seenGear = new Set<string>();
+  for (const raw of Array.isArray(r.gear) ? r.gear : []) {
+    const g = normalizeGearItem(raw);
+    if (!g || seenGear.has(g.id) || st.gear.length >= GEAR_INV_CAP) continue;
+    seenGear.add(g.id);
+    st.gear.push(g);
+  }
+  st.gearEquipped = { weapon: null, armor: null, ring: null, amulet: null };
+  for (const slot of GEAR_SLOT_IDS) {
+    const id = r.gearEquipped?.[slot];
+    if (typeof id === 'string') {
+      const found = st.gear.find((g) => g.id === id && g.slot === slot);
+      st.gearEquipped[slot] = found ? id : null;
+    }
+  }
+  st.conquests = Array.isArray(r.conquests) ? Array.from(new Set(r.conquests.filter((x): x is string => typeof x === 'string'))) : [];
+  st.legacyMaps = Array.isArray(r.legacyMaps) ? Array.from(new Set(r.legacyMaps.filter((x): x is string => typeof x === 'string' && Boolean(MAP_BY_ID[x])))) : [];
+  st.gateVer = Math.max(0, Math.floor(num(r.gateVer, 1)));
+  st.bossHistory = {};
+  for (const [id, h] of Object.entries(r.bossHistory ?? {})) {
+    if (!h || typeof h !== 'object') continue;
+    st.bossHistory[id] = {
+      attempts: Math.max(0, Math.floor(num((h as { attempts?: number }).attempts, 0))),
+      lastDamagePct: Math.max(0, Math.min(100, num((h as { lastDamagePct?: number }).lastDamagePct, 0))),
+      bestDamagePct: Math.max(0, Math.min(100, num((h as { bestDamagePct?: number }).bestDamagePct, 0))),
+      lastSurviveMs: Math.max(0, num((h as { lastSurviveMs?: number }).lastSurviveMs, 0)),
+    };
+  }
   return st;
+}
+
+// --------------------------------------------------------------------------- v3.2 장비 스탯 도출
+/** 장착 중인 장비 4슬롯 아이템 */
+export function equippedGear(st: V3State): (GearItem | null)[] {
+  return GEAR_SLOT_IDS.map((slot) => {
+    const id = st.gearEquipped?.[slot];
+    if (!id) return null;
+    return st.gear.find((g) => g.id === id && g.slot === slot) ?? null;
+  });
+}
+
+/** 장착 장비 4슬롯 옵션 합산 */
+export function gearTotals(st: V3State): GearTotals {
+  return aggregateGear(equippedGear(st).filter((g): g is GearItem => Boolean(g)));
 }
 
 // --------------------------------------------------------------------------- 도감 보너스
@@ -292,8 +382,15 @@ export interface DerivedStats {
   critBp: number;
   critMultBp: number;
   cp: number;
+  /** v3.2 장비 옵션 파생값 */
+  cdrPm: number;
+  elemPm: { fire: number; ice: number; bolt: number; dark: number };
+  bossPm: number;
+  leechBp: number;
+  dropPm: number;
+  gear: GearTotals;
   /** 내역(UI 표시용) */
-  parts: { baseAtk: number; statPm: number; slotPm: number; skinPm: number; collectPm: number; buffs: string[] };
+  parts: { baseAtk: number; statPm: number; slotPm: number; skinPm: number; collectPm: number; buffs: string[]; gearAtkPm: number; gearPower: number };
 }
 
 export function skinPowerPm(skinId: string, awakening: number): number {
@@ -321,32 +418,51 @@ export function deriveStats(level: number, st: V3State, nowMs: number): DerivedS
   const colAtkPm = 10000 + col.atkBp;
   const buffs = activeBuffs(st, nowMs);
 
+  const gt = gearTotals(st);
+  const gearAtkPm = 10000 + Math.round(gt.atkPct * 100);
+  const gearHpPm = 10000 + Math.round(gt.hpPct * 100);
+  const gearDfnPm = 10000 + Math.round(gt.dfnPct * 100);
+
   let atk = mulDiv(baseAtk, statAtkPm, 10000);
   atk = mulDiv(atk, slotPm, 10000);
   atk = mulDiv(atk, skinPm, 10000);
   atk = mulDiv(atk, colAllPm, 10000);
   atk = mulDiv(atk, colAtkPm, 10000);
+  atk = mulDiv(atk, gearAtkPm, 10000);
   if (buffs.atk) atk = mulDiv(atk, 10000 + BUFF_ATK_PM, 10000);
 
   let hpMax = mulDiv(baseHp, statHpPm, 10000);
   hpMax = mulDiv(hpMax, slotPm, 10000);
   hpMax = mulDiv(hpMax, skinPm, 10000);
   hpMax = mulDiv(hpMax, colAllPm, 10000);
+  hpMax = mulDiv(hpMax, gearHpPm, 10000);
   if (buffs.def) hpMax = mulDiv(hpMax, 10000 + BUFF_DEF_PM, 10000);
 
   let dfn = mulDiv(baseDfn, statDfnPm, 10000);
   dfn = mulDiv(dfn, slotPm, 10000);
   dfn = mulDiv(dfn, skinPm, 10000);
   dfn = mulDiv(dfn, colAllPm, 10000);
+  dfn = mulDiv(dfn, gearDfnPm, 10000);
   if (buffs.def) dfn = mulDiv(dfn, 10000 + BUFF_DEF_PM, 10000);
 
   let atkSpeedPm = 1000 + 10 * st.statLv.spd;
+  atkSpeedPm = mulDiv(atkSpeedPm, 1000 + Math.round(gt.atkSpeedPct * 10), 1000);
   if (buffs.haste) atkSpeedPm = mulDiv(atkSpeedPm, 1000 + BUFF_HASTE_PM, 1000);
-  const critBp = Math.min(8000, 500 + 20 * st.statLv.crit);
-  const critMultBp = 15000;
+  const critBp = Math.min(8000, 500 + 20 * st.statLv.crit + Math.round(gt.critRatePct * 100));
+  const critMultBp = 15000 + Math.round(gt.critDmgPct * 100);
+  const cdrPm = Math.min(6000, Math.round(gt.cdrPct * 100));
+  const elemPm = {
+    fire: Math.round(gt.firePct * 100),
+    ice: Math.round(gt.icePct * 100),
+    bolt: Math.round(gt.boltPct * 100),
+    dark: Math.round(gt.darkPct * 100),
+  };
+  const bossPm = Math.round(gt.bossPct * 100);
+  const leechBp = Math.round(gt.leechPct * 100);
+  const dropPm = Math.round(gt.dropPct * 100);
 
   const cp = Math.round(
-    atk * (1 + (atkSpeedPm - 1000) / 10000) * (1 + critBp / 20000) + hpMax * 0.35 + dfn * 6,
+    atk * (1 + (atkSpeedPm - 1000) / 10000) * (1 + critBp / 20000) * (1 + cdrPm / 20000) + hpMax * 0.35 + dfn * 6,
   );
   return {
     atk,
@@ -356,6 +472,12 @@ export function deriveStats(level: number, st: V3State, nowMs: number): DerivedS
     critBp,
     critMultBp,
     cp,
+    cdrPm,
+    elemPm,
+    bossPm,
+    leechBp,
+    dropPm,
+    gear: gt,
     parts: {
       baseAtk,
       statPm: statAtkPm,
@@ -363,6 +485,8 @@ export function deriveStats(level: number, st: V3State, nowMs: number): DerivedS
       skinPm,
       collectPm: colAllPm,
       buffs: [buffs.atk ? 'atk' : '', buffs.def ? 'def' : '', buffs.haste ? 'haste' : ''].filter(Boolean),
+      gearAtkPm,
+      gearPower: equippedGear(st).reduce((a, g) => a + (g ? gearPower(g) : 0), 0),
     },
   };
 }
@@ -466,7 +590,8 @@ export function deriveSkill(gemId: string, mainLv: number, supports: { id: strin
   const baseMultLv = mulDiv(gem.multPm, lvPm, 10000);
   const multPm = Math.max(100, mulDiv(baseMultLv, 10000 + dmgPct, 10000) * casts);
   const cdMs = Math.max(500, Math.round((gem.cdMs * (10000 + cdPct)) / 10000));
-  const radius = Math.max(40, Math.round((gem.radius * (10000 + aoePct)) / 10000));
+  // v3.2 — 초반 스킬 범위를 화면 전체가 덮지 않도록 기본 반경을 줄인다(증강으로 확장).
+  const radius = Math.max(30, Math.round(((gem.radius * (10000 + aoePct)) / 10000) * 0.72));
   const breakPm = Math.max(1000, Math.round((gem.breakPm * (10000 + breakAddPct)) / 10000));
   return {
     id: gem.id,
@@ -502,6 +627,17 @@ export function deriveSkill(gemId: string, mainLv: number, supports: { id: strin
   };
 }
 
+/** v3.2 — 기본 공격 최대 동시 타격 수 */
+export const BASIC_MAX_TARGETS = 2;
+
+/** v3.2 — 스킬 형태별 기본 최대 동시 타격 수 (균열 증강으로 크게 확장) */
+export function skillBaseMaxTargets(skill: Pick<DerivedSkill, 'shape' | 'kind' | 'chainAdd'>): number {
+  if (skill.shape === 'chain') return 3 + (skill.chainAdd ?? 0);
+  if (skill.shape === 'cone' || skill.shape === 'line' || skill.shape === 'beam' || skill.shape === 'dash') return 3;
+  if (skill.kind === 'ult') return 7;
+  return 4;
+}
+
 /** 상태의 슬롯(Q/W/E/R)에 장착된 스킬을 도출한다. */
 export function skillOfSlot(st: V3State, key: SkillKey): DerivedSkill | null {
   const slot = st.loadout[key];
@@ -514,7 +650,23 @@ export function skillOfSlot(st: V3State, key: SkillKey): DerivedSkill | null {
     const stack = st.supports[sid];
     sups.push({ id: sid, lv: stack?.lv ?? 1 });
   }
-  return deriveSkill(slot.gem, mainLv, sups);
+  const sk = deriveSkill(slot.gem, mainLv, sups);
+  if (!sk) return null;
+  // v3.2 — 장비 쿨타임 감소 옵션 반영
+  const gt = gearTotals(st);
+  const cdrPm = Math.min(6000, Math.round(gt.cdrPct * 100));
+  if (cdrPm > 0) return { ...sk, cdMs: Math.max(300, Math.round((sk.cdMs * (10000 - cdrPm)) / 10000)) };
+  return sk;
+}
+
+/** 스킬 속성에 해당하는 장비 속성피해 보너스(bp) */
+export function skillElemBonusPm(skill: Pick<DerivedSkill, 'vfx' | 'school'>, stats: DerivedStats): number {
+  const l = skill.vfx.layer;
+  if (l === 'flame' || l === 'meteor') return stats.elemPm.fire;
+  if (l === 'ice') return stats.elemPm.ice;
+  if (l === 'bolt') return stats.elemPm.bolt;
+  if (l === 'dark' || l === 'void') return stats.elemPm.dark;
+  return 0;
 }
 
 export function loadoutSkills(st: V3State): Record<SkillKey, DerivedSkill | null> {
@@ -546,9 +698,12 @@ export function castDamage(
   let total = 0;
   let anyCrit = false;
   let breakGain = 0;
+  const gearElemPm = skillElemBonusPm(skill, stats);
+  const gearBossPm = opts.isBoss ? stats.bossPm : 0;
   for (let i = 0; i < hits; i++) {
     let dmg = Math.max(1, Math.round((stats.atk * perMult) / 10000) - targetDfn);
     dmg = mulDiv(dmg, 920 + rng.below(161), 1000);
+    if (gearElemPm || gearBossPm) dmg = mulDiv(dmg, 10000 + gearElemPm + gearBossPm, 10000);
     if (opts.isBoss && skill.singlePm) dmg = mulDiv(dmg, 10000 + skill.singlePm, 10000);
     if (rng.below(10000) < critBp) {
       dmg = mulDiv(dmg, critMult, 10000);
@@ -583,12 +738,15 @@ export function estimateDps(stats: DerivedStats, st: V3State, targetDfn: number,
     const hits = Math.max(1, sk.hits);
     const per = sk.multPm / hits;
     let hit = Math.max(1, Math.round((stats.atk * per) / 10000) - targetDfn);
+    const gearAdd = skillElemBonusPm(sk, stats) + (isBoss ? stats.bossPm : 0);
+    if (gearAdd) hit = mulDiv(hit, 10000 + gearAdd, 10000);
     if (isBoss && sk.singlePm) hit = mulDiv(hit, 10000 + sk.singlePm, 10000);
     const cast = hit * hits * critExpectedMul(stats, sk);
     const dot = sk.dotPm ? (stats.atk * sk.dotPm) / 10000 : 0;
     dps += (cast + dot) / (sk.cdMs / 1000);
   }
-  const basicHit = Math.max(1, Math.round((stats.atk * BASIC_ATTACK_PM) / 10000) - targetDfn);
+  let basicHit = Math.max(1, Math.round((stats.atk * BASIC_ATTACK_PM) / 10000) - targetDfn);
+  if (isBoss && stats.bossPm) basicHit = mulDiv(basicHit, 10000 + stats.bossPm, 10000);
   dps += (basicHit * critExpectedMul(stats)) / (basicIntervalMs(stats) / 1000);
   return Math.max(1, dps);
 }
@@ -665,6 +823,8 @@ export interface HuntTickResult {
   manualBonus: number;
   /** 보너스 적용 전 기본 골드 */
   goldBase: number;
+  /** v3.2 일반 사냥터 장비 드랍 */
+  gearDrops: GearItem[];
 }
 
 /**
@@ -732,11 +892,23 @@ export function applyHuntTick(
   }
   if (lv >= MAX_LEVEL) xpNow = Math.min(xpNow, xpNeed(MAX_LEVEL));
 
-  const { drops, gems } = rollDrops(map, kills, rng, MANUAL_BONUS);
+  const dropMul = MANUAL_BONUS * (1 + (stats.dropPm ?? 0) / 10000);
+  const { drops, gems } = rollDrops(map, kills, rng, dropMul);
   for (const [k, v] of Object.entries(drops)) {
     if (k === 'shard' || k === 'essence' || k in DEFAULT_INV) st.inv[k] = (st.inv[k] ?? 0) + v;
   }
   for (const g of gems) addGemToState(st, g);
+  // v3.2 — 일반 사냥터: 낮은 확률로 일반~희귀 장비 + 소량의 강화석
+  const gearDrops: GearItem[] = [];
+  const gearChanceBp = Math.min(9000, Math.round((map.gearBp ?? 40) * (1 + (stats.dropPm ?? 0) / 10000)));
+  for (let i = 0; i < kills; i++) {
+    if (rngRoll(rng, gearChanceBp) && st.gear.length < GEAR_INV_CAP) {
+      const it = rollGear(rng, { tier: Math.min(5, Math.max(1, map.tier)), gradeWeights: huntGradeWeights(map.tier), boost: 1 });
+      st.gear.push(it);
+      gearDrops.push(it);
+    }
+    if (rngRoll(rng, 2500)) st.inv.gear_stone = (st.inv.gear_stone ?? 0) + 1;
+  }
   st.totals.kills += kills;
   questAdd(st, 'kills', kills);
 
@@ -765,6 +937,7 @@ export function applyHuntTick(
     dps: Math.round(dps),
     manualBonus: MANUAL_BONUS,
     goldBase: kills * map.gold,
+    gearDrops,
   };
 }
 
@@ -1277,6 +1450,460 @@ export function applyRushFinish(
     shard,
     essence,
     gems,
+  };
+}
+
+
+// --------------------------------------------------------------------------- v3.2 관문 해금
+export interface MapAccess {
+  mapId: string;
+  unlocked: boolean;
+  reason: 'OK' | 'LEVEL' | 'CONQUEST' | 'UNKNOWN';
+  level: number;
+  unlockLevel: number;
+  gateBossId: string | null;
+  gateBossName: string | null;
+}
+
+/** 사냥터 입장 가능 여부 — 레벨 자격 + (레거시 권한 또는 관문 보스 정복) */
+export function mapAccess(level: number, st: V3State, mapId: string): MapAccess {
+  const map = MAP_BY_ID[mapId];
+  if (!map) return { mapId, unlocked: false, reason: 'UNKNOWN', level, unlockLevel: 99, gateBossId: null, gateBossName: null };
+  const gateBoss = map.gateBossId ? V3_BOSSES.find((b) => b.id === map.gateBossId) ?? null : null;
+  const base = { mapId, level, unlockLevel: map.unlockLevel, gateBossId: gateBoss?.id ?? null, gateBossName: gateBoss?.name ?? null };
+  if (level < map.unlockLevel) return { ...base, unlocked: false, reason: 'LEVEL' };
+  if (!gateBoss) return { ...base, unlocked: true, reason: 'OK' };
+  if (st.conquests.includes(gateBoss.id) || st.legacyMaps.includes(map.id)) return { ...base, unlocked: true, reason: 'OK' };
+  return { ...base, unlocked: false, reason: 'CONQUEST' };
+}
+
+export function unlockedMapIds(level: number, st: V3State): string[] {
+  return V3_MAPS.filter((m) => mapAccess(level, st, m.id).unlocked).map((m) => m.id);
+}
+
+/**
+ * v3.1 이전 계정 마이그레이션 — 이미 레벨로 열어둔 지역 권한과 현재 체류 지역은 회수하지 않는다.
+ * 정복 업적(conquests)과 별도로 legacyMaps 에 영구 보존한다. 실제로 변동이 있으면 true.
+ */
+export function ensureGateSnapshot(level: number, st: V3State): boolean {
+  if (st.gateVer >= 2) return false;
+  const before = new Set(st.legacyMaps);
+  for (const m of V3_MAPS) if (level >= m.unlockLevel) st.legacyMaps.push(m.id);
+  if (MAP_BY_ID[st.mapId]) st.legacyMaps.push(st.mapId);
+  st.legacyMaps = Array.from(new Set(st.legacyMaps));
+  st.gateVer = 2;
+  return st.legacyMaps.length !== before.size;
+}
+
+/** 관문 보스 처치 업적 기록 */
+export function recordConquest(st: V3State, bossId: string): boolean {
+  if (st.conquests.includes(bossId)) return false;
+  st.conquests.push(bossId);
+  return true;
+}
+
+// --------------------------------------------------------------------------- 하나코 목표 1개 집중
+export interface NextObjective {
+  id: string;
+  kind: 'gate' | 'level' | 'quest' | 'rift';
+  title: string;
+  desc: string;
+  mapId?: string;
+  bossId?: string;
+  level?: number;
+  progress?: number;
+  need?: number;
+}
+
+/** 현재 캐릭터 상태에서 가장 중요한 다음 목표 1개만 반환한다. */
+export function nextObjective(level: number, st: V3State, opts: { riftCleared?: number } = {}): NextObjective {
+  for (const m of V3_MAPS) {
+    const acc = mapAccess(level, st, m.id);
+    if (acc.unlocked) continue;
+    if (acc.reason === 'LEVEL') {
+      return {
+        id: `level:${m.id}`,
+        kind: 'level',
+        title: `Lv.${m.unlockLevel} 달성 — ${m.name} 도전 자격`,
+        desc: `현재 Lv.${level} · ${m.unlockLevel - level}레벨 남음. 사냥·균열로 경험치를 모으세요.`,
+        mapId: m.id,
+        level: m.unlockLevel,
+        progress: level,
+        need: m.unlockLevel,
+      };
+    }
+    return {
+      id: `gate:${acc.gateBossId}`,
+      kind: 'gate',
+      title: `관문 격파 — ${acc.gateBossName}`,
+      desc: `${acc.gateBossName}을(를) 처치하면 ${m.name}이 열립니다. (Lv.${m.unlockLevel} 자격 충족)`,
+      mapId: m.id,
+      bossId: acc.gateBossId ?? undefined,
+    };
+  }
+  const qv = questViews(st).find((q) => q.current);
+  if (qv && !qv.done) return { id: `quest:${qv.id}`, kind: 'quest', title: `${qv.step}. ${qv.title}`, desc: `${qv.desc} (${qv.progress}/${qv.need})`, progress: qv.progress, need: qv.need };
+  if (qv && qv.done) return { id: `quest:${qv.id}`, kind: 'quest', title: `보상 받기 — ${qv.title}`, desc: '하나코의 가이드 보상을 받으세요.', progress: qv.need, need: qv.need };
+  const cleared = Math.max(0, Math.min(RIFT_MAX_STAGE, Math.floor(opts.riftCleared ?? 0)));
+  if (cleared < RIFT_MAX_STAGE) {
+    const nextStage = cleared + 1;
+    return {
+      id: `rift:${nextStage}`,
+      kind: 'rift',
+      title: `《심연의 균열》 ${nextStage}단 돌파`,
+      desc: cleared > 0 ? `${cleared}단 클리어 완료 — ${nextStage}단 보스에게서 더 높은 등급 장비를 노리세요.` : '3분 안에 보스를 격파해 희귀~전설 장비를 파밍하세요.',
+      progress: cleared,
+      need: nextStage,
+    };
+  }
+  return { id: 'rift:max', kind: 'rift', title: '《심연의 균열》 100단 최단 기록 갱신', desc: '100단을 더 빠르게 클리어해 유저 랭킹 1위를 노리세요.' };
+}
+
+// --------------------------------------------------------------------------- v3.2 장비 조작
+export interface GearEquipOutcome {
+  ok: boolean;
+  error?: string;
+  slot?: GearSlot;
+  item?: GearItem;
+  replaced?: GearItem | null;
+}
+
+export function equipGear(st: V3State, id: string): GearEquipOutcome {
+  const item = st.gear.find((g) => g.id === id);
+  if (!item) return { ok: false, error: 'NO_GEAR' };
+  const prevId = st.gearEquipped[item.slot];
+  const replaced = prevId ? st.gear.find((g) => g.id === prevId) ?? null : null;
+  if (prevId === id) return { ok: true, slot: item.slot, item, replaced };
+  st.gearEquipped[item.slot] = id;
+  return { ok: true, slot: item.slot, item, replaced };
+}
+
+export function unequipGear(st: V3State, slot: GearSlot): { ok: boolean; error?: string } {
+  if (!GEAR_SLOT_IDS.includes(slot)) return { ok: false, error: 'BAD_SLOT' };
+  st.gearEquipped[slot] = null;
+  return { ok: true };
+}
+
+function equippedIdSet(st: V3State): Set<string> {
+  return new Set(Object.values(st.gearEquipped ?? {}).filter((x): x is string => Boolean(x)));
+}
+
+export interface GearDismantleOutcome {
+  ok: boolean;
+  error?: string;
+  gold: number;
+  stones: number;
+  count: number;
+  ids: string[];
+}
+
+/** 지정 id 목록 중 장착되지 않은 장비를 분해해 골드·강화석 회수 */
+export function dismantleGear(st: V3State, ids: string[]): GearDismantleOutcome {
+  const eq = equippedIdSet(st);
+  const want = new Set(ids);
+  const targets = st.gear.filter((g) => want.has(g.id) && !eq.has(g.id));
+  if (!targets.length) return { ok: false, error: 'NO_TARGET', gold: 0, stones: 0, count: 0, ids: [] };
+  let gold = 0;
+  let stones = 0;
+  for (const it of targets) {
+    const v = dismantleValue(it);
+    gold += v.gold;
+    stones += v.stones;
+  }
+  st.gear = st.gear.filter((g) => !targets.some((t) => t.id === g.id));
+  st.inv.gear_stone = (st.inv.gear_stone ?? 0) + stones;
+  return { ok: true, gold, stones, count: targets.length, ids: targets.map((t) => t.id) };
+}
+
+/** 미장착 일반·희귀 장비 일괄 분해 */
+export function dismantleLowGear(st: V3State): GearDismantleOutcome {
+  const eq = equippedIdSet(st);
+  const ids = st.gear.filter((g) => !eq.has(g.id) && (g.grade === 'common' || g.grade === 'rare')).map((g) => g.id);
+  if (!ids.length) return { ok: false, error: 'NO_TARGET', gold: 0, stones: 0, count: 0, ids: [] };
+  return dismantleGear(st, ids);
+}
+
+export interface GearEnhanceOutcome {
+  ok: boolean;
+  error?: string;
+  item?: GearItem;
+  next?: number;
+  goldCost?: number;
+  stoneCost?: number;
+}
+
+/** 강화 비용 미리보기(변경 없음) */
+export function gearEnhanceInfo(st: V3State, id: string): GearEnhanceOutcome {
+  const item = st.gear.find((g) => g.id === id);
+  if (!item) return { ok: false, error: 'NO_GEAR' };
+  const c = gearEnhanceCost(item);
+  if (!c) return { ok: false, error: 'MAX_LEVEL', item, next: GEAR_MAX_ENHANCE };
+  if ((st.inv.gear_stone ?? 0) < c.stones) return { ok: false, error: 'NEED_STONE', item, next: c.next, goldCost: c.gold, stoneCost: c.stones };
+  return { ok: true, item, next: c.next, goldCost: c.gold, stoneCost: c.stones };
+}
+
+/** 강화 적용 — 강화석은 여기서 차감, 골드는 서버가 characters.gold 에서 차감한다. */
+export function applyGearEnhance(st: V3State, id: string): GearEnhanceOutcome {
+  const info = gearEnhanceInfo(st, id);
+  if (!info.ok) return info;
+  const item = st.gear.find((g) => g.id === id)!;
+  st.inv.gear_stone = (st.inv.gear_stone ?? 0) - (info.stoneCost ?? 0);
+  item.enhance = Math.min(GEAR_MAX_ENHANCE, item.enhance + 1);
+  return { ok: true, item, next: info.next, goldCost: info.goldCost, stoneCost: info.stoneCost };
+}
+
+export interface GearComparison {
+  slot: GearSlot;
+  current: GearItem | null;
+  candidate: GearItem;
+  powerDelta: number;
+  /** 레벨을 넘기면 실제 CP 변화량(없으면 null) */
+  cpDelta: number | null;
+  optionDiffs: { k: string; label: string; cur: number; next: number; delta: number }[];
+}
+
+/** 현재 장착 장비와 후보 장비 비교(전투력·옵션별 차이) */
+export function compareGear(st: V3State, candidate: GearItem, level?: number, nowMs = 0): GearComparison {
+  const curId = st.gearEquipped[candidate.slot];
+  const current = curId ? st.gear.find((g) => g.id === curId) ?? null : null;
+  const mapOf = (it: GearItem | null): Record<string, number> => {
+    const m: Record<string, number> = {};
+    if (it) for (const o of it.opts.length ? gearEffectiveOptsList(it) : []) m[o.k] = o.v;
+    return m;
+  };
+  const curMap = mapOf(current);
+  const nextMap = mapOf(candidate);
+  const keys = Array.from(new Set([...Object.keys(curMap), ...Object.keys(nextMap)]));
+  const optionDiffs = keys.map((k) => ({
+    k,
+    label: (GEAR_OPTION_LABELS as Record<string, string>)[k] ?? k,
+    cur: curMap[k] ?? 0,
+    next: nextMap[k] ?? 0,
+    delta: Math.round(((nextMap[k] ?? 0) - (curMap[k] ?? 0)) * 10) / 10,
+  }));
+  let cpDelta: number | null = null;
+  if (level !== undefined && Number.isFinite(level)) {
+    const before = deriveStats(level, st, nowMs).cp;
+    const alt: V3State = { ...st, gearEquipped: { ...st.gearEquipped, [candidate.slot]: candidate.id } };
+    cpDelta = deriveStats(level, alt, nowMs).cp - before;
+  }
+  return {
+    slot: candidate.slot,
+    current,
+    candidate,
+    powerDelta: gearPower(candidate) - (current ? gearPower(current) : 0),
+    cpDelta,
+    optionDiffs,
+  };
+}
+
+// compareGear 내부용
+const GEAR_OPTION_LABELS: Record<string, string> = Object.fromEntries(Object.values(GEAR_OPT_BY_KEY).map((o) => [o.key, o.label]));
+function gearEffectiveOptsList(it: GearItem): GearItem['opts'] {
+  return gearEffectiveOpts(it);
+}
+
+// --------------------------------------------------------------------------- v3.2 《심연의 균열》 1~100단 정산
+export interface RiftFinishInput {
+  stage?: number;
+  durationMs?: number;
+  kills?: number;
+  maxCombo?: number;
+  totalDamage?: number;
+  avgDps?: number;
+  bossKilled?: boolean;
+  manual?: boolean;
+  level?: number;
+  augments?: string[];
+  skills?: { slot?: string; id?: string; name?: string; dmg?: number }[];
+}
+
+export interface RiftFinishOutcome {
+  ok: boolean;
+  error?: string;
+  stage: number;
+  cleared: boolean;
+  clamped: boolean;
+  durationMs: number;
+  /** 보스 격파 시 클리어 타임(ms). 실패 시 null */
+  clearMs: number | null;
+  clearTimeText: string | null;
+  kills: number;
+  maxCombo: number;
+  avgDps: number;
+  totalDamage: number;
+  manual: boolean;
+  score: number;
+  gold: number;
+  shard: number;
+  essence: number;
+  gems: string[];
+  gearDrops: GearItem[];
+  /** 기존 최고 클리어 단수 / 이번에 새 단수를 열었는지 */
+  prevMaxCleared: number;
+  newStageCleared: boolean;
+}
+
+/** 균열 단수 도전 자격 — 1단부터, 이전 단수 클리어 시 다음 단수 해금 */
+export function riftStageUnlocked(maxClearedStage: number, stage: number): boolean {
+  const s = Math.floor(stage);
+  if (!Number.isFinite(s) || s < 1 || s > RIFT_MAX_STAGE) return false;
+  return s <= Math.max(0, maxClearedStage) + 1;
+}
+
+/**
+ * 《심연의 균열》 종료 정산(서버 권위·순수 함수).
+ * - 단수 1~100, 직전 단수까지만 도전 가능(STAGE_LOCKED).
+ * - 클리어 타임은 보스가 나오는 RIFT_BOSS_AT_MS 이후 ~ 3분 이내만 인정(BAD_CLEAR_TIME).
+ * - 처치·피해·콤보는 서버 추정 상한으로 보정(보정 시 보상 절반).
+ * - 단수에 비례해 골드·정수·조각과 장비 드랍 등급/수치가 크게 상승(- 낙폭/옵션 boost).
+ */
+export function applyRiftFinish(
+  st: V3State,
+  level: number,
+  stats: DerivedStats,
+  input: RiftFinishInput,
+  rng: Rng,
+  _nowMs: number,
+  maxClearedStage: number,
+): RiftFinishOutcome {
+  const zero = (stage: number): RiftFinishOutcome => ({
+    ok: false,
+    stage,
+    cleared: false,
+    clamped: false,
+    durationMs: 0,
+    clearMs: null,
+    clearTimeText: null,
+    kills: 0,
+    maxCombo: 0,
+    avgDps: 0,
+    totalDamage: 0,
+    manual: false,
+    score: 0,
+    gold: 0,
+    shard: 0,
+    essence: 0,
+    gems: [],
+    gearDrops: [],
+    prevMaxCleared: Math.max(0, maxClearedStage),
+    newStageCleared: false,
+  });
+  const stage = Math.floor(Number(input.stage ?? 1));
+  if (!Number.isFinite(stage) || stage < 1 || stage > RIFT_MAX_STAGE) return { ...zero(stage || 0), error: 'BAD_STAGE' };
+  const prevMax = Math.max(0, Math.min(RIFT_MAX_STAGE, Math.floor(maxClearedStage || 0)));
+  if (stage > prevMax + 1) return { ...zero(stage), error: 'STAGE_LOCKED' };
+  const bossKilled = Boolean(input.bossKilled);
+  const manual = Boolean(input.manual);
+  const rawDur = Number(input.durationMs ?? 0) || 0;
+  if (!Number.isFinite(rawDur) || rawDur <= 0) return { ...zero(stage), error: 'TOO_SHORT' };
+  if (bossKilled) {
+    // 비정상 클리어 타임 차단: 보스 출현 전 격파 불가, 3분 초과 불가
+    if (rawDur < RIFT_MIN_CLEAR_MS) return { ...zero(stage), error: 'BAD_CLEAR_TIME' };
+    if (rawDur > RIFT_DURATION_MS + 3000) return { ...zero(stage), error: 'BAD_CLEAR_TIME' };
+  } else if (rawDur < 10_000) {
+    return { ...zero(stage), error: 'TOO_SHORT' };
+  }
+  let clamped = false;
+  const durMs = Math.round(Math.min(RIFT_DURATION_MS, rawDur));
+  if (rawDur > RIFT_DURATION_MS + 1000) clamped = true;
+  const durSec = durMs / 1000;
+  const scale = riftStageScale(stage);
+  const maxDps = Math.max(1, estimateDps(stats, st, 0, bossKilled));
+  const augFactor = 3.0;
+  const maxDamage = maxDps * durSec * augFactor * (1 + stage * 0.03) + 2000;
+  let totalDamage = Math.max(0, Number(input.totalDamage ?? 0) || 0);
+  if (totalDamage > maxDamage) {
+    totalDamage = maxDamage;
+    clamped = true;
+  }
+  const maxKills = Math.ceil(rushMaxKills(stats, st, durMs) * (1 + stage * 0.04));
+  let kills = Math.max(0, Math.floor(Number(input.kills ?? 0) || 0));
+  if (kills > maxKills) {
+    kills = maxKills;
+    clamped = true;
+  }
+  let maxCombo = Math.max(0, Math.floor(Number(input.maxCombo ?? 0) || 0));
+  if (maxCombo > kills) {
+    maxCombo = kills;
+    clamped = true;
+  }
+  const avgDps = Math.min(Math.round(maxDps * augFactor * (1 + stage * 0.03)), Math.round(totalDamage / Math.max(1, durSec)));
+  const augIds = Array.isArray(input.augments) ? input.augments.filter((a) => typeof a === 'string' && RUSH_AUGMENT_BY_ID[a]).slice(0, 60) : [];
+  const augCount: Record<string, number> = {};
+  for (const a of augIds) augCount[a] = (augCount[a] ?? 0) + 1;
+  for (const [a, n] of Object.entries(augCount)) {
+    if (n > RUSH_AUGMENT_BY_ID[a].max) clamped = true;
+  }
+
+  const mult = (manual ? 1.35 : 1) * (clamped ? 0.5 : 1);
+  const gold = Math.round((kills * (RUSH_BASE_GOLD + level * 1.5) + (bossKilled ? 500 + stage * 120 : 0) + Math.min(maxCombo, 300) * 2) * scale.goldMul * mult);
+  let shard = 0;
+  let essence = bossKilled ? Math.min(200, 20 + Math.floor(stage * 1.5)) : 0;
+  const gems: string[] = [];
+  const rareMains = Object.values(MAIN_GEM_BY_ID).filter((g) => g.school !== 'ult' && g.rarity !== 'basic');
+  const rareSups = Object.values(SUPPORT_GEM_BY_ID).filter((g) => g.rarity !== 'basic');
+  for (let i = 0; i < kills; i++) {
+    if (rngRoll(rng, Math.min(4000, Math.round((160 + stage * 12) * mult)))) shard += 1;
+    if (rngRoll(rng, Math.round(90 * mult)) && gems.length < 4) {
+      const pool = rng.below(2) === 0 ? rareMains : rareSups;
+      if (pool.length) gems.push(pool[rng.below(pool.length)].id);
+    }
+    if (rngRoll(rng, 400)) essence += 1;
+  }
+  if (bossKilled) shard += 1 + Math.floor(stage / 15);
+
+  // v3.2 — 균열 장비 드랍: 보스 격파 시 확정, 단수에 비례해 등급·수치·수량 상승
+  const gearDrops: GearItem[] = [];
+  const tier = riftGearTier(stage);
+  const weights = riftGradeWeights(stage);
+  const boost = 1 + stage * 0.015;
+  let rolls = 0;
+  if (bossKilled) {
+    rolls = 1 + (stage >= 10 ? 1 : 0) + (stage >= 30 ? 1 : 0) + (stage >= 60 ? 1 : 0);
+    if (rngRoll(rng, Math.min(9000, 2200 + stage * 30))) rolls += 1;
+    const dropAug = Math.min(4, augCount.drop ?? 0);
+    for (let i = 0; i < dropAug; i++) if (rngRoll(rng, 1200)) rolls += 1;
+  } else if (rngRoll(rng, Math.min(5000, 500 + stage * 20))) {
+    rolls = 1;
+  }
+  for (let i = 0; i < rolls; i++) {
+    if (st.gear.length >= GEAR_INV_CAP) break;
+    const it = rollGear(rng, { tier, gradeWeights: weights, boost });
+    st.gear.push(it);
+    gearDrops.push(it);
+  }
+
+  const score = Math.round(kills * 100 + (bossKilled ? 5000 : 0) + stage * 3000 + avgDps * 0.5 + maxCombo * 5);
+  if (shard > 0) st.inv.shard = (st.inv.shard ?? 0) + shard;
+  if (essence > 0) st.inv.essence = (st.inv.essence ?? 0) + essence;
+  for (const g of gems) addGemToState(st, g);
+  st.totals.kills += kills;
+  questAdd(st, 'kills', kills);
+  if (bossKilled) questAdd(st, 'riftClear', 1);
+
+  const clearMs = bossKilled ? durMs : null;
+  return {
+    ok: true,
+    stage,
+    cleared: bossKilled,
+    clamped,
+    durationMs: durMs,
+    clearMs,
+    clearTimeText: clearMs !== null ? formatClearTime(clearMs) : null,
+    kills,
+    maxCombo,
+    avgDps,
+    totalDamage: Math.round(totalDamage),
+    manual,
+    score,
+    gold,
+    shard,
+    essence,
+    gems,
+    gearDrops,
+    prevMaxCleared: prevMax,
+    newStageCleared: bossKilled && stage > prevMax,
   };
 }
 

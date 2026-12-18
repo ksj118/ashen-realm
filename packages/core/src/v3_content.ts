@@ -11,7 +11,7 @@
  *  - 사냥터 5곳(달토끼식 사선 탑뷰 몹몰이) + 보스 3종(장판 텔레그래프·브레이크 게이지)
  */
 
-export const V3_VERSION = 'ashen-v3.1';
+export const V3_VERSION = 'ashen-v3.2';
 
 // --------------------------------------------------------------------------- 등급·공통
 export type Grade = 'D' | 'C' | 'B' | 'A';
@@ -373,6 +373,12 @@ export interface V3MapDef {
   /** 고티어 사냥터: 물약 1개로 버티는 시간(초). 0 = 안전 지대 */
   potionSec: number;
   bossId?: string;
+  /** v3.2 — 이 사냥터에 입장하려면 먼저 처치해야 하는 관문 보스 id (달빛 초원은 없음) */
+  gateBossId?: string;
+  /** v3.2 — 일반 사냥터 장비 드랍 확률(bp per kill) */
+  gearBp: number;
+  /** v3.2 — 잠긴 지역 카드에 표시할 해금 보상 미리보기 */
+  preview: { gearTier: string; gem: string; boss: string };
   fishingSpot: { x: number; y: number };
   huntingSpot: { x: number; y: number };
   drop: MapDropRates;
@@ -400,6 +406,8 @@ export const V3_MAPS: V3MapDef[] = [
     gold: 15,
     xp: 12,
     potionSec: 0,
+    gearBp: 45,
+    preview: { gearTier: 'T1 장비 (일반~희귀)', gem: '기본·희귀 스킬잼 (희귀 0.2%)', boss: '관문 보스 · 초원의 수호골렘 (Lv.8) → 붉은 폐광 해금' },
     fishingSpot: { x: 250, y: 660 },
     huntingSpot: { x: 1150, y: 250 },
     drop: { shardBp: 6, mainRareBp: 2, mainEpicBp: 1, supRareBp: 3, supEpicBp: 1, essenceBp: 100 },
@@ -426,6 +434,9 @@ export const V3_MAPS: V3MapDef[] = [
     gold: 52,
     xp: 34,
     potionSec: 60,
+    gateBossId: 'boss_gate_meadow',
+    gearBp: 62,
+    preview: { gearTier: 'T2 장비 (일반~희귀 우세)', gem: '희귀 스킬잼 드랍률 ↑ (0.3%)', boss: '관문 보스 · 폐광의 광부왕 (Lv.20) → 서리 신전 해금' },
     fishingSpot: { x: 220, y: 640 },
     huntingSpot: { x: 1160, y: 280 },
     drop: { shardBp: 8, mainRareBp: 3, mainEpicBp: 1, supRareBp: 4, supEpicBp: 2, essenceBp: 150 },
@@ -453,6 +464,9 @@ export const V3_MAPS: V3MapDef[] = [
     xp: 110,
     potionSec: 45,
     bossId: 'boss_knight',
+    gateBossId: 'boss_gate_mine',
+    gearBp: 80,
+    preview: { gearTier: 'T3 장비 (희귀~영웅)', gem: '희귀·영웅 스킬잼 드랍', boss: '관문 보스 · 심연의 마왕 기사 (Lv.35) → 심연 폐광 해금' },
     fishingSpot: { x: 240, y: 660 },
     huntingSpot: { x: 1170, y: 260 },
     drop: { shardBp: 10, mainRareBp: 4, mainEpicBp: 2, supRareBp: 5, supEpicBp: 2, essenceBp: 200 },
@@ -480,6 +494,9 @@ export const V3_MAPS: V3MapDef[] = [
     xp: 380,
     potionSec: 30,
     bossId: 'boss_dragon',
+    gateBossId: 'boss_knight',
+    gearBp: 98,
+    preview: { gearTier: 'T4 장비 (영웅~전설)', gem: '영웅 스킬잼 드랍률 ↑', boss: '관문 보스 · 적흑의 화염 비룡 (Lv.55) → 서리 왕좌 해금' },
     fishingSpot: { x: 230, y: 650 },
     huntingSpot: { x: 1160, y: 270 },
     drop: { shardBp: 12, mainRareBp: 5, mainEpicBp: 2, supRareBp: 6, supEpicBp: 3, essenceBp: 250 },
@@ -507,6 +524,9 @@ export const V3_MAPS: V3MapDef[] = [
     xp: 1300,
     potionSec: 20,
     bossId: 'boss_lich',
+    gateBossId: 'boss_dragon',
+    gearBp: 118,
+    preview: { gearTier: 'T5 장비 (전설 중심)', gem: '영웅 스킬잼·희귀 보조잼', boss: '최종 보스 · 냉기의 여왕 리치 (Lv.55)' },
     fishingSpot: { x: 240, y: 660 },
     huntingSpot: { x: 1180, y: 260 },
     drop: { shardBp: 15, mainRareBp: 6, mainEpicBp: 3, supRareBp: 7, supEpicBp: 3, essenceBp: 300 },
@@ -561,20 +581,81 @@ export interface V3BossDef {
   guaranteedRare: number;
   dropShard: number;
   accent: string;
+  /** v3.2 — 처치 시 개방되는 다음 지역 id (관문 보스) */
+  gateTo?: string;
+  /** v3.2 — 관문 해금용 엘리트/보스 여부 */
+  isGate?: boolean;
 }
 
 export const V3_BOSSES: V3BossDef[] = [
+  // ── v3.2 관문 보스: 레벨은 도전 자격일 뿐, 직접 처치해야 다음 사냥터가 열린다 ──
+  {
+    id: 'boss_gate_meadow',
+    name: '초원의 수호골렘',
+    subtitle: '달빛 초원의 관문을 지키는 룬 골렘',
+    sprite: 'boss_knight',
+    mapId: 'meadow',
+    unlockLevel: 8,
+    hp: 26000,
+    dfn: 10,
+    gold: 9000,
+    essence: 10,
+    breakMax: 800,
+    breakMs: 4000,
+    breakTakenPm: 15000,
+    title: '붉은 폐광의 문을 연 자',
+    gimmick: '원형 강타와 부채꼴 돌진을 피하고 브레이크 타임에 폭딜하라.',
+    patterns: [
+      { id: 'gm_slam', name: '대지 강타', shape: 'circle', size: 140, angle: 0, telegraphMs: 1250, recoverMs: 950, dmgPct: 2000, target: 'player' },
+      { id: 'gm_sweep', name: '룬 베기', shape: 'cone', size: 300, angle: 70, telegraphMs: 1100, recoverMs: 900, dmgPct: 2200, target: 'aim' },
+      { id: 'gm_rush', name: '관문 돌진', shape: 'line', size: 420, angle: 95, telegraphMs: 950, recoverMs: 850, dmgPct: 1900, target: 'aim' },
+    ],
+    guaranteedRare: 1,
+    dropShard: 1,
+    accent: '#7fe0a0',
+    gateTo: 'mine',
+    isGate: true,
+  },
+  {
+    id: 'boss_gate_mine',
+    name: '폐광의 광부왕',
+    subtitle: '붉은 수정에 물든 폐광의 지배자',
+    sprite: 'boss_dragon',
+    mapId: 'mine',
+    unlockLevel: 20,
+    hp: 170000,
+    dfn: 42,
+    gold: 26000,
+    essence: 16,
+    breakMax: 1000,
+    breakMs: 4500,
+    breakTakenPm: 15000,
+    title: '서리 신전의 문을 연 자',
+    gimmick: '붉은 수정 폭발과 부채꼴 참격이 번갈아 온다. 브레이크 게이지를 빠르게 채우자.',
+    patterns: [
+      { id: 'gn_blast', name: '수정 폭발', shape: 'circle', size: 160, angle: 0, telegraphMs: 1150, recoverMs: 850, dmgPct: 2100, target: 'player' },
+      { id: 'gn_cleave', name: '곡괭이 휘두르기', shape: 'cone', size: 350, angle: 65, telegraphMs: 1100, recoverMs: 850, dmgPct: 2350, target: 'aim' },
+      { id: 'gn_line', name: '갱도 돌파', shape: 'line', size: 470, angle: 105, telegraphMs: 980, recoverMs: 820, dmgPct: 2150, target: 'aim' },
+    ],
+    guaranteedRare: 1,
+    dropShard: 2,
+    accent: '#ff9a6a',
+    gateTo: 'ice',
+    isGate: true,
+  },
   {
     id: 'boss_knight',
     name: '심연의 마왕 기사',
     subtitle: '붉은 뿔의 타락 기사',
     sprite: 'boss_knight',
     mapId: 'ice',
-    unlockLevel: 15,
-    hp: 60000,
-    dfn: 25,
-    gold: 12000,
-    essence: 12,
+    unlockLevel: 35,
+    hp: 620000,
+    dfn: 110,
+    gold: 42000,
+    essence: 18,
+    gateTo: 'abyss_mine',
+    isGate: true,
     breakMax: 1000,
     breakMs: 4500,
     breakTakenPm: 15000,
@@ -595,11 +676,13 @@ export const V3_BOSSES: V3BossDef[] = [
     subtitle: '폐광 깊은 곳의 주인',
     sprite: 'boss_dragon',
     mapId: 'abyss_mine',
-    unlockLevel: 32,
-    hp: 500000,
-    dfn: 110,
-    gold: 90000,
-    essence: 40,
+    unlockLevel: 55,
+    hp: 3200000,
+    dfn: 300,
+    gold: 240000,
+    essence: 70,
+    gateTo: 'ice_throne',
+    isGate: true,
     breakMax: 1200,
     breakMs: 5000,
     breakTakenPm: 16000,
@@ -620,11 +703,11 @@ export const V3_BOSSES: V3BossDef[] = [
     subtitle: '서리 왕좌의 지배자',
     sprite: 'boss_lich',
     mapId: 'ice_throne',
-    unlockLevel: 52,
-    hp: 2500000,
-    dfn: 320,
-    gold: 420000,
-    essence: 120,
+    unlockLevel: 55,
+    hp: 8000000,
+    dfn: 600,
+    gold: 900000,
+    essence: 220,
     breakMax: 1500,
     breakMs: 5500,
     breakTakenPm: 17000,
@@ -689,7 +772,7 @@ export const BUFF_DEF_PM = 1500;
 export const BUFF_HASTE_PM = 1200;
 
 // --------------------------------------------------------------------------- 아이템 카탈로그(거래소·인벤토리)
-export type ItemKind = 'main' | 'support' | 'shard' | 'essence' | 'ticket_down' | 'ticket_guard' | 'potion_hp' | 'buff_atk' | 'buff_def' | 'buff_haste' | 'fish' | 'meat';
+export type ItemKind = 'main' | 'support' | 'shard' | 'essence' | 'ticket_down' | 'ticket_guard' | 'potion_hp' | 'buff_atk' | 'buff_def' | 'buff_haste' | 'fish' | 'meat' | 'gear_stone';
 
 export interface ItemDef {
   id: string;
@@ -732,6 +815,7 @@ export const V3_ITEMS: ItemDef[] = [
   { id: 'buff_atk', kind: 'buff_atk', name: '공격의 비약', basePrice: 1400, tradable: true, icon: '⚔', desc: '10분간 공격력 +15%.' },
   { id: 'buff_def', kind: 'buff_def', name: '수호의 비약', basePrice: 1400, tradable: true, icon: '🛡', desc: '10분간 생명력·방어력 +15%.' },
   { id: 'buff_haste', kind: 'buff_haste', name: '신속의 비약', basePrice: 1800, tradable: true, icon: '⚡', desc: '10분간 공격속도 +12%.' },
+  { id: 'gear_stone', kind: 'gear_stone', name: '강화석', basePrice: 700, tradable: true, icon: '🔨', desc: '장비 강화·세공에 쓰이는 재화. 장비 분해와 사냥·균열로 얻는다.' },
   { id: 'fish', kind: 'fish', name: '물고기', basePrice: 60, tradable: true, icon: '🐟', desc: '낚시로 얻는 재료. 물약·비약 제작에 쓴다.' },
   { id: 'meat', kind: 'meat', name: '사냥고기', basePrice: 60, tradable: true, icon: '🍖', desc: '밀렵으로 얻는 재료. 물약·비약 제작에 쓴다.' },
 ];
@@ -825,7 +909,7 @@ export interface RushAugmentDef {
 export const RUSH_AUGMENTS: RushAugmentDef[] = [
   { id: 'dmg', name: '마력 주입', tag: '공격', desc: '모든 피해 +15%', max: 8 },
   { id: 'cdm', name: '신속 시전', tag: '쿨감', desc: '스킬 재사용 대기 -12%', max: 6 },
-  { id: 'aoe', name: '광역 확장', tag: '범위', desc: '스킬 범위 +15%', max: 6 },
+  { id: 'aoe', name: '광역 확장', tag: '범위', desc: '스킬 범위 +20%', max: 6 },
   { id: 'aspd', name: '연속 베기', tag: '공속', desc: '기본 공격 속도 +15%', max: 6 },
   { id: 'crit', name: '급소 노림', tag: '치명', desc: '치명타 확률 +8%p', max: 6 },
   { id: 'critdmg', name: '일격 필살', tag: '치명', desc: '치명타 피해 +25%', max: 6 },
@@ -835,5 +919,72 @@ export const RUSH_AUGMENTS: RushAugmentDef[] = [
   { id: 'gold', name: '욕심쟁이', tag: '보상', desc: '골드 획득 +25%', max: 4 },
   { id: 'ultcd', name: '궁극기 공명', tag: '궁극', desc: '궁극기 재사용 대기 -18%', max: 4 },
   { id: 'breakdmg', name: '파쇄의 일격', tag: '브레이크', desc: '브레이크 게이지 피해 +30%', max: 4 },
+  // ── v3.2 증강 확장 (12 → 26종): 스탯% 외 빌드 조합형 ──
+  { id: 'chain', name: '연쇄 벼락', tag: '번개', desc: '모든 스킬 적중 시 주변 2마리에게 번개 연쇄 (피해 35%)', max: 4 },
+  { id: 'burn', name: '화상 폭발', tag: '화염', desc: '적중한 적을 태우고, 불타는 적 처치 시 주변 폭발 (+30% 화상 피해)', max: 4 },
+  { id: 'shatter', name: '빙결 파쇄', tag: '빙결', desc: '빙결·둔화된 적에게 주는 피해 +20%', max: 4 },
+  { id: 'swordwave', name: '검기 폭풍', tag: '검술', desc: '검술 스킬 범위 2배, 피해 +10%', max: 1 },
+  { id: 'bosshunter', name: '보스 사냥꾼', tag: '보스', desc: '보스·엘리트에게 주는 피해 +20%', max: 5 },
+  { id: 'critchain', name: '치명 연쇄', tag: '치명', desc: '치명타 시 주변 적에게 30% 피해가 번진다', max: 4 },
+  { id: 'cdengine', name: '쿨 회전', tag: '쿨감', desc: '스킬 시전 시 다른 스킬 쿨타임 -0.25초', max: 4 },
+  { id: 'element', name: '원소 융합', tag: '속성', desc: '모든 속성 피해 +18%', max: 4 },
+  { id: 'hp', name: '강철 육체', tag: '생존', desc: '최대 생명력 +12% (즉시 적용)', max: 5 },
+  { id: 'shield', name: '수정 보호막', tag: '생존', desc: '8초마다 피격 1회 무효 + 최대 생명력 4% 회복', max: 3 },
+  { id: 'drop', name: '행운의 손', tag: '보상', desc: '골드 +10%, 균열 장비 드랍 확률 +12%', max: 4 },
+  { id: 'rage', name: '분노 폭발', tag: '공격', desc: '처치할 때마다 3초간 피해 +8% (최대 5중첩)', max: 4 },
+  { id: 'first', name: '선제공격', tag: '공격', desc: '적중 시 15% 확률로 50% 피해 추가 타격', max: 4 },
+  { id: 'execute', name: '단죄', tag: '처형', desc: '생명력 30% 이하의 적에게 주는 피해 +35%', max: 4 },
+  { id: 'targets', name: '다중 타격', tag: '범위', desc: '모든 스킬 최대 타격 수 +3마리', max: 4 },
+  { id: 'extrahit', name: '연속 참격', tag: '검술', desc: '참격·투사체 1회 추가 적중(+60% 피해) · 최대 타격 수 +1', max: 3 },
 ];
 export const RUSH_AUGMENT_BY_ID: Record<string, RushAugmentDef> = Object.fromEntries(RUSH_AUGMENTS.map((a) => [a.id, a]));
+
+
+// --------------------------------------------------------------------------- 《심연의 균열》 1~100단 (v3.2)
+export const RIFT_MAX_STAGE = 100;
+/** 3분 제한 */
+export const RIFT_DURATION_MS = 180_000;
+/** 균열 타임라인 — 0:25 엘리트 · 0:40 폭주 웨이브 · 0:55 보스 출현 → 보스 격파 시 클리어 */
+export const RIFT_ELITE_AT_MS = 25_000;
+export const RIFT_WAVE_AT_MS = 40_000;
+export const RIFT_BOSS_AT_MS = 55_000;
+/** 보스가 나오기 전 클리어는 불가능 — 서버 검증 하한(약간의 여유) */
+export const RIFT_MIN_CLEAR_MS = 54_000;
+
+export interface RiftStageScale {
+  hpMul: number;
+  dmgMul: number;
+  goldMul: number;
+  xpMul: number;
+}
+
+/** 단수 스케일링 — 몬스터 체력/공격력/보상 */
+export function riftStageScale(stage: number): RiftStageScale {
+  const s = Math.max(1, Math.min(RIFT_MAX_STAGE, Math.floor(stage)));
+  const k = s - 1;
+  const hpMul = 1 + 0.1 * k + 0.0008 * k * k;
+  const dmgMul = 1 + 0.022 * k;
+  const goldMul = 1 + 0.24 * k;
+  const xpMul = 1 + 0.12 * k;
+  return { hpMul: Math.round(hpMul * 1000) / 1000, dmgMul: Math.round(dmgMul * 1000) / 1000, goldMul: Math.round(goldMul * 1000) / 1000, xpMul: Math.round(xpMul * 1000) / 1000 };
+}
+
+/** NPC 고정 도전 기준 — 실제 유저 랭킹과 분리해서 표시한다 */
+export const RIFT_NPC_RECORDS: { name: string; title: string; stage: number; clearMs: number }[] = [
+  { name: '하나코', title: '아셴 렐름 운영 비서', stage: 5, clearMs: 163400 },
+  { name: '리아', title: '견습 마검사', stage: 12, clearMs: 148300 },
+  { name: '버건디 기사', title: '게임 채널의 수호자', stage: 25, clearMs: 131200 },
+  { name: '철벽의 카일', title: '강철 갑주 수집가', stage: 40, clearMs: 119800 },
+  { name: '심연의 추적자', title: '전설 장비 사냥꾼', stage: 60, clearMs: 104500 },
+  { name: '서리 왕좌의 그림자', title: '최고 기록 보유자', stage: 80, clearMs: 92300 },
+];
+
+/** 클리어 타임 표기: 01:42.3 */
+export function formatClearTime(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return '—';
+  const t = Math.max(0, Math.round(Number(ms)));
+  const m = Math.floor(t / 60000);
+  const s = Math.floor((t % 60000) / 1000);
+  const d = Math.floor((t % 1000) / 100);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${d}`;
+}

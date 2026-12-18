@@ -2,9 +2,12 @@ import type {
   CollectionInfo,
   DerivedSkill as CoreDerivedSkill,
   DerivedStats,
+  MapAccess,
+  NextObjective,
   QuestView,
   V3State,
 } from '../../../../packages/core/src/v3_rules';
+import type { GearItem, GearSlot, GearTotals } from '../../../../packages/core/src/v3_gear';
 
 export type DerivedSkill = CoreDerivedSkill;
 
@@ -58,5 +61,16 @@ export interface V3PublicState {
   totals: V3State['totals'];
   carryKillMs: number;
   carryPotionMs: number;
+  gear: GearItem[];
+  gearEquipped: Record<GearSlot, string | null>;
+  equippedGear: (GearItem | null)[];
+  gearTotals: GearTotals;
+  conquests: string[];
+  legacyMaps: string[];
+  gateVer: number;
+  mapAccess: Record<string, MapAccess>;
+  unlockedMaps: string[];
+  nextObjective: NextObjective;
+  bossHistory: V3State['bossHistory'];
   updatedAt: number;
 }

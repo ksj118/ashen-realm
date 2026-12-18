@@ -8,6 +8,23 @@ import * as VR from '../../../../packages/core/src/v3_rules';
 import * as A from '../../../../packages/core/src/arcade';
 import * as V3C from '../../../../packages/core/src/content_v3';
 import { MAIN_GEM_BY_ID, SUPPORT_GEM_BY_ID, V3_SKINS, SKIN_BY_ID, ITEM_BY_ID, V3_BOSSES, V3_MAPS, MAP_BY_ID, GRADE_PM, AWAKEN_PM_PER_STONE, LIFE_RECIPES, STAT_ENHANCE } from '../../../../packages/core/src/v3_content';
+import {
+  GEAR_GRADES,
+  GEAR_GRADE_BY_ID,
+  GEAR_SLOT_BY_ID,
+  GEAR_SLOTS,
+  dismantleValue,
+  gearBasePrice,
+  gearDisplayName,
+  gearEnhanceCost,
+  gearGradeLabel,
+  gearIconPath,
+  gearOptText,
+  gearPower,
+  riftGearTier,
+  riftGradeWeights,
+  type GearItem,
+} from '../../../../packages/core/src/v3_gear';
 import { api, getToken, setToken, apiBase, type CharacterView, type ApiError } from './api';
 import { loadV3Art, artUrl, type V3Art } from './art';
 import { V3World, type RushCard, type RushResult } from './world';
@@ -17,7 +34,7 @@ import { sfx } from './sfx';
 const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string): T[] => Array.from(document.querySelectorAll(sel)) as T[];
 
-type Tab = 'hunt' | 'skills' | 'skins' | 'enhance' | 'life' | 'market' | 'more';
+type Tab = 'hunt' | 'skills' | 'skins' | 'gear' | 'enhance' | 'life' | 'market' | 'more';
 
 let ch: CharacterView | null = null;
 let app: Application | null = null;
@@ -45,7 +62,7 @@ let shakeEnabled = true;
 let comboHideTimer = 0;
 let rushBannerTimer = 0;
 // 거래소 물품별 필터
-type MarketCat = 'all' | 'main' | 'support' | 'shard' | 'ticket' | 'misc';
+type MarketCat = 'all' | 'main' | 'support' | 'gear' | 'shard' | 'ticket' | 'misc';
 let marketCat: MarketCat = 'all';
 let marketQuery = '';
 let marketSort: 'new' | 'price_asc' | 'price_desc' = 'new';
@@ -61,6 +78,31 @@ let chatSince = Date.now() - 60_000;
 const chatMsgs: Record<string, unknown>[] = [];
 let chatTab: 'all' | 'guild' | 'trade' | 'system' = 'all';
 let broadcastTimer = 0;
+// v3.2 — 《심연의 균열》 · 장비 · 보스 실패 비교
+interface RiftBestData {
+  unlockedStage: number;
+  maxStage: number;
+  bestClearMs: number | null;
+  bestClearText: string | null;
+  stages: number;
+  npc: { name: string; title: string; stage: number; clearMs: number; clearText: string }[];
+  ranking: { rank: number; name: string; stage: number; clearMs: number; clearText: string; me: boolean }[];
+}
+let riftBestData: RiftBestData | null = null;
+let riftStageChoice = 1;
+let lastBossComparison: {
+  bossId?: string;
+  damagePct?: number;
+  remainingPct?: number;
+  prevDamagePct?: number | null;
+  deltaPp?: number | null;
+  surviveMs?: number;
+  attempts?: number;
+  bestDamagePct?: number;
+} | null = null;
+let lastRiftResult: RushResult | null = null;
+let lastRiftResp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[]; gearDrops?: GearItem[] } } | null = null;
+let lastRiftErr = '';
 
 const ERR_TEXT: Record<string, string> = {
   NEED_GOLD: '골드가 부족합니다',
@@ -95,6 +137,15 @@ const ERR_TEXT: Record<string, string> = {
   SESSION_EXPIRED: '세션이 만료되었습니다. 다시 로그인하세요',
   NO_SESSION: '다시 로그인하세요',
   LIFE_ACTIVE: '생활 중에는 보스에 도전할 수 없습니다',
+  MAP_GATE_LOCKED: '관문 보스를 먼저 처치해야 열립니다',
+  NO_GEAR: '없는 장비입니다',
+  GEAR_EQUIPPED: '장착 중인 장비는 분해·판매할 수 없습니다',
+  GEAR_FULL: '장비 보관함이 가득 찼습니다',
+  NEED_STONE: '강화석이 부족합니다',
+  NO_TARGET: '분해할 장비가 없습니다',
+  STAGE_LOCKED: '이전 단수를 먼저 클리어해야 열립니다',
+  BAD_STAGE: '1~100단 사이만 도전할 수 있습니다',
+  BAD_CLEAR_TIME: '비정상 클리어 타임은 기록되지 않습니다',
 };
 function errText(e: unknown): string {
   const code = e instanceof Error ? e.message : String(e);
@@ -259,6 +310,14 @@ function paintSkillButtons(): void {
 
 function paintQuestGuide(): void {
   if (!ch) return;
+  // v3.2 — 하나코 목표 1개 집중(관문 → 레벨 → 가이드 → 균열)
+  const goal = ch.nextObjective;
+  const gt = document.getElementById('qg-goal-title');
+  const gd = document.getElementById('qg-goal-desc');
+  if (gt && gd && goal) {
+    gt.textContent = goal.title;
+    gd.textContent = goal.desc;
+  }
   const cur = ch.quests.find((q) => q.current) ?? ch.quests.find((q) => !q.claimed);
   if (!cur) {
     $('#qg-title').textContent = '가이드 완료!';
@@ -304,8 +363,10 @@ function refreshPanel(): void {
         ? panelSkills()
         : tab === 'skins'
           ? panelSkins()
-          : tab === 'enhance'
-            ? panelEnhance()
+          : tab === 'gear'
+            ? panelGear()
+            : tab === 'enhance'
+              ? panelEnhance()
             : tab === 'life'
               ? panelLife()
               : tab === 'market'
@@ -356,9 +417,10 @@ function panelHunt(): string {
         <button class="btn gold" data-act="boss-open" data-testid="boss-open">👹 보스 도전${t ? ` · ${esc(t.name)}` : ''}</button>
       </div>
       <div class="row" style="margin-top:6px">
-        <button class="btn danger" data-act="rush-open" data-testid="rush-open" style="flex:1;background:linear-gradient(180deg,#6a2d7a,#42183a);border-color:#b06bd8">🔥 심연의 폭주 <small style="font-weight:700">3분 도전</small></button>
+        <button class="btn danger" data-act="rift-open" data-testid="rift-open" style="flex:1;background:linear-gradient(180deg,#6a2d7a,#42183a);border-color:#b06bd8">🌀 심연의 균열 <small style="font-weight:700">1~100단 · 3분</small></button>
       </div>
-      <div class="small muted" style="margin-top:4px">1:00 금테 엘리트 → 1:50 폭주 웨이브(20~30마리) → 2:20 심연 보스 + 브레이크. 런 레벨업 3택1 증강으로 빌드를 완성하고 결과창에서 스킬별 피해 비중을 확인한다.</div>
+      <div class="small muted" style="margin-top:4px">0:25 엘리트 → 0:40 균열 웨이브 → 0:55 보스. <b>3분 안에 보스 격파</b> 시 클리어 타임 기록 + 단수에 비례해 희귀~전설 장비·옵션 수치 급상승. 런 레벨업 <b>3택1 증강(28종)</b>으로 빌드를 완성한다.</div>
+      ${riftBestData ? `<div class="small" data-testid="rift-my-chip" style="margin-top:4px;color:var(--gold-hi);font-weight:800">내 균열 기록 — 최고 ${riftBestData.maxStage}단${riftBestData.bestClearText ? ` · 최단 클리어 ${riftBestData.bestClearText}` : ''}</div>` : ''}
     </div>
     <div class="card">
       <h5>적용 중인 비약</h5>
@@ -498,6 +560,114 @@ function panelSkins(): string {
     </div>`;
 }
 
+function gearGradeClass(g: string): string {
+  return `g-${g}`;
+}
+
+function gearOptsHtml(item: GearItem): string {
+  const eff = item.opts.map((o) => gearOptText(o));
+  return eff.length ? eff.join(' · ') : '옵션 없음';
+}
+
+function panelGear(): string {
+  const c = ch!;
+  const state = asState(c);
+  const stones = c.inv.gear_stone ?? 0;
+  const equipped = c.equippedGear ?? [null, null, null, null];
+  const slotCards = GEAR_SLOTS.map((sd) => {
+    const item = c.equippedGear.find((g) => g && g.slot === sd.id) ?? null;
+    if (!item) {
+      return `<div class="gear-slot empty" data-testid="gear-slot-${sd.id}"><div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.5">${sd.icon}</div><div class="gs-meta"><div class="gs-slot">${sd.name}</div><div class="gs-name" style="color:var(--muted)">미장착</div></div></div>`;
+    }
+    return `<div class="gear-slot" data-testid="gear-slot-${sd.id}" data-act="gear-open" data-id="${item.id}">
+      <img src="${artUrl(gearIconPath(item))}" alt="${esc(sd.name)}" onerror="this.remove()"/>
+      <div class="gs-meta">
+        <div class="gs-slot">${sd.name}</div>
+        <div class="gs-name ${gearGradeClass(item.grade)}">${esc(gearDisplayName(item))}</div>
+        <div class="gs-opts">${esc(gearOptsHtml(item))}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const eqIds = new Set(Object.values(c.gearEquipped ?? {}).filter((x): x is string => Boolean(x)));
+  const invItems = (c.gear ?? []).filter((g) => !eqIds.has(g.id));
+  const sorted = invItems.slice().sort((a, b) => {
+    const gd = GEAR_GRADES.findIndex((g) => g.id === b.grade) - GEAR_GRADES.findIndex((g) => g.id === a.grade);
+    return gd !== 0 ? gd : gearPower(b) - gearPower(a);
+  });
+  const rows = sorted
+    .slice()
+    .sort((a, b) => gearPower(b) - gearPower(a))
+    .map((it) => {
+      const cmp = VR.compareGear(state, it, c.level);
+      const delta = cmp.cpDelta ?? cmp.powerDelta;
+      const deltaCls = delta > 0 ? 'up' : delta < 0 ? 'down' : '';
+      const deltaTxt = delta === 0 ? '동일' : `${delta > 0 ? '▲ +' : '▼ '}${fmt(Math.abs(delta))}`;
+      const diffChips = cmp.optionDiffs
+        .filter((d) => Math.abs(d.delta) > 0.001)
+        .map((d) => `<span class="pill ${d.delta > 0 ? 'on' : 'off'}" style="font-size:9.5px">${esc(d.label)} ${d.delta > 0 ? '+' : ''}${d.delta}${d.k === 'critRatePct' ? '%p' : '%'}</span>`)
+        .join(' ');
+      const enh = gearEnhanceCost(it);
+      const canEnh = enh && c.gold >= enh.gold && stones >= enh.stones;
+      const canEquip = delta >= 0 || true;
+      const dis = dismantleValue(it);
+      return `<div class="gear-row" data-testid="gear-item-${it.id}">
+        <img src="${artUrl(gearIconPath(it))}" alt="${esc(gearGradeLabel(it.grade))}" onerror="this.remove()"/>
+        <div class="gr-main">
+          <div class="gr-name ${gearGradeClass(it.grade)}"><span class="gbadge ${gearGradeClass(it.grade)}">${esc(gearGradeLabel(it.grade))}</span> ${esc(gearDisplayName(it))} <span class="small muted">T${it.tier}</span></div>
+          <div class="gr-opts">${esc(gearOptsHtml(it))}</div>
+          <div class="gr-diff ${deltaCls}" data-testid="gear-delta-${it.id}">장착 시 CP ${delta >= 0 ? '+' : '-'}${fmt(Math.abs(delta))} (${deltaTxt}) · ${GEAR_SLOT_BY_ID[it.slot].name}</div>
+          ${diffChips ? `<div class="gear-diff-list">${diffChips}</div>` : ''}
+          <div class="small muted">분해 🪙 ${fmt(dis.gold)} + 🔨 ${dis.stones}</div>
+        </div>
+        <div class="gr-acts">
+          <button class="btn tiny ${canEquip ? 'gold' : ''}" data-act="gear-equip" data-id="${it.id}" data-testid="gear-equip-${it.id}" ${cmp.current && cmp.current.id === it.id ? 'disabled' : ''}>장착</button>
+          <button class="btn tiny" data-act="gear-enhance" data-id="${it.id}" data-testid="gear-enhance-${it.id}" ${canEnh ? '' : 'disabled'} title="${enh ? `🪙 ${fmt(enh.gold)}G + 🔨 ${enh.stones}` : '최대 강화'}">강화${enh ? ` +1` : ' MAX'}</button>
+          <button class="btn tiny danger" data-act="gear-dismantle" data-id="${it.id}" data-testid="gear-dismantle-${it.id}">분해</button>
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  const eqDetails = GEAR_SLOTS.map((sd) => {
+    const item = c.equippedGear.find((g) => g && g.slot === sd.id) ?? null;
+    if (!item) return '';
+    const enh = gearEnhanceCost(item);
+    return `<div class="gear-row" data-testid="gear-eq-${sd.id}">
+      <img src="${artUrl(gearIconPath(item))}" alt="${esc(sd.name)}" onerror="this.remove()"/>
+      <div class="gr-main">
+        <div class="gr-name ${gearGradeClass(item.grade)}"><span class="gbadge ${gearGradeClass(item.grade)}">${esc(gearGradeLabel(item.grade))}</span> ${esc(gearDisplayName(item))}</div>
+        <div class="gr-opts">${esc(gearOptsHtml(item))} · 전투력 ${fmt(gearPower(item))}</div>
+      </div>
+      <div class="gr-acts">
+        <button class="btn tiny" data-act="gear-enhance" data-id="${item.id}" data-testid="gear-eq-enhance-${sd.id}" ${enh && c.gold >= enh.gold && stones >= enh.stones ? 'gold' : ''} ${enh && c.gold >= enh.gold && stones >= enh.stones ? '' : 'disabled'}>${enh ? `강화 🪙${fmt(enh.gold)} 🔨${enh.stones}` : 'MAX'}</button>
+        <button class="btn tiny" data-act="gear-unequip" data-slot="${sd.id}">해제</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const gt = c.gearTotals;
+  return `
+    <div class="card">
+      <h4>장비 <span class="pill gold">4슬롯 × 4등급 랜덤 옵션</span></h4>
+      <div class="kv"><span>전투력 (CP)</span><b data-testid="gear-cp">${fmt(c.stats.cp)}</b></div>
+      <div class="kv"><span>장비 옵션 합산</span><b>공격 +${gt.atkPct}% · 치명 +${gt.critRatePct}%p / +${gt.critDmgPct}% · 공속 +${gt.atkSpeedPct}% · 쿨감 +${gt.cdrPct}%</b></div>
+      <div class="kv"><span>속성 · 보스 · 흡혈 · 드랍</span><b>🔥${gt.firePct}% ❄${gt.icePct}% ⚡${gt.boltPct}% 🌑${gt.darkPct}% · 보스 +${gt.bossPct}% · 흡혈 +${gt.leechPct}% · 드랍 +${gt.dropPct}%</b></div>
+      <div class="kv"><span>보유 강화석</span><b class="gear-stones" data-testid="gear-stones">🔨 ${fmt(stones)}</b></div>
+      <div class="divider"></div>
+      <div class="gear-grid">${slotCards}</div>
+      <div class="small muted" style="margin-top:4px">같은 슬롯에 새 장비를 장착하면 기존 장비는 보관함으로 돌아갑니다. 일반은 1옵션 · 희귀 2 · 영웅 3 · 전설 4옵션.</div>
+      ${eqDetails ? `<h5 style="margin:8px 0 2px">장착 장비 강화</h5>${eqDetails}` : ''}
+    </div>
+    <div class="card">
+      <h5>보관함 <span class="pill">${invItems.length}개</span>
+        <button class="btn tiny danger" style="float:right" data-act="gear-dismantle-low" data-testid="gear-dismantle-low" ${invItems.some((g) => g.grade === 'common' || g.grade === 'rare') ? '' : 'disabled'}>일반·희귀 일괄 분해</button>
+      </h5>
+      <div class="small muted" style="margin-bottom:4px">분해하면 골드 + 강화석을 회수합니다. 장착 중인 장비는 분해되지 않습니다.</div>
+      ${rows || '<div class="small muted">보관함이 비었습니다. 사냥(낮은 확률) 또는 《심연의 균열》에서 장비를 얻으세요.</div>'}
+    </div>`;
+}
+
 function panelEnhance(): string {
   const c = ch!;
   const sl = c.slot;
@@ -630,6 +800,7 @@ function inventoryStacks(c: CharacterView): { itemId: string; qty: number; name:
 function marketCatOf(itemId: string): MarketCat {
   if (itemId.startsWith('gem:')) return 'main';
   if (itemId.startsWith('sup:')) return 'support';
+  if (itemId.startsWith('gear:')) return 'gear';
   if (itemId === 'shard') return 'shard';
   if (itemId === 'ticket_down' || itemId === 'ticket_guard') return 'ticket';
   return 'misc';
@@ -673,9 +844,14 @@ function refreshMarketList(): void {
 
 function panelMarket(): string {
   const c = ch!;
+  const eqIds = new Set(Object.values(c.gearEquipped ?? {}).filter((x): x is string => Boolean(x)));
+  const gearSellRows = (c.gear ?? [])
+    .filter((g) => !eqIds.has(g.id))
+    .map((g) => `<div class="list-item"><div><b class="${gearGradeClass(g.grade)}">${esc(gearGradeLabel(g.grade))} · ${esc(gearDisplayName(g))}</b> <span class="small muted">기준가 ${fmt(gearBasePrice(g))}G</span><div class="small muted">${esc(gearOptsHtml(g))}</div></div><button class="btn tiny" data-act="market-sell-open" data-item="gear:${g.id}" data-testid="gear-sell-${g.id}">판매 등록</button></div>`)
+    .join('');
   const invRows = inventoryStacks(c)
     .map((s) => `<div class="list-item"><div><b>${esc(s.name)}</b> <span class="small muted">×${s.qty} · 기준가 ${fmt(ITEM_BY_ID[s.itemId]?.basePrice ?? 0)}G</span></div><button class="btn tiny" data-act="market-sell-open" data-item="${s.itemId}">판매 등록</button></div>`)
-    .join('');
+    .join('') + gearSellRows;
   const mine = myListings.length
     ? myListings
         .map((l) => {
@@ -689,6 +865,7 @@ function panelMarket(): string {
     ['all', '전체'],
     ['main', '스킬잼'],
     ['support', '보조잼'],
+    ['gear', '장비'],
     ['shard', '스킨조각'],
     ['ticket', '방지권'],
     ['misc', '비약·재료'],
@@ -794,7 +971,13 @@ async function onPanelClick(ev: Event): Promise<void> {
     refreshPanel();
     return;
   }
-  if (act === 'rush-open') return openRushConfirm();
+  if (act === 'rift-open') return openRiftModal();
+  if (act === 'gear-equip') return doGearEquip(String(el.dataset.id));
+  if (act === 'gear-unequip') return withApi(() => api.unequipGear(String(el.dataset.slot)), () => '장비를 해제했습니다');
+  if (act === 'gear-dismantle') return doGearDismantle({ ids: [String(el.dataset.id)] });
+  if (act === 'gear-dismantle-low') return doGearDismantle({ low: true });
+  if (act === 'gear-enhance') return doGearEnhance(String(el.dataset.id));
+  if (act === 'gear-open') return openGearDetail(String(el.dataset.id));
   if (act === 'toggle-shake') {
     setShakeEnabled(!shakeEnabled);
     return;
@@ -879,6 +1062,71 @@ async function doSkinSummon(): Promise<void> {
   }
 }
 
+async function doGearEquip(id: string): Promise<void> {
+  sfx.play('click');
+  try {
+    const r = await api.equipGear(id);
+    applyCharacter(r.character, { panel: true });
+    sfx.play('equip');
+    toast(`장비 장착 — CP ${fmt(r.character.stats.cp)}`, 'good');
+  } catch (e) {
+    sfx.play('fail');
+    toast(errText(e), 'bad');
+  }
+}
+
+async function doGearDismantle(payload: { ids?: string[]; low?: boolean }): Promise<void> {
+  sfx.play('click');
+  try {
+    const r = await api.dismantleGear(payload);
+    applyCharacter(r.character, { panel: true });
+    sfx.play('coin');
+    toast(`분해 ${r.count}개 — 🪙 +${fmt(r.gold)}G · 🔨 +${r.stones}`, 'good');
+  } catch (e) {
+    sfx.play('fail');
+    toast(errText(e), 'bad');
+  }
+}
+
+async function doGearEnhance(id: string): Promise<void> {
+  sfx.play('click');
+  try {
+    const r = await api.enhanceGear(id);
+    applyCharacter(r.character, { panel: true });
+    sfx.play('win');
+    toast(`장비 강화 +${r.next} 성공! (🪙 ${fmt(r.goldCost)}G · 🔨 ${r.stoneCost})`, 'good');
+  } catch (e) {
+    sfx.play('fail');
+    toast(errText(e), 'bad');
+  }
+}
+
+function openGearDetail(id: string): void {
+  if (!ch) return;
+  const item = ch.gear.find((g) => g.id === id);
+  if (!item) return;
+  const state = asState(ch);
+  const cmp = VR.compareGear(state, item, ch.level);
+  const enh = gearEnhanceCost(item);
+  const stones = ch.inv.gear_stone ?? 0;
+  const diffs = cmp.optionDiffs
+    .map((d) => `<div class="kv"><span>${esc(d.label)}</span><b>${d.cur || 0}${d.k === 'critRatePct' ? '%p' : '%'} → ${d.next || 0}${d.k === 'critRatePct' ? '%p' : '%'} <span class="${d.delta >= 0 ? 'gear-power-up' : 'gear-power-down'}">(${d.delta > 0 ? '+' : ''}${d.delta})</span></b></div>`)
+    .join('');
+  const isEq = ch.gearEquipped[item.slot] === item.id;
+  openModal(`<h3><span class="${gearGradeClass(item.grade)}">${esc(gearGradeLabel(item.grade))} · ${esc(gearDisplayName(item))}</span></h3>
+    <div class="small muted">${GEAR_SLOT_BY_ID[item.slot].name} · T${item.tier} · 전투력 ${fmt(gearPower(item))}</div>
+    <div class="divider"></div>
+    ${diffs || '<div class="small muted">옵션 없음</div>'}
+    <div class="divider"></div>
+    <div class="kv"><span>현재 장착</span><b class="${cmp.current ? gearGradeClass(cmp.current.grade) : ''}">${cmp.current ? esc(`${gearGradeLabel(cmp.current.grade)} · ${gearDisplayName(cmp.current)}`) : '없음'}</b></div>
+    <div class="kv"><span>장착 시 CP 변화</span><b class="${(cmp.cpDelta ?? cmp.powerDelta) >= 0 ? 'gear-power-up' : 'gear-power-down'}">${(cmp.cpDelta ?? cmp.powerDelta) >= 0 ? '+' : ''}${fmt(cmp.cpDelta ?? cmp.powerDelta)}</b></div>
+    <div class="row" style="margin-top:8px;justify-content:center">
+      <button class="btn gold" data-mact="gear-equip-m" data-id="${item.id}" data-testid="gear-equip-modal" ${isEq ? 'disabled' : ''}>${isEq ? '장착 중' : '한 번에 장착'}</button>
+      <button class="btn" data-mact="gear-enhance-m" data-id="${item.id}" data-testid="gear-enhance-modal" ${enh && ch.gold >= enh.gold && stones >= enh.stones ? '' : 'disabled'}>${enh ? `강화 +${enh.next} (🪙 ${fmt(enh.gold)} · 🔨 ${enh.stones})` : '최대 강화'}</button>
+      <button class="btn danger" data-mact="gear-dismantle-m" data-id="${item.id}" data-testid="gear-dismantle-modal" ${isEq ? 'disabled' : ''}>분해</button>
+    </div>`);
+}
+
 // --------------------------------------------------------------------------- 모달들
 function openGemPicker(slot: VC.SkillKey): void {
   if (!ch) return;
@@ -934,29 +1182,53 @@ function openSkinModal(id: string): void {
 function openMapPicker(): void {
   if (!ch) return;
   const rows = V3_MAPS.map((m) => {
-    const locked = ch!.level < m.unlockLevel;
+    const acc = ch!.mapAccess?.[m.id] ?? {
+      unlocked: ch!.level >= m.unlockLevel,
+      reason: ch!.level >= m.unlockLevel ? 'OK' : 'LEVEL',
+      unlockLevel: m.unlockLevel,
+      gateBossId: m.gateBossId ?? null,
+      gateBossName: m.gateBossId ? VC.BOSS_V3_BY_ID[m.gateBossId]?.name ?? null : null,
+    };
+    const locked = !acc.unlocked;
     const cur = ch!.mapId === m.id;
     const boss = m.bossId ? VC.BOSS_V3_BY_ID[m.bossId] : null;
-    return `<div class="list-item"><div><b>${esc(m.name)}</b> <span class="pill gold">${m.tier}단계</span> ${cur ? '<span class="pill on">현재</span>' : ''} ${locked ? `<span class="pill off">Lv.${m.unlockLevel} 해금</span>` : ''}
-      <div class="small muted">${esc(m.desc)} · 몹 ${m.mobCountMin}~${m.mobCountMax}마리 · 골드 ${m.gold} · 경험치 ${m.xp}${boss ? ` · 보스 ${esc(boss.name)}` : ''}</div></div>
+    const gateBoss = m.gateBossId ? VC.BOSS_V3_BY_ID[m.gateBossId] : null;
+    const conquered = Boolean(gateBoss && ch!.conquests?.includes(gateBoss.id));
+    const lockLabel = acc.reason === 'LEVEL' ? `Lv.${m.unlockLevel} 달성 필요` : `관문 ${esc(acc.gateBossName ?? gateBoss?.name ?? '보스')} 격파 필요`;
+    const preview = locked
+      ? `<div class="card" style="margin-top:4px;padding:5px 7px;background:#161d27" data-testid="map-preview-${m.id}">
+          <div class="small" style="color:#c9b3ff;font-weight:800">🔓 해금 시 열리는 보상 미리보기</div>
+          <div class="small muted">⚔ ${esc(m.preview.gearTier)}</div>
+          <div class="small muted">💠 ${esc(m.preview.gem)}</div>
+          <div class="small muted">👹 ${esc(m.preview.boss)}</div>
+        </div>`
+      : '';
+    return `<div class="list-item" data-testid="map-row-${m.id}" style="align-items:flex-start"><div style="flex:1 1 auto;min-width:0"><b>${esc(m.name)}</b> <span class="pill gold">${m.tier}단계</span> ${cur ? '<span class="pill on">현재</span>' : ''} ${conquered ? '<span class="pill on">관문 정복</span>' : ''} ${locked ? `<span class="pill off" data-testid="map-lock-${m.id}">${lockLabel}</span>` : ''}
+      <div class="small muted">${esc(m.desc)} · 몹 ${m.mobCountMin}~${m.mobCountMax}마리 · 골드 ${m.gold} · 경험치 ${m.xp}${boss ? ` · 보스 ${esc(boss.name)}` : ''}</div>
+      ${preview}</div>
       <button class="btn tiny ${cur ? '' : 'gold'}" data-mact="map-go" data-id="${m.id}" ${locked || cur ? 'disabled' : ''} data-testid="map-go-${m.id}">${cur ? '사냥 중' : locked ? '잠김' : '이동'}</button></div>`;
   }).join('');
-  openModal(`<h3>사냥터 선택 (5곳)</h3>${rows}`);
+  openModal(`<h3>사냥터 선택 (5곳)</h3>
+    <div class="small muted" style="margin-bottom:6px">레벨은 <b>도전 자격</b>일 뿐 — 각 지역의 <b>관문 엘리트/보스를 직접 처치</b>해야 다음 사냥터가 열립니다. (기존에 열어둔 지역 권한은 그대로 보존)</div>
+    ${rows}`);
 }
 
 async function openBossList(): Promise<void> {
   try {
-    if (world?.getMode() === 'rush') return toast('《심연의 폭주》 진행 중에는 보스에 도전할 수 없습니다', 'warn');
+    if (world?.getMode() === 'rush') return toast('《심연의 균열》 진행 중에는 보스에 도전할 수 없습니다', 'warn');
     const r = await api.bossList();
     const rows = (r.bosses as unknown as (VC.V3BossDef & { unlocked: boolean; cleared: boolean })[])
       .map((b) => {
-        return `<div class="list-item"><div><b>${esc(b.name)}</b> <span class="small muted">${esc(b.subtitle)}</span> ${b.unlocked ? '' : `<span class="pill off">Lv.${b.unlockLevel} 해금</span>`} ${b.cleared ? '<span class="pill on">격파</span>' : ''}
+        const gateTo = VC.BOSS_V3_BY_ID[b.id]?.gateTo;
+        const gateMap = gateTo ? VC.MAP_BY_ID[gateTo] : null;
+        return `<div class="list-item"><div><b>${esc(b.name)}</b> ${gateMap ? `<span class="pill gold">관문</span>` : ''} <span class="small muted">${esc(b.subtitle)}</span> ${b.unlocked ? '' : `<span class="pill off">Lv.${b.unlockLevel} 도전 자격</span>`} ${b.cleared ? '<span class="pill on">격파</span>' : ''}
           <div class="small muted">${esc(b.gimmick)}</div>
+          ${gateMap ? `<div class="small" style="color:#c9b3ff">격파 시 <b>${esc(gateMap.name)}</b> 해금</div>` : ''}
           <div class="small muted">HP ${fmt(b.hp)} · 보상 🪙 ${fmt(b.gold)} + 🔮 ${b.essence} + 🧩 ${b.dropShard} + 희귀 잼 ${b.guaranteedRare}개</div></div>
           <button class="btn tiny ${b.unlocked ? 'gold' : ''}" data-mact="boss-start" data-id="${b.id}" ${b.unlocked ? '' : 'disabled'} data-testid="boss-start-${b.id}">${b.unlocked ? '도전' : '잠김'}</button></div>`;
       })
       .join('');
-    openModal(`<h3>보스 손컨 도전</h3><div class="small muted" style="margin-bottom:6px">바닥 텔레그래프(붉은 원·부채꼴·직선)를 피하며 스킬로 <b>브레이크 게이지</b>를 채우고, 무력화된 틈에 폭딜한다. 회복 물약은 보스전에서 생명력 40%를 회복한다. (보유 🧪 ${r.potions}개)</div>${rows}`);
+    openModal(`<h3>보스·관문 손컨 도전</h3><div class="small muted" style="margin-bottom:6px">바닥 텔레그래프(붉은 원·부채꼴·직선)를 피하며 스킬로 <b>브레이크 게이지</b>를 채우고, 무력화된 틈에 폭딜한다. 실패해도 재화 차감·장비 파괴 없이 <b>남은 HP %·이전 대비 피해량·생존 시간</b>을 비교해 준다. (보유 🧪 ${r.potions}개)</div>${rows}`);
   } catch (e) {
     toast(errText(e), 'bad');
   }
@@ -973,6 +1245,20 @@ function invItemQty(itemId: string): number {
 function openSellModal(itemId: string): void {
   if (!ch) return;
   selectedSellItem = itemId;
+  if (itemId.startsWith('gear:')) {
+    const gid = itemId.slice(5);
+    const item = ch.gear.find((g) => g.id === gid);
+    if (!item) return;
+    const base = gearBasePrice(item);
+    openModal(`<h3>${esc(gearGradeLabel(item.grade))} · ${esc(gearDisplayName(item))} 판매 등록</h3>
+      <div class="small muted">${GEAR_SLOT_BY_ID[item.slot].name} · T${item.tier} · ${esc(gearOptsHtml(item))}</div>
+      <div class="small muted" style="margin-top:4px">기준가 ${fmt(base)}G (허용 가격 ${fmt(Math.floor(base * 0.4))} ~ ${fmt(Math.ceil(base * 3))}G) · 수량 1개</div>
+      <div class="row" style="margin-top:8px">
+        <label class="small">가격(G) <input id="sell-price" type="number" min="1" value="${base}" style="width:140px;padding:5px;border-radius:8px;border:1px solid var(--line);background:#0a1122;color:#fff"/></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn gold" data-mact="market-list-confirm" data-testid="sell-confirm">판매 등록</button></div>`);
+    return;
+  }
   const def = ITEM_BY_ID[itemId];
   if (!def) return;
   const maxQty = invItemQty(itemId);
@@ -1016,13 +1302,15 @@ function openHelp(): void {
     <div class="small" style="line-height:1.7">
       <b>전투</b> — 넓은 사선 탑뷰 맵에서 몹 10~20마리를 몰아 광역 스킬로 쓸어버린다. <b>AUTO ON</b>은 스스로 몹 군집을 찾아 이동·공격·스킬을 쓰고, <b>WASD·방향키·화면 드래그·모바일 조이스틱</b>을 쓰면 즉시 수동 이동으로 바뀐다. 수동 조작(AUTO OFF)으로 몹을 몰면 <b>골드·드랍률 +35%</b> 손컨 보너스! 회피(Dodge) 스탯·기능은 없다.<br/>
       <b>마검사 단일 클래스</b> — Q·W·E 자유 스킬잼 + R 궁극기, 스킬당 보조잼 2칸(총 8칸). 메인 스킬잼 ${VC.MAIN_GEMS.length}종 · 보조잼 ${VC.SUPPORT_GEMS.length}종.<br/>
-      <b>《심연의 폭주》</b> — 사냥 탭의 🔥 버튼으로 진입하는 3분(180초) 도전 모드. 1:00 금테 엘리트 → 1:50 폭주 웨이브 → 2:20 심연 보스(브레이크). 처치 경험치로 런 레벨업 → 3택1 증강 카드. 종료 시 스킬별 피해 비중·평균 DPS·최대 콤보·신기록과 보상을 정산한다.<br/>
+      <b>《심연의 균열》 1~100단</b> — 사냥 탭의 🌀 버튼으로 진입하는 3분(180초) 타임어택. 0:25 금테 엘리트 → 0:40 균열 웨이브 → 0:55 균열 보스(브레이크). 3분 안에 보스를 격파하면 <b>클리어 타임(예: 01:42.3)</b>이 기록되고 이전 단수 클리어 시 다음 단수가 열린다. 단수에 비례해 몬스터·보상·장비 등급/수치가 상승. 런 레벨업(한 판 3~5회)마다 <b>3택1 증강 카드(28종)</b> — 범위·최대 타격 수·연쇄 벼락·화상 폭발·빙결 파쇄·검기 폭풍·치명 연쇄·쿨 회전 등 빌드 조합. 카드는 1·2·3, 렌롤은 R.<br/>
+      <b>관문 해금</b> — 5개 지역은 레벨이 도전 자격일 뿐, 각 지역의 관문 보스를 직접 처치해야 다음 사냥터가 열린다(기존 계정의 열린 지역 권한은 보존). 실패 시 재화 차감 없이 남은 HP %·이전 대비 피해량(%p)·생존 시간을 비교해 준다.<br/>
+      <b>랜덤 옵션 장비</b> — 무기·갑옷·반지·목걸이 4슬롯 × 일반(1옵)·희귀(2옵)·영웅(3옵)·전설(4옵). 공격력%·치명타율·치명타피해·공격속도·쿨타임감소·속성피해·보스 추가피해·최대HP·방어력·흡혈·드랍률. 장착 비교(CP ±)·강화(골드+강화석)·분해·거래소 장비 필터. 일반 사냥은 낮은 확률, <b>균열은 단수에 비례해 희귀~전설 급상승</b>.<br/>
       <b>잼 성장</b> — 같은 잼을 모아 Lv.1→2(3개) →2→3(5개) →3→4(10개) →4→5(20개). 상점은 기본 잼만 골드 판매, 희귀·고급은 극악 드랍과 거래소.<br/>
       <b>강화</b> — 골드로 기본 스탯(공격력·체력·방어력·공속·치명)을 고단/무한 강화. 캐릭터 슬롯 1~100강은 1~5 실패 유지 / 6~10 실패 -1강(하락방지권) / 11~100 실패 시 직전 10단위 회귀 + 장인의 기운 천장 + 주간 회귀방지권.<br/>
       <b>스킨</b> — D·C·B·A 16벌. 외형(룩) 슬롯과 성능(스탯) 슬롯 분리. 조각 10개 → 랜덤 소환, 중복은 15돌 각성, 도감·극악 미션으로 영구 스펙업. S·SS·SSS는 추후 업데이트.<br/>
       <b>생활</b> — 낚시·밀렵 2종. 물약·비약을 제작하고, 고티어 사냥터에서 물약이 고갈되면 사망 처리 후 1단계 달빛 초원으로 자동 복귀한다(경험치·골드 손실 없음).<br/>
       <b>보스</b> — 붉은 바닥 텔레그래프를 피하고 브레이크 게이지를 채워 무력화 타임에 폭딜.<br/>
-      단축키: 1·2·3·4 스킬, Space 공격, WASD/방향키 이동, AUTO 버튼. (심연의 폭주 카드 선택: 1·2·3, 렌롤: R)
+      단축키: 1·2·3·4 스킬, Space 공격, WASD/방향키 이동, AUTO 버튼. (《심연의 균열》 증강 카드 선택: 1·2·3, 렌롤: R)
     </div>`);
 }
 
@@ -1085,8 +1373,56 @@ async function onModalClick(ev: Event): Promise<void> {
   const act = el.dataset.mact ?? '';
   sfx.play('click');
   try {
-    if (act === 'rush-begin') {
-      await startRush();
+    if (act === 'rift-stage') {
+      const v = String(el.dataset.stage ?? '');
+      if (v === 'input') {
+        const inp = document.getElementById('rift-stage-input') as HTMLInputElement | null;
+        riftStageChoice = Math.max(1, Math.min(ch?.mapAccess ? (riftBestData?.unlockedStage ?? 1) : 100, Number(inp?.value ?? 1) || 1));
+      } else {
+        riftStageChoice = Math.max(1, Math.min(100, Number(v) || 1));
+      }
+      renderRiftModal();
+      return;
+    }
+    if (act === 'rift-step') {
+      const stepN = Number(el.dataset.step ?? 0);
+      riftStageChoice = Math.max(1, Math.min(riftBestData?.unlockedStage ?? 1, riftStageChoice + stepN));
+      renderRiftModal();
+      return;
+    }
+    if (act === 'rift-begin') {
+      await startRift(riftStageChoice);
+      return;
+    }
+    if (act === 'rift-again') {
+      const next = Number(el.dataset.stage ?? riftStageChoice) || riftStageChoice;
+      await startRift(next);
+      return;
+    }
+    if (act === 'rift-open-ranking') {
+      await openRiftModal();
+      return;
+    }
+    if (act === 'gear-equip-m') {
+      const r = await api.equipGear(String(el.dataset.id));
+      applyCharacter(r.character, { panel: true });
+      closeModal();
+      sfx.play('equip');
+      toast(`장비 장착 — CP ${fmt(r.character.stats.cp)}`, 'good');
+    } else if (act === 'gear-enhance-m') {
+      const r = await api.enhanceGear(String(el.dataset.id));
+      applyCharacter(r.character, { panel: true });
+      closeModal();
+      sfx.play('win');
+      toast(`장비 강화 +${r.next} 성공!`, 'good');
+    } else if (act === 'gear-dismantle-m') {
+      const r = await api.dismantleGear({ ids: [String(el.dataset.id)] });
+      applyCharacter(r.character, { panel: true });
+      closeModal();
+      sfx.play('coin');
+      toast(`분해 — 🪙 +${fmt(r.gold)}G · 🔨 +${r.stones}`, 'good');
+    } else if (act === 'rush-begin') {
+      await startRift(riftStageChoice);
       return;
     }
     if (act === 'rush-card') {
@@ -1099,7 +1435,7 @@ async function onModalClick(ev: Event): Promise<void> {
       return;
     }
     if (act === 'rush-again') {
-      await startRush();
+      await startRift(riftStageChoice);
       return;
     }
     if (act === 'rush-back') {
@@ -1134,10 +1470,11 @@ async function onModalClick(ev: Event): Promise<void> {
       closeModal();
       toast(`${VR.mapDef(r.character.mapId).name}으로 이동했습니다`, 'good');
     } else if (act === 'boss-start') {
-      if (world?.getMode() === 'rush') return toast('《심연의 폭주》 진행 중입니다', 'warn');
+      if (world?.getMode() === 'rush') return toast('《심연의 균열》 진행 중입니다', 'warn');
       await startBoss(String(el.dataset.id));
     } else if (act === 'market-list-confirm') {
-      const qty = Number(($('#sell-qty') as HTMLInputElement).value);
+      const qtyEl = $('#sell-qty') as HTMLInputElement | null;
+      const qty = selectedSellItem.startsWith('gear:') ? 1 : Number(qtyEl?.value ?? 1);
       const price = Number(($('#sell-price') as HTMLInputElement).value);
       const r = await api.marketList(selectedSellItem, qty, price);
       applyCharacter(r.character, { panel: true });
@@ -1221,6 +1558,7 @@ async function startBoss(id: string): Promise<void> {
     const r = await api.bossStart(id);
     bossDef = def;
     bossEnded = false;
+    lastBossComparison = null;
     await world.enterBoss(def);
     applyBossState(r.state);
     $('#boss-hud').classList.remove('hidden');
@@ -1238,8 +1576,9 @@ function scheduleBossPoll(): void {
   bossPollTimer = window.setTimeout(async () => {
     if (!bossState || bossEnded) return;
     try {
-      const r = await api.bossState();
+      const r = await api.bossState() as unknown as { state: Record<string, unknown>; character?: CharacterView; comparison?: typeof lastBossComparison };
       if (r.character) applyCharacter(r.character, { panel: false });
+      if (r.comparison) lastBossComparison = r.comparison;
       applyBossState(r.state);
     } catch {
       /* ignore one poll */
@@ -1294,14 +1633,30 @@ function onBossEnd(win: boolean): void {
   const st = bossState ?? {};
   sfx.play(win ? 'win' : 'lose');
   const def = bossDef;
+  const cmp = lastBossComparison;
+  const remainPct = cmp?.remainingPct ?? Number(st.remainingPct ?? 0);
+  const dmgPct = cmp?.damagePct ?? Number(st.damagePct ?? 0);
+  const deltaPp = cmp?.deltaPp ?? null;
+  const prevDmg = cmp?.prevDamagePct ?? null;
+  const surviveSec = ((cmp?.surviveMs ?? Number(st.durationMs ?? 0)) / 1000).toFixed(1);
+  const deltaCls = deltaPp === null ? 'same' : deltaPp > 0 ? 'up' : deltaPp < 0 ? 'down' : 'same';
+  const deltaTxt = deltaPp === null ? '첫 도전 (비교 기록 없음)' : `${deltaPp > 0 ? '▲ +' : deltaPp < 0 ? '▼ ' : ''}${deltaPp}%p`;
+  const gateMap = def?.gateTo ? VC.MAP_BY_ID[def.gateTo] : null;
   const lines = win
-    ? `<div class="row" style="justify-content:center"><span class="pill gold">🪙 ${fmt(Math.round((def?.gold ?? 0) * 1.35))} G</span><span class="pill">⚔ 손컨 +35%</span><span class="pill">🔮 ${def?.essence ?? 0}</span><span class="pill">🧩 ${def?.dropShard ?? 0}</span><span class="pill gold">💠 희귀 잼 ${def?.guaranteedRare ?? 1}개</span></div>`
-    : '<div class="small muted">물약을 챙기고 스킬·슬롯을 강화한 뒤 다시 도전하세요.</div>';
-  openModal(`<h3>${win ? `🏆 ${esc(def?.name ?? '보스')} 격파!` : '💀 패배…'}</h3>
+    ? `<div class="row" style="justify-content:center"><span class="pill gold">🪙 ${fmt(Math.round((def?.gold ?? 0) * 1.35))} G</span><span class="pill">⚔ 손컨 +35%</span><span class="pill">🔮 ${def?.essence ?? 0}</span><span class="pill">🧩 ${def?.dropShard ?? 0}</span><span class="pill gold">💠 희귀 잼 ${def?.guaranteedRare ?? 1}개</span></div>
+        ${gateMap ? `<div class="rr-record" data-testid="boss-gate-opened">🔓 관문 정복 — ${esc(gateMap.name)} 해금!</div>` : ''}`
+    : `<div class="boss-compare" data-testid="boss-compare">
+        <div class="bc-row"><span>보스 남은 HP</span><b data-testid="comp-remaining">${remainPct.toFixed(1)}% <span class="small muted">(피해 ${dmgPct.toFixed(1)}%)</span></b></div>
+        <div class="bc-row"><span>이전 도전 대비 피해량</span><b class="${deltaCls}" data-testid="comp-delta">${deltaTxt}${prevDmg !== null ? ` <span class="small muted">(이전 ${prevDmg.toFixed(1)}%)</span>` : ''}</b></div>
+        <div class="bc-row"><span>생존 시간</span><b data-testid="comp-time">${surviveSec}초</b></div>
+        <div class="bc-row"><span>도전 횟수</span><b data-testid="comp-attempts">${cmp?.attempts ?? 1}회 · 최고 피해 ${Number(cmp?.bestDamagePct ?? dmgPct).toFixed(1)}%</b></div>
+      </div>
+      <div class="small muted">💡 추가 재화 차감·장비 파괴는 없습니다. 남은 HP가 줄고 있다면 곧 격파할 수 있습니다!</div>`;
+  openModal(`<h3>${win ? `🏆 ${esc(def?.name ?? '보스')} 격파!` : '💀 패배 — 재도전 비교'}</h3>
     <div class="arcade-result">
       <div class="muted">${def?.title ?? ''}</div>
       <div class="row" style="justify-content:center;margin:6px 0">
-        <span class="pill">소요 ${((Number(st.durationMs ?? 0)) / 1000).toFixed(1)}s</span>
+        <span class="pill">소요 ${surviveSec}s</span>
         <span class="pill">장판 명중 ${Number(st.hitsTaken ?? 0)}회</span>
         <span class="pill">회피 ${Number(st.avoided ?? 0)}회</span>
         <span class="pill gold">브레이크 ${Number(st.breaks ?? 0)}회</span>
@@ -1322,37 +1677,130 @@ function leaveBoss(): void {
   void api.me().then((r) => applyCharacter(r.character, { panel: true })).catch(() => undefined);
 }
 
-// --------------------------------------------------------------------------- 《심연의 폭주》 3분 도전 모드
-function openRushConfirm(): void {
-  if (!ch || !world) return;
-  if (world.getMode() === 'rush') return toast('이미 《심연의 폭주》 진행 중입니다', 'warn');
-  if (bossState && !bossEnded) return toast('보스전을 마치고 도전하세요', 'warn');
-  openModal(`<h3>🔥 《심연의 폭주》 — 3분 도전 모드</h3>
-    <div class="small" style="line-height:1.7">
-      <b>시간표</b> — 0:00 몹 떼 → <b>1:00 금테 엘리트</b>(0.8초 경고) → <b>1:50~2:20 폭주 웨이브</b>(20~30마리) → <b>2:20 심연 보스</b> + 브레이크 → 3:00 종료.<br/>
-      <b>런 레벨업</b> — 처치 경험치로 레벨이 오르면 시간이 멈추고 <b>3택1 증강 카드</b>(쿨감·범위·공속·흡혈·피해 등)를 고른다. 카드는 1·2·3 또는 터치, 렌롤은 R.
-    </div>
-    <div class="small muted" style="margin-top:6px">보상: 골드·스킬잼·스킨조각·심연 정수, 그리고 개인 최고 기록(신기록 시 서버 확성기). 종료 후 결과창에서 스킬별 피해 비중·평균 DPS·최대 콤보를 볼 수 있다.</div>
-    <div class="row" style="justify-content:center;margin-top:10px">
-      <button class="btn primary" data-mact="rush-begin" data-testid="rush-begin">🔥 도전 시작</button>
-      <button class="btn" data-close>닫기</button>
-    </div>`);
+// --------------------------------------------------------------------------- 《심연의 균열》 1~100단 도전 모드
+async function loadRiftBest(): Promise<void> {
+  try {
+    const r = await api.riftBest();
+    riftBestData = r as unknown as RiftBestData;
+    if (ch) riftStageChoice = Math.min(r.unlockedStage ?? 1, Math.max(1, riftStageChoice));
+    if (tab === 'hunt') refreshPanel();
+  } catch {
+    /* ignore */
+  }
 }
 
-async function startRush(): Promise<void> {
+function riftStagePreviewHtml(stage: number): string {
+  const sc = VC.riftStageScale(stage);
+  const tier = riftGearTier(stage);
+  const w = riftGradeWeights(stage);
+  const total = w.common + w.rare + w.epic + w.legend;
+  const pct = (n: number): string => `${((n / total) * 100).toFixed(1)}%`;
+  const unlocked = riftBestData?.unlockedStage ?? 1;
+  const clearedMax = riftBestData?.maxStage ?? 0;
+  const state = stage <= unlocked ? (stage <= clearedMax ? '클리어 완료 — 최단 기록 갱신 도전' : '도전 가능 — 첫 클리어 시 다음 단수 해금') : `잠금 — ${unlocked - 1}단 클리어 필요`;
+  return `<div class="small" data-testid="rift-stage-info">
+      <div><b>${stage}단</b> · 몬스터 체력 ×${sc.hpMul} · 공격 ×${sc.dmgMul} · 보상 골드 ×${sc.goldMul}</div>
+      <div class="muted">장비 티어 T${tier} · 등급 확률 일반 ${pct(w.common)} / 희귀 ${pct(w.rare)} / 영웅 ${pct(w.epic)} / 전설 ${pct(w.legend)} · 옵션 수치 ×${(1 + stage * 0.015).toFixed(2)}</div>
+      <div style="color:${stage <= unlocked ? '#7fe0a0' : '#e07a86'};font-weight:800">${state}</div>
+    </div>`;
+}
+
+function riftRankHtml(): string {
+  if (!riftBestData) return '<div class="small muted">랭킹 불러오는 중…</div>';
+  const npc = riftBestData.npc
+    .slice()
+    .sort((a, b) => b.stage - a.stage || a.clearMs - b.clearMs)
+    .map((n) => `<div class="rk-row"><span>${esc(n.name)} <span class="small muted">${esc(n.title)}</span></span><span><span class="rk-stage">${n.stage}단</span> · <span class="rk-time">${n.clearText}</span></span></div>`)
+    .join('');
+  const users = riftBestData.ranking.length
+    ? riftBestData.ranking
+        .map((r) => `<div class="rk-row ${r.me ? 'me' : ''}"><span>${r.rank}. ${esc(r.name)}${r.me ? ' <span class="pill gold">나</span>' : ''}</span><span><span class="rk-stage">${r.stage}단</span> · <span class="rk-time">${r.clearText}</span></span></div>`)
+        .join('')
+    : '<div class="small muted">아직 클리어 기록이 있는 유저가 없습니다.</div>';
+  return `
+    <div class="rift-rank" data-testid="rift-my-record">
+      <h5>① 내 기록</h5>
+      <div class="rk-row me"><span>최고 단수</span><span><span class="rk-stage">${riftBestData.maxStage}단</span>${riftBestData.bestClearText ? ` · <span class="rk-time">${riftBestData.bestClearText}</span>` : ''}</span></div>
+      <h5>② NPC 고정 도전 기준 <span class="small muted">(유저 랭킹과 분리)</span></h5>
+      <div data-testid="rift-npc-rank">${npc}</div>
+      <h5>③ 실제 유저 균열 랭킹 <span class="small muted">(최고 단수 → 동단수 최단 시간)</span></h5>
+      <div data-testid="rift-user-rank">${users}</div>
+    </div>`;
+}
+
+async function openRiftModal(): Promise<void> {
   if (!ch || !world) return;
+  if (world.getMode() === 'rush') return toast('이미 《심연의 균열》 진행 중입니다', 'warn');
+  if (bossState && !bossEnded) return toast('보스전을 마치고 도전하세요', 'warn');
+  await loadRiftBest();
+  if (!riftBestData) return toast('균열 기록을 불러오지 못했습니다', 'bad');
+  riftStageChoice = Math.max(1, Math.min(riftBestData.unlockedStage, riftStageChoice || 1));
+  renderRiftModal();
+}
+
+function renderRiftModal(): void {
+  if (!ch || !riftBestData) return;
+  const unlocked = riftBestData.unlockedStage;
+  riftStageChoice = Math.max(1, Math.min(unlocked, riftStageChoice));
+  const presets = [1, 10, 25, 50, 100];
+  openModal(`<h3>🌀 《심연의 균열》 — 1~${VC.RIFT_MAX_STAGE}단 타임어택</h3>
+    <div class="rift-modal">
+      <div class="small" style="line-height:1.6">
+        <b>타임라인</b> — 0:25 금테 엘리트 → 0:40 균열 웨이브 → <b>0:55 균열 보스</b> → <b>3분 안에 보스 격파 시 클리어!</b><br/>
+        <b>보상</b> — 단수에 비례해 골드·심연 정수·스킨조각과 <b>희귀~전설 장비</b>(옵션 수치 상승)가 쏟아진다. 보스 격파 시 확정 드랍.<br/>
+        <b>런 레벨업</b> — 한 판에 3~5회, <b>3택1 증강 카드(28종)</b>. 범위·최대 타격 수·연쇄 벼락·화상 폭발·치명 연쇄 등 빌드 조합. 1·2·3 키 또는 터치, 렌롤 R.
+      </div>
+      <div class="rift-stage-box">
+        <button class="btn tiny" data-mact="rift-step" data-step="-10" data-testid="rift-step-m10">−10</button>
+        <button class="btn tiny" data-mact="rift-step" data-step="-1" data-testid="rift-step-m1">−1</button>
+        <input id="rift-stage-input" data-testid="rift-stage-input" type="number" min="1" max="${unlocked}" value="${riftStageChoice}"/>
+        <span class="small">단 / 최대 해금 <b data-testid="rift-unlocked">${unlocked}단</b></span>
+        <button class="btn tiny" data-mact="rift-step" data-step="1" data-testid="rift-step-p1">+1</button>
+        <button class="btn tiny" data-mact="rift-step" data-step="10" data-testid="rift-step-p10">+10</button>
+      </div>
+      <div class="rift-presets">
+        ${presets.map((p) => `<button class="btn tiny ${riftStageChoice === p ? 'gold' : ''}" data-mact="rift-stage" data-stage="${p}" data-testid="rift-preset-${p}" ${p > unlocked ? 'disabled' : ''}>${p}단${p > unlocked ? ' 🔒' : ''}</button>`).join('')}
+      </div>
+      ${riftStagePreviewHtml(riftStageChoice)}
+      <div class="row" style="justify-content:center;margin-top:10px">
+        <button class="btn primary" data-mact="rift-begin" data-testid="rift-begin" ${riftStageChoice > unlocked ? 'disabled' : ''}>🌀 ${riftStageChoice}단 도전 시작</button>
+        <button class="btn" data-close>닫기</button>
+      </div>
+      <div id="rift-stage-info-wrap">${riftRankHtml()}</div>
+    </div>`);
+  const inp = document.getElementById('rift-stage-input') as HTMLInputElement | null;
+  if (inp) {
+    inp.addEventListener('change', () => {
+      riftStageChoice = Math.max(1, Math.min(riftBestData?.unlockedStage ?? 1, Number(inp.value) || 1));
+      renderRiftModal();
+    });
+  }
+}
+
+async function startRift(stage?: number): Promise<void> {
+  if (!ch || !world) return;
+  const st = Math.max(1, Math.min(VC.RIFT_MAX_STAGE, Math.floor(Number(stage ?? riftStageChoice) || 1)));
+  const unlocked = riftBestData?.unlockedStage ?? 1;
+  if (st > unlocked) {
+    toast(`${unlocked - 1}단을 먼저 클리어해야 ${st}단이 열립니다`, 'warn');
+    return;
+  }
+  riftStageChoice = st;
   closeModal();
   if (bossState) leaveBoss();
   arcade?.closeIfOpen();
   castsPending = 0;
   rushDraft = null;
   rushResultOpen = false;
-  await world.enterRush();
+  lastRiftResult = null;
+  lastRiftResp = null;
+  lastRiftErr = '';
+  await world.enterRush(st);
   $('#rush-hud').classList.remove('hidden');
   paintRushHud();
   window.clearInterval(rushPollTimer);
   rushPollTimer = window.setInterval(paintRushHud, 90);
-  toast('🔥 《심연의 폭주》 시작 — 180초 도전!', 'good');
+  toast(`🌀 《심연의 균열》 ${st}단 시작 — 3분 안에 보스를 격파하라!`, 'good');
   sfx.play('ult');
 }
 
@@ -1365,12 +1813,15 @@ function showRushBanner(text: string, tone: string): void {
   rushBannerTimer = window.setTimeout(() => el.classList.add('hidden'), 1900);
 }
 
-const RUSH_PHASE_LABEL: Record<string, string> = { mobs: '몹 떼', 'mobs+': '몹 밀집', elite: '금테 엘리트', rush: '폭주 웨이브', boss: '심연 보스', clear: '보스 격파' };
+const RUSH_PHASE_LABEL: Record<string, string> = { mobs: '몹 떼', 'mobs+': '몹 밀집', elite: '금테 엘리트', rush: '균열 웨이브', boss: '균열 보스', clear: '보스 격파' };
 
 function paintRushHud(): void {
   if (!world) return;
   const info = world.getRushInfo() as {
     active: boolean;
+    stage: number;
+    clearMs: number | null;
+    clearTimeText: string | null;
     leftMs: number;
     kills: number;
     combo: number;
@@ -1392,6 +1843,8 @@ function paintRushHud(): void {
   }
   $('#rush-hud').classList.remove('hidden');
   document.body.classList.add('rush-active');
+  const stageEl = document.getElementById('rush-stage');
+  if (stageEl) stageEl.textContent = `${info.stage}단`;
   const s = Math.ceil(Math.max(0, info.leftMs) / 1000);
   $('#rush-timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   $('#rush-kills').textContent = fmt(info.kills);
@@ -1416,7 +1869,7 @@ function paintRushHud(): void {
 function showRushDraft(): void {
   if (!rushDraft) return;
   const cards = rushDraft.cards;
-  openModal(`<h3>⬆ 심연의 폭주 Lv.${rushDraft.level} — 증강 선택</h3>
+  openModal(`<h3>⬆ 《심연의 균열》 Lv.${rushDraft.level} — 증강 선택</h3>
     <div class="small muted">3장 중 1장을 고르세요 (키 1·2·3 또는 터치). 선택 전까지 시간이 멈춥니다.</div>
     <div class="rush-cards" data-testid="rush-cards">${cards
       .map((c, i) => `<button class="rush-card" data-mact="rush-card" data-id="${c.id}" data-testid="rush-card-${i}"><span class="rc-key">${i + 1}</span><span class="rc-tag">${esc(c.tag)}</span><span class="rc-name">${esc(c.name)}</span><span class="rc-desc">${esc(c.desc)}</span><span class="rc-stack">${c.stacks > 0 ? `현재 ${c.stacks}중첩` : 'NEW'}</span></button>`)
@@ -1451,27 +1904,36 @@ async function onRushEnd(result: RushResult): Promise<void> {
   $('#rush-hud').classList.add('hidden');
   $('#rush-banner').classList.add('hidden');
   rushResultOpen = true;
-  let resp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[] } } | null = null;
+  lastRiftResult = result;
+  let resp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[]; gearDrops?: GearItem[] } } | null = null;
   let err = '';
-  const minMs = result.bossKilled ? 20_000 : 30_000;
+  const minMs = result.bossKilled ? VC.RIFT_MIN_CLEAR_MS : 10_000;
   if (result.durationMs < minMs) {
-    // 30초(보스 격파 20초) 미만의 중도 포기는 서버 정산 없이 기록만 보여준다.
-    showRushResult(result, null, '30초 미만 도전은 보상이 없습니다');
+    showRushResult(result, null, result.bossKilled ? '비정상 클리어 타임은 기록되지 않습니다' : '10초 미만 도전은 보상이 없습니다');
     return;
   }
   try {
-    resp = await api.rushFinish({ ...result });
+    resp = (await api.rushFinish({
+      ...result,
+      mode: 'rift',
+      stage: result.stage,
+      durationMs: result.bossKilled ? result.clearMs ?? result.durationMs : result.durationMs,
+      bossKilled: Boolean(result.bossKilled),
+    })) as unknown as typeof resp;
     const rr = resp as unknown as { character: CharacterView };
     if (rr.character) applyCharacter(rr.character, { panel: false });
     paintHUD();
+    void loadRiftBest();
   } catch (e) {
     err = errText(e);
     resp = null;
   }
+  lastRiftResp = resp;
+  lastRiftErr = err;
   showRushResult(result, resp, err);
 }
 
-function showRushResult(result: RushResult, resp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[] } } | null, err: string): void {
+function showRushResult(result: RushResult, resp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[]; gearDrops?: GearItem[] } } | null, err: string): void {
   const s = Math.round(result.durationMs / 1000);
   const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const rows = result.skills.length
@@ -1481,12 +1943,22 @@ function showRushResult(result: RushResult, resp: { result: Record<string, unkno
         )
         .join('')
     : '<div class="small muted">집계된 피해가 없습니다.</div>';
-  const rj = (resp?.result ?? {}) as { isNewRecord?: boolean; best?: number; clamped?: boolean };
-  const badge = rj.isNewRecord
-    ? `<div class="rr-record" data-testid="rush-new-record">🏅 개인 최고 기록 갱신! ${fmt(Number(rj.best ?? 0))}점</div>`
-    : rj.best !== undefined
-      ? `<div class="small muted" data-testid="rush-best">최고 기록 ${fmt(Number(rj.best))}점</div>`
-      : '';
+  const rj = (resp?.result ?? {}) as { isNewClear?: boolean; bestStage?: number; unlockedStage?: number; clamped?: boolean; clearTimeText?: string | null; stage?: number };
+  const cleared = Boolean(result.bossKilled);
+  const unlocked = rj.unlockedStage ?? (riftBestData?.unlockedStage ?? 1);
+  const stageNow = result.stage;
+  const clearText = result.clearTimeText ?? (typeof rj.clearTimeText === 'string' ? rj.clearTimeText : null);
+  const badge = cleared
+    ? rj.isNewClear
+      ? `<div class="rr-record" data-testid="rift-new-record">🏅 ${stageNow}단 첫 클리어! ${unlocked > stageNow ? `다음 ${unlocked}단 해금` : '100단 정복!'}</div>`
+      : `<div class="small" data-testid="rift-clear-record">${stageNow}단 클리어 타임 ${clearText ?? '—'}${result.clearTimeText && riftBestData?.bestClearText ? ` · 최고 기록 ${riftBestData.bestClearText}` : ''}</div>`
+    : `<div class="rift-fail-big" data-testid="rift-fail">시간 초과 — 보스를 격파하지 못했습니다</div>`;
+  const gearDrops = resp?.rewards.gearDrops ?? [];
+  const gearHtml = gearDrops.length
+    ? `<div class="small muted" style="margin-top:4px">획득 장비 ${gearDrops.length}개</div><div class="gear-drop-grid" data-testid="rift-gear-drops">${gearDrops
+        .map((g) => `<span class="gear-drop ${gearGradeClass(g.grade)}" data-testid="rift-gear-${g.id}"><img src="${artUrl(gearIconPath(g))}" alt="${esc(gearGradeLabel(g.grade))}" onerror="this.remove()"/><span class="gbadge ${gearGradeClass(g.grade)}">${esc(gearGradeLabel(g.grade))}</span> ${esc(gearDisplayName(g))}</span>`)
+        .join('')}</div>`
+    : '';
   const rewards = resp
     ? `<div class="row" style="justify-content:center;margin:6px 0">
         <span class="pill gold" data-testid="rush-reward-gold">🪙 +${fmt(resp.rewards.gold)} G</span>
@@ -1494,25 +1966,28 @@ function showRushResult(result: RushResult, resp: { result: Record<string, unkno
         <span class="pill">🔮 +${resp.rewards.essence}</span>
         <span class="pill gold">💠 잼 +${resp.rewards.gems.length}</span>
       </div>
-      <div class="small muted">${resp.rewards.gems.length ? resp.rewards.gems.map((g) => esc(MAIN_GEM_BY_ID[g]?.name ?? SUPPORT_GEM_BY_ID[g]?.name ?? g)).join(', ') : ''}${rj.clamped ? ' · 비정상 수치가 보정되어 보상이 절반으로 적용되었습니다.' : ''}${result.manual ? ' · 손컨 +35% 적용' : ''}</div>`
-    : err && err.includes('30초 미만')
+      <div class="small muted">${resp.rewards.gems.length ? resp.rewards.gems.map((g) => esc(MAIN_GEM_BY_ID[g]?.name ?? SUPPORT_GEM_BY_ID[g]?.name ?? g)).join(', ') : ''}${rj.clamped ? ' · 비정상 수치가 보정되어 보상이 절반으로 적용되었습니다.' : ''}${result.manual ? ' · 손컨 +35% 적용' : ''}</div>
+      ${gearHtml}`
+    : err && (err.includes('10초 미만') || err.includes('비정상'))
       ? `<div class="small muted" data-testid="rush-too-short">${esc(err)}</div>`
       : `<div class="small muted">보상 정산 실패: ${esc(err || '알 수 없음')}</div>`;
-  openModal(`<h3>${result.bossKilled ? '🏆 심연의 폭주 — 심연 보스 격파!' : '🔥 심연의 폭주 — 3분 종료'}</h3>
+  const nextStage = Math.min(VC.RIFT_MAX_STAGE, cleared ? stageNow + 1 : stageNow);
+  openModal(`<h3>${cleared ? `🏆 《심연의 균열》 ${stageNow}단 클리어!` : `🌀 《심연의 균열》 ${stageNow}단 — 실패`}</h3>
     <div class="rush-result" data-testid="rush-result">
+      ${cleared ? `<div class="rift-clear-big" data-testid="rift-clear-time">⏱ ${clearText ?? '—'}</div>` : badge}
       <div class="rr-stats">
+        <span class="pill gold">${stageNow}단</span>
         <span class="pill">생존 ${mmss}</span>
         <span class="pill gold">처치 ${fmt(result.kills)}</span>
         <span class="pill">평균 DPS ${fmt(result.avgDps)}</span>
         <span class="pill">최대 콤보 x${fmt(result.maxCombo)}</span>
         <span class="pill">런 Lv.${result.level}</span>
-        <span class="pill gold">${result.bossKilled ? '보스 격파' : '보스 생존'}</span>
       </div>
-      ${badge}
+      ${cleared ? badge : ''}
       <div class="dmg-rows" data-testid="rush-dmg-rows">${rows}</div>
       ${rewards}
       <div class="arcade-actions">
-        <button class="btn primary" data-mact="rush-again" data-testid="rush-again">🔥 다시 도전</button>
+        <button class="btn primary" data-mact="rift-again" data-stage="${nextStage}" data-testid="rush-again">🌀 ${nextStage}단 다시 도전</button>
         <button class="btn gold" data-mact="rush-back" data-testid="rush-back">사냥 복귀</button>
       </div>
     </div>`);
@@ -1529,6 +2004,7 @@ function exitRush(): void {
   if (world?.getMode() === 'rush') world.leaveRush();
   castsPending = 0;
   void api.me().then((r) => applyCharacter(r.character, { panel: true })).catch(() => undefined);
+  void loadRiftBest();
 }
 
 function setShakeEnabled(on: boolean): void {
@@ -1600,6 +2076,8 @@ async function useHuntPotion(): Promise<void> {
 
 async function handlePlayerDown(): Promise<void> {
   if (!ch || !world) return;
+  // 균열 도전 중에는 맵을 옮기지 않는다(런 내 부활 처리).
+  if (world.getMode() === 'rush') return;
   sfx.play('lose');
   if (ch.mapId !== 'meadow') {
     toast('💀 물약 고갈! 쓰러져 달빛 초원으로 자동 복귀했습니다 (경험치·골드 손실 없음)', 'bad');
@@ -1620,8 +2098,9 @@ async function handlePlayerDown(): Promise<void> {
 async function bossAct(action: string, extra: Record<string, unknown> = {}): Promise<void> {
   if (!bossState || bossEnded) return;
   try {
-    const r = await api.bossAction(action, extra);
+    const r = (await api.bossAction(action, extra)) as unknown as { state: Record<string, unknown>; character?: CharacterView; comparison?: typeof lastBossComparison };
     if (r.character) applyCharacter(r.character, { panel: false });
+    if (r.comparison) lastBossComparison = r.comparison;
     if (r.state) applyBossState(r.state);
   } catch {
     /* cooldown 등은 무시 */
@@ -1909,6 +2388,7 @@ async function enterGame(character: CharacterView): Promise<void> {
   applyCharacter(character, { panel: true });
   await refreshPortrait();
   setTab('hunt');
+  void loadRiftBest();
   void api.me().then((r) => applyCharacter(r.character, { panel: true })).catch(() => undefined);
   void pollFeed();
   (window as unknown as { __ready?: boolean }).__ready = true;
@@ -2242,7 +2722,18 @@ function installTestHooks(): void {
       sfx: sfx.status(),
       market: { cat: marketCat, query: marketQuery, sort: marketSort, filtered: marketFiltered().length, total: marketListings.length },
     }),
-    startRush,
+    startRush: (stage?: number) => startRift(stage ?? 1),
+    openRift: () => openRiftModal(),
+    startRift: (stage: number) => startRift(stage),
+    rushKillBoss: () => world?.debugRushKillBoss() ?? false,
+    getRiftBest: () => riftBestData,
+    refreshRiftBest: () => loadRiftBest(),
+    riftStage: () => riftStageChoice,
+    setRiftStage: (n: number) => {
+      riftStageChoice = Math.max(1, Math.min(100, Math.floor(n) || 1));
+    },
+    getLastComparison: () => lastBossComparison,
+    loadRiftBest,
     setTimeScale: (s: number) => {
       if (world) world.debugTimeScale = s;
     },

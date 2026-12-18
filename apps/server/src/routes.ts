@@ -38,6 +38,15 @@ import {
   saveV3,
   takeItem,
 } from './v3_state';
+import {
+  applyGearEnhance,
+  dismantleGear,
+  dismantleLowGear,
+  equipGear,
+  gearEnhanceInfo,
+  unequipGear,
+} from '../../../packages/core/src/v3_rules';
+import type { GearSlot } from '../../../packages/core/src/v3_gear';
 import { V3BossRuntime, bossRuntimeFor } from './v3_boss';
 import { abandonLife, claimLife, startLife } from './v3_life';
 import {
@@ -64,6 +73,12 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
 
   /** 마지막 자동사냥 정산 시각(벽시계 상한용) */
   const huntClock = new Map<string, number>();
+
+  /** v3.2 — 해당 캐릭터가 보스 격파로 클리어한 최고 균열 단수 */
+  const riftMaxCleared = async (characterId: string): Promise<number> => {
+    const r = await db.get<{ m: number }>('SELECT COALESCE(MAX(stage), 0) AS m FROM v3_rift_records WHERE character_id = ? AND cleared = 1', characterId);
+    return Number(r?.m ?? 0);
+  };
   /** 진행 중인 보스 전투(메모리) */
   const bossSessions = new Map<string, V3BossRuntime>();
 
@@ -92,7 +107,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
   const commit = async (
     ch: CharRow,
     st: VR.V3State,
-    patch: { goldDelta?: number; level?: number; xp?: number } = {},
+    patch: { goldDelta?: number; level?: number; xp?: number; riftCleared?: number } = {},
   ): Promise<{ character: ReturnType<typeof publicV3>; ch: CharRow }> => {
     const now = Date.now();
     const gold = Math.max(0, Math.round(Number(ch.gold) + (patch.goldDelta ?? 0)));
@@ -101,7 +116,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     await db.run('UPDATE characters SET gold = ?, level = ?, xp = ?, updated_at = ? WHERE id = ?', gold, level, Math.round(xp), now, ch.id);
     await saveV3(db, ch.id, st, now);
     const fresh = await reload(ch.id);
-    return { character: publicV3(fresh, st, now), ch: fresh };
+    return { character: publicV3(fresh, st, now, { riftCleared: patch.riftCleared }), ch: fresh };
   };
 
   // ---------------------------------------------------------------- 계정
@@ -162,7 +177,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     const st = await loadV3(db, ch);
     huntClock.delete(ch.id);
     bossSessions.delete(ch.id);
-    return { ok: true, token, character: publicV3(ch, st, now) };
+    return { ok: true, token, character: publicV3(ch, st, now, { riftCleared: await riftMaxCleared(ch.id) }) };
   });
 
   app.post('/api/auth/logout', { preHandler: auth }, async (req) => {
@@ -173,7 +188,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
 
   app.get('/api/me', { preHandler: auth }, async (req) => {
     const { ch, st } = await ctx(req);
-    return { ok: true, character: publicV3(ch, st) };
+    return { ok: true, character: publicV3(ch, st, Date.now(), { riftCleared: await riftMaxCleared(ch.id) }) };
   });
 
   // ---------------------------------------------------------------- 사냥 (자동사냥 정산)
@@ -219,7 +234,15 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     const b = (req.body ?? {}) as { mapId?: string };
     const map = VC.MAP_BY_ID[String(b.mapId ?? '')];
     if (!map) return fail(reply, 404, 'NO_MAP');
-    if (Number(ch.level) < map.unlockLevel) return fail(reply, 403, 'MAP_LOCKED', { unlockLevel: map.unlockLevel });
+    const access = VR.mapAccess(Number(ch.level), st, map.id);
+    if (!access.unlocked) {
+      return fail(reply, 403, 'MAP_LOCKED', {
+        reason: access.reason,
+        unlockLevel: map.unlockLevel,
+        gateBossId: access.gateBossId,
+        gateBossName: access.gateBossName,
+      });
+    }
     st.mapId = map.id;
     st.activity = 'hunt';
     st.carryKillMs = 0;
@@ -400,6 +423,130 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     return { ok: true, character: res.character };
   });
 
+  // ---------------------------------------------------------------- v3.2 랜덤 옵션 장비
+  app.get('/api/v3/gear/list', { preHandler: auth }, async (req) => {
+    const { ch, st } = await ctx(req);
+    return {
+      ok: true,
+      gear: st.gear,
+      equipped: st.gearEquipped,
+      gearTotals: VR.gearTotals(st),
+      stones: st.inv.gear_stone ?? 0,
+      stats: VR.deriveStats(Number(ch.level), st, Date.now()),
+    };
+  });
+
+  app.post('/api/v3/gear/equip', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { id?: string };
+    const r = VR.equipGear(st, String(b.id ?? ''));
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    return { ok: true, slot: r.slot, item: r.item, replaced: r.replaced, character: res.character };
+  });
+
+  app.post('/api/v3/gear/unequip', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { slot?: string };
+    const slot = String(b.slot ?? '') as GearSlot;
+    if (!['weapon', 'armor', 'ring', 'amulet'].includes(slot)) return fail(reply, 400, 'BAD_SLOT');
+    VR.unequipGear(st, slot);
+    const res = await commit(ch, st, {});
+    return { ok: true, character: res.character };
+  });
+
+  app.post('/api/v3/gear/dismantle', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { ids?: string[]; low?: boolean };
+    const out = b.low ? VR.dismantleLowGear(st) : VR.dismantleGear(st, Array.isArray(b.ids) ? b.ids.map(String) : []);
+    if (!out.ok) return fail(reply, 400, out.error ?? 'NO_TARGET');
+    const res = await commit(ch, st, { goldDelta: out.gold });
+    if (out.gold > 0) await ledger(db, ch.id, 'gear_dismantle', out.gold, { count: out.count, stones: out.stones });
+    return { ok: true, count: out.count, gold: out.gold, stones: out.stones, ids: out.ids, character: res.character };
+  });
+
+  app.post('/api/v3/gear/enhance', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { id?: string };
+    const id = String(b.id ?? '');
+    const info = gearEnhanceInfo(st, id);
+    if (!info.ok) return fail(reply, 400, info.error ?? 'FAIL', { next: info.next, goldCost: info.goldCost, stoneCost: info.stoneCost });
+    if (Number(ch.gold) < (info.goldCost ?? 0)) return fail(reply, 400, 'NEED_GOLD', { goldCost: info.goldCost, stoneCost: info.stoneCost });
+    const out = applyGearEnhance(st, id);
+    if (!out.ok) return fail(reply, 400, out.error ?? 'FAIL');
+    const res = await commit(ch, st, { goldDelta: -(out.goldCost ?? 0) });
+    if ((out.goldCost ?? 0) > 0) await ledger(db, ch.id, 'gear_enhance', -(out.goldCost ?? 0), { gearId: id, next: out.next });
+    return { ok: true, item: out.item, next: out.next, goldCost: out.goldCost, stoneCost: out.stoneCost, character: res.character };
+  });
+
+  // ---------------------------------------------------------------- v3.2 《심연의 균열》 랭킹
+  app.get('/api/v3/rift/best', { preHandler: auth }, async (req) => {
+    const me = charOf(req);
+    const myRows = await db.all<{ stage: number; clear_ms: number }>(
+      'SELECT stage, MIN(clear_ms) AS clear_ms FROM v3_rift_records WHERE character_id = ? AND cleared = 1 GROUP BY stage ORDER BY stage DESC',
+      me.id,
+    );
+    const maxStage = myRows.length ? Number(myRows[0].stage) : 0;
+    const myBestMs = myRows.length ? Number(myRows[0].clear_ms) : null;
+    const allRows = await db.all<{ character_id: string; name: string; stage: number; clear_ms: number }>(
+      `SELECT r.character_id, c.name, r.stage, MIN(r.clear_ms) AS clear_ms
+         FROM v3_rift_records r JOIN characters c ON c.id = r.character_id
+        WHERE r.cleared = 1 AND c.is_bot = 0
+        GROUP BY r.character_id, c.name, r.stage`,
+    );
+    const perChar = new Map<string, { characterId: string; name: string; stage: number; clearMs: number }>();
+    for (const r of allRows) {
+      const stage = Number(r.stage);
+      const ms = Number(r.clear_ms);
+      const prev = perChar.get(r.character_id);
+      if (!prev || stage > prev.stage || (stage === prev.stage && ms < prev.clearMs)) {
+        perChar.set(r.character_id, { characterId: r.character_id, name: r.name, stage, clearMs: ms });
+      }
+    }
+    const ranking = Array.from(perChar.values())
+      .sort((a, b) => b.stage - a.stage || a.clearMs - b.clearMs || a.name.localeCompare(b.name))
+      .slice(0, 20)
+      .map((r, i) => ({
+        rank: i + 1,
+        name: r.name,
+        stage: r.stage,
+        clearMs: r.clearMs,
+        clearText: VC.formatClearTime(r.clearMs),
+        me: r.characterId === me.id,
+      }));
+    return {
+      ok: true,
+      unlockedStage: Math.min(VC.RIFT_MAX_STAGE, maxStage + 1),
+      maxStage,
+      bestClearMs: myBestMs,
+      bestClearText: myBestMs !== null ? VC.formatClearTime(myBestMs) : null,
+      npc: VC.RIFT_NPC_RECORDS.map((n) => ({ ...n, clearText: VC.formatClearTime(n.clearMs) })),
+      ranking,
+      stages: VC.RIFT_MAX_STAGE,
+    };
+  });
+
+  app.get('/api/v3/rift/records', { preHandler: auth }, async (req) => {
+    const me = charOf(req);
+    const rows = await db.all<{ stage: number; cleared: number; clear_ms: number | null; duration_ms: number; kills: number; score: number; created_at: number }>(
+      'SELECT stage, cleared, clear_ms, duration_ms, kills, score, created_at FROM v3_rift_records WHERE character_id = ? ORDER BY created_at DESC LIMIT 20',
+      me.id,
+    );
+    return {
+      ok: true,
+      records: rows.map((r) => ({
+        stage: Number(r.stage),
+        cleared: Boolean(r.cleared),
+        clearMs: r.clear_ms === null ? null : Number(r.clear_ms),
+        clearText: r.clear_ms === null ? null : VC.formatClearTime(Number(r.clear_ms)),
+        durationMs: Number(r.duration_ms),
+        kills: Number(r.kills),
+        score: Number(r.score),
+        createdAt: Number(r.created_at),
+      })),
+    };
+  });
+
   // ---------------------------------------------------------------- 생활 2종 (낚시·밀렵)
   app.post('/api/v3/life/craft', { preHandler: auth }, async (req, reply) => {
     const { ch, st } = await ctx(req);
@@ -495,12 +642,24 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     };
   });
 
-  const finishBossIfNeeded = async (ch: CharRow, st: VR.V3State, rt: V3BossRuntime, now: number): Promise<{ goldGain: number }> => {
+  interface BossComparison {
+    bossId: string;
+    damagePct: number;
+    remainingPct: number;
+    prevDamagePct: number | null;
+    deltaPp: number | null;
+    surviveMs: number;
+    attempts: number;
+    bestDamagePct: number;
+  }
+  const finishBossIfNeeded = async (ch: CharRow, st: VR.V3State, rt: V3BossRuntime, now: number): Promise<{ goldGain: number; comparison: BossComparison | null }> => {
     if (rt.phase === 'won' && !rt.rewarded) {
       const r = rt.grantReward(now);
       if (r) {
         VR.questAdd(st, 'bossWin', 1);
         st.totals.bossWins += 1;
+        // v3.2 — 관문 보스 정복 업적 기록(레거시 권한과 별도 보존)
+        const newConquest = VR.recordConquest(st, rt.def.id);
         await db.run(
           'INSERT INTO v3_boss_log (id, character_id, boss_id, win, duration_ms, hits_taken, breaks, created_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?)',
           randomUUID(),
@@ -512,25 +671,56 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
           now,
         );
         await ledger(db, ch.id, 'boss_reward', r.gold, { bossId: rt.def.id });
-        void live.broadcast(`${ch.name}님이 ${rt.def.name}을(를) 격파했습니다!`, 'gold').catch(() => undefined);
+        const nextMap = rt.def.gateTo ? VC.MAP_BY_ID[rt.def.gateTo] : null;
+        if (newConquest && nextMap) {
+          void live.broadcast(`${ch.name}님이 관문 보스 ${rt.def.name}을(를) 격파하고 ${nextMap.name}을 열었습니다!`, 'gold').catch(() => undefined);
+        } else {
+          void live.broadcast(`${ch.name}님이 ${rt.def.name}을(를) 격파했습니다!`, 'gold').catch(() => undefined);
+        }
         void live.hanakoReact('boss_win', ch.name);
-        return { goldGain: r.gold };
+        return { goldGain: r.gold, comparison: null };
       }
     }
-    if (rt.phase === 'lost') {
+    if (rt.phase === 'lost' && !rt.lostLogged) {
+      rt.lostLogged = true;
+      const surviveMs = now - rt.startedAt;
+      const damagePct = Math.round((1 - rt.hp / Math.max(1, rt.hpMax)) * 1000) / 10;
+      const remainingPct = Math.round((rt.hp / Math.max(1, rt.hpMax)) * 1000) / 10;
+      const prior = st.bossHistory[rt.def.id];
+      const prevDamagePct = prior && prior.attempts > 0 ? prior.lastDamagePct : null;
+      const deltaPp = prevDamagePct !== null ? Math.round((damagePct - prevDamagePct) * 10) / 10 : null;
+      st.bossHistory[rt.def.id] = {
+        attempts: (prior?.attempts ?? 0) + 1,
+        lastDamagePct: damagePct,
+        bestDamagePct: Math.max(prior?.bestDamagePct ?? 0, damagePct),
+        lastSurviveMs: surviveMs,
+      };
       await db.run(
         'INSERT INTO v3_boss_log (id, character_id, boss_id, win, duration_ms, hits_taken, breaks, created_at) VALUES (?, ?, ?, 0, ?, ?, ?, ?)',
         randomUUID(),
         ch.id,
         rt.def.id,
-        now - rt.startedAt,
+        surviveMs,
         rt.hitsTaken,
         rt.breaks,
         now,
       );
-      rt.phase = 'lost'; // 기록 중복 방지: 상태 유지
+      await saveV3(db, ch.id, st, now);
+      return {
+        goldGain: 0,
+        comparison: {
+          bossId: rt.def.id,
+          damagePct,
+          remainingPct,
+          prevDamagePct,
+          deltaPp,
+          surviveMs,
+          attempts: st.bossHistory[rt.def.id].attempts,
+          bestDamagePct: st.bossHistory[rt.def.id].bestDamagePct,
+        },
+      };
     }
-    return { goldGain: 0 };
+    return { goldGain: 0, comparison: null };
   };
 
   app.post('/api/v3/boss/start', { preHandler: auth }, async (req, reply) => {
@@ -557,7 +747,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     const now = Date.now();
     rt.tick(now);
     const prevPhase = rt.phase;
-    const { goldGain } = await finishBossIfNeeded(ch, st, rt, now);
+    const { goldGain, comparison } = await finishBossIfNeeded(ch, st, rt, now);
     if (goldGain > 0) {
       const fresh = await reload(ch.id);
       const gold = Math.round(Number(fresh.gold) + goldGain);
@@ -565,7 +755,7 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     }
     if (rt.phase !== prevPhase && rt.phase === 'lost') await saveV3(db, ch.id, st, now);
     const freshCh = goldGain > 0 ? await reload(ch.id) : ch;
-    return { ok: true, state: rt.state(now), character: publicV3(freshCh, st, now), rewarded: rt.rewarded };
+    return { ok: true, state: rt.state(now), character: publicV3(freshCh, st, now), rewarded: rt.rewarded, comparison };
   });
 
   app.post('/api/v3/boss/action', { preHandler: auth }, async (req, reply) => {
@@ -595,14 +785,14 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     } else {
       return fail(reply, 400, 'BAD_ACTION');
     }
-    const { goldGain } = await finishBossIfNeeded(ch, st, rt, now);
+    const { goldGain, comparison } = await finishBossIfNeeded(ch, st, rt, now);
     const fresh = goldGain > 0 ? await reload(ch.id) : ch;
     if (goldGain > 0) {
       const gold = Math.round(Number(fresh.gold) + goldGain);
       await db.run('UPDATE characters SET gold = ?, updated_at = ? WHERE id = ?', gold, now, ch.id);
     }
     await saveV3(db, ch.id, st, now);
-    return { ...res, state: rt.state(now), character: publicV3(goldGain > 0 ? await reload(ch.id) : fresh, st, now), rewarded: rt.rewarded };
+    return { ...res, state: rt.state(now), character: publicV3(goldGain > 0 ? await reload(ch.id) : fresh, st, now), rewarded: rt.rewarded, comparison };
   });
 
   // ---------------------------------------------------------------- 거래소
@@ -730,6 +920,47 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     const now = Date.now();
     const stats = VR.deriveStats(Number(ch.level), st, now);
     const rng = new Rng((now ^ randomInt(0, 0x7fffffff)) >>> 0);
+    // v3.2 — 《심연의 균열》 1~100단 경로 (mode:'rift' 또는 stage 포함)
+    if (String(b.mode ?? '') === 'rift' || b.stage !== undefined) {
+      const maxCleared = await riftMaxCleared(ch.id);
+      const rift = VR.applyRiftFinish(st, Number(ch.level), stats, b as unknown as VR.RiftFinishInput, rng, now, maxCleared);
+      if (!rift.ok) return fail(reply, 400, rift.error ?? 'FAIL', { maxCleared, unlockedStage: Math.min(VC.RIFT_MAX_STAGE, maxCleared + 1) });
+      await db.run(
+        `INSERT INTO v3_rift_records (id, character_id, stage, cleared, duration_ms, clear_ms, kills, max_combo, avg_dps, total_damage, manual, clamped, score, gold, gear_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        randomUUID(),
+        ch.id,
+        rift.stage,
+        rift.cleared ? 1 : 0,
+        rift.durationMs,
+        rift.clearMs,
+        rift.kills,
+        rift.maxCombo,
+        rift.avgDps,
+        rift.totalDamage,
+        rift.manual ? 1 : 0,
+        rift.clamped ? 1 : 0,
+        rift.score,
+        rift.gold,
+        JSON.stringify(rift.gearDrops),
+        now,
+      );
+      const newMax = Math.max(maxCleared, rift.cleared ? rift.stage : 0);
+      const res = await commit(ch, st, { goldDelta: rift.gold, riftCleared: newMax });
+      if (rift.gold > 0) await ledger(db, ch.id, 'rift_reward', rift.gold, { stage: rift.stage, cleared: rift.cleared, score: rift.score });
+      if (rift.newStageCleared) {
+        void live
+          .broadcast(`${ch.name}님이 《심연의 균열》 ${rift.stage}단을 ${rift.clearTimeText}에 돌파했습니다!`, 'gold')
+          .catch(() => undefined);
+        void live.hanakoReact('rush_record', ch.name);
+      }
+      return {
+        ok: true,
+        result: { ...rift, isNewClear: rift.newStageCleared, bestStage: newMax, unlockedStage: Math.min(VC.RIFT_MAX_STAGE, newMax + 1) },
+        rewards: { gold: rift.gold, shard: rift.shard, essence: rift.essence, gems: rift.gems, gearDrops: rift.gearDrops },
+        character: res.character,
+      };
+    }
     const out = VR.applyRushFinish(st, Number(ch.level), stats, b as unknown as VR.RushFinishInput, rng, now);
     if (!out.ok) return fail(reply, 400, out.error ?? 'FAIL');
     const prev = await db.get<{ best: number }>('SELECT COALESCE(MAX(score), 0) AS best FROM v3_rush_records WHERE character_id = ?', ch.id);
@@ -921,6 +1152,9 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     skins: VC.V3_SKINS.length,
     life: VC.LIFE_SKILLS.map((l) => l.id),
     marketFeeBp: 1000,
+    gateBosses: VC.V3_BOSSES.filter((b) => b.isGate).map((b) => ({ id: b.id, name: b.name, mapId: b.mapId, unlockLevel: b.unlockLevel, gateTo: b.gateTo ?? null })),
+    rift: { maxStage: VC.RIFT_MAX_STAGE, durationMs: VC.RIFT_DURATION_MS, bossAtMs: VC.RIFT_BOSS_AT_MS },
+    gear: { slots: ['weapon', 'armor', 'ring', 'amulet'], grades: ['common', 'rare', 'epic', 'legend'] },
   }));
 
   void giveItem;

@@ -85,6 +85,8 @@ export class V3BossRuntime {
   lastTickAt: number;
   rng: Rng;
   rewarded = false;
+  /** v3.2 — 패배 기록·비교 화면 1회 처리 플래그 */
+  lostLogged = false;
   rewardPreview: { gold: number; essence: number; shard: number } | null = null;
   log: BossLogEntry[] = [];
   private lastImpactAt = 0;
@@ -309,8 +311,10 @@ export class V3BossRuntime {
       dmg = Math.round((dmg * this.stats.critMultBp) / 10000);
       crit = true;
     }
+    if (this.stats.bossPm) dmg = Math.round((dmg * (10000 + this.stats.bossPm)) / 10000);
     if (this.breakLeft > 0) dmg = Math.round((dmg * (10000 + this.def.breakTakenPm)) / 10000);
     this.hp = Math.max(0, this.hp - dmg);
+    if (this.stats.leechBp > 0) this.playerHp = Math.min(this.playerHpMax, this.playerHp + Math.round((dmg * this.stats.leechBp) / 10000));
     this.attackCd = basicIntervalMs(this.stats);
     this.addBreak(4, now);
     this.push('hit', `기본 공격 -${dmg}${crit ? ' 치명!' : ''}`, { damage: dmg, crit });
@@ -335,7 +339,8 @@ export class V3BossRuntime {
     this.attackCd = Math.max(this.attackCd, 200);
     if (out.selfDamage > 0) this.playerHp = Math.max(1, this.playerHp - out.selfDamage);
     if (out.healed > 0) this.playerHp = Math.min(this.playerHpMax, this.playerHp + out.healed);
-    if (skill.leechBp > 0) this.playerHp = Math.min(this.playerHpMax, this.playerHp + Math.round((out.damage * skill.leechBp) / 10000));
+    const totalLeech = skill.leechBp + (this.stats.leechBp ?? 0);
+    if (totalLeech > 0) this.playerHp = Math.min(this.playerHpMax, this.playerHp + Math.round((out.damage * totalLeech) / 10000));
     this.addBreak(out.breakGain, now);
     questAdd(this.st, 'skillUse', 1);
     this.push('skill', `${skill.name} -${out.damage}${out.crit ? ' 치명!' : ''}${breakActive ? ' (브레이크!)' : ''}`, {
@@ -406,6 +411,8 @@ export class V3BossRuntime {
       breaks: this.breaks,
       potionsUsed: this.potionsUsed,
       durationMs: now - this.startedAt,
+      remainingPct: Math.round((this.hp / Math.max(1, this.hpMax)) * 1000) / 10,
+      damagePct: Math.round((1 - this.hp / Math.max(1, this.hpMax)) * 1000) / 10,
       end: this.phase === 'won' ? 'win' : this.phase === 'lost' ? 'lose' : null,
       log: this.log.slice(-10),
       world: { w: WORLD_W, h: WORLD_H, bossX: BOSS_POS.x, bossY: BOSS_POS.y },

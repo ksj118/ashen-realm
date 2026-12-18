@@ -426,6 +426,31 @@ const M007 = [
   `CREATE INDEX IF NOT EXISTS ix_v3_rush_records_char ON v3_rush_records(character_id, score)`,
 ];
 
+// v3.2 — 《심연의 균열》 1~100단 기록 · 장비 메타(거래소) · 보스 도전 비교
+const M008 = [
+  `CREATE TABLE IF NOT EXISTS v3_rift_records (
+    id           TEXT PRIMARY KEY,
+    character_id TEXT NOT NULL,
+    stage        INTEGER NOT NULL DEFAULT 1,
+    cleared      INTEGER NOT NULL DEFAULT 0,
+    duration_ms  BIGINT NOT NULL DEFAULT 0,
+    clear_ms     BIGINT,
+    kills        INTEGER NOT NULL DEFAULT 0,
+    max_combo    INTEGER NOT NULL DEFAULT 0,
+    avg_dps      INTEGER NOT NULL DEFAULT 0,
+    total_damage BIGINT NOT NULL DEFAULT 0,
+    manual       INTEGER NOT NULL DEFAULT 0,
+    clamped      INTEGER NOT NULL DEFAULT 0,
+    score        BIGINT NOT NULL DEFAULT 0,
+    gold         BIGINT NOT NULL DEFAULT 0,
+    gear_json    TEXT NOT NULL DEFAULT '[]',
+    created_at   BIGINT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ix_v3_rift_records_char ON v3_rift_records(character_id, stage, clear_ms)`,
+  `CREATE INDEX IF NOT EXISTS ix_v3_rift_rank ON v3_rift_records(cleared, stage, clear_ms)`,
+  `ALTER TABLE market_listings ADD COLUMN meta TEXT DEFAULT '{}'`,
+];
+
 export const MIGRATIONS: { id: string; statements: string[] }[] = [
   { id: '001_core', statements: M001 },
   { id: '002_stage3', statements: M002 },
@@ -434,11 +459,12 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
   { id: '005_social_guild_board', statements: M005 },
   { id: '006_v3_rework', statements: M006 },
   { id: '007_v3_rush', statements: M007 },
+  { id: '008_v3_gear_rift', statements: M008 },
 ];
 
 /** PostgreSQL 배포용 DDL(001~007) — deploy/migrations/001_init.sql 과 같은 내용 */
 export function postgresDdl(): string {
-  return [...M001, ...M002, ...M003, ...M004, ...M005, ...M006, ...M007].map((s) => `${s.trim()};`).join('\n\n');
+  return [...M001, ...M002, ...M003, ...M004, ...M005, ...M006, ...M007, ...M008].map((s) => `${s.trim()};`).join('\n\n');
 }
 
 /** 005 단독 배포본 — deploy/migrations/005_social_guild_board.sql */

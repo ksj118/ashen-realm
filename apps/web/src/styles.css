@@ -264,7 +264,7 @@ input { font-family: inherit; }
   border-left: 1px solid var(--line);
 }
 #tabs {
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px;
   flex: 0 0 40px; height: 40px; padding: 4px; border-bottom: 1px solid var(--line);
 }
 .tab {
@@ -629,3 +629,67 @@ input { font-family: inherit; }
 
 /* 《심연의 폭주》 진행 중에는 가이드·지도 태그를 숨겨 HUD를 깔끔하게 */
 body.rush-active #quest-guide, body.rush-active #map-tag { display: none !important; }
+
+
+/* ================= v3.2 — 장비 패널 · 관문 · 균열 ================= */
+.qg-goal { margin: 2px 0 4px; padding: 4px 6px; border-radius: 6px; background: #1a2230; border: 1px solid #3d4d63; }
+.qg-goal .qg-goal-tag { font-size: 9.5px; font-weight: 900; color: #ffd166; letter-spacing: 0.02em; }
+.qg-goal .qg-goal-title { font-size: 11.5px; font-weight: 900; color: #fff; line-height: 1.25; }
+.qg-goal .qg-goal-desc { font-size: 10px; color: var(--muted); line-height: 1.3; }
+
+.gear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.gear-slot { display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 9px; border: 1px solid var(--line); background: #1b222b; cursor: pointer; min-width: 0; }
+.gear-slot.empty { opacity: 0.72; }
+.gear-slot img, .gear-row img, .gear-drop img { width: 34px; height: 34px; object-fit: contain; flex: 0 0 auto; image-rendering: auto; }
+.gear-slot .gs-meta { min-width: 0; flex: 1 1 auto; }
+.gear-slot .gs-slot { font-size: 9.5px; color: var(--muted); font-weight: 800; }
+.gear-slot .gs-name { font-size: 11.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gear-slot .gs-opts { font-size: 9.5px; color: #c6d1de; line-height: 1.3; }
+.g-common { color: #c6d1de; }
+.g-rare { color: #6fb6ff; }
+.g-epic { color: #c078ff; }
+.g-legend { color: #ffb347; }
+.gbadge { display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0 5px; border-radius: 4px; border: 1px solid currentColor; background: #121821; }
+.gear-row { display: flex; gap: 7px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.gear-row:last-child { border-bottom: none; }
+.gear-row .gr-main { flex: 1 1 auto; min-width: 0; }
+.gear-row .gr-name { font-size: 12.5px; font-weight: 900; }
+.gear-row .gr-opts { font-size: 10.5px; color: #c6d1de; line-height: 1.45; }
+.gear-row .gr-diff { font-size: 10.5px; font-weight: 800; }
+.gear-row .gr-diff.up { color: #7fe0a0; }
+.gear-row .gr-diff.down { color: #e07a86; }
+.gear-row .gr-acts { display: flex; flex-direction: column; gap: 3px; flex: 0 0 auto; }
+.gear-diff-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.gear-power-up { color: #7fe0a0; font-weight: 900; }
+.gear-power-down { color: #e07a86; font-weight: 900; }
+.gear-stones { color: var(--gold-hi); font-weight: 800; }
+.gear-drop-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
+.gear-drop { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 8px; border: 1px solid var(--line); background: #161d27; font-size: 11px; font-weight: 800; }
+
+.rift-modal .rift-stage-box { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.rift-modal input#rift-stage-input { width: 74px; text-align: center; font-size: 18px; font-weight: 900; padding: 6px; border-radius: 8px; border: 1px solid var(--gold); background: #0a1122; color: #ffe066; }
+.rift-presets { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin: 4px 0 6px; }
+.rift-presets .btn { min-width: 46px; }
+.rift-rank { margin-top: 6px; }
+.rift-rank h5 { margin: 8px 0 3px; font-size: 11.5px; color: var(--gold-hi); }
+.rift-rank .rk-row { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed #2a3644; font-size: 11.5px; }
+.rift-rank .rk-row.me { color: #ffe066; font-weight: 900; }
+.rift-rank .rk-row .rk-stage { color: #c9b3ff; font-weight: 900; }
+.rift-rank .rk-row .rk-time { color: var(--gold-hi); font-weight: 900; font-variant-numeric: tabular-nums; }
+.rift-clear-big { font-size: 30px; font-weight: 900; color: #ffe066; letter-spacing: 0.04em; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.rift-fail-big { font-size: 20px; font-weight: 900; color: #e07a86; }
+.boss-compare { display: flex; flex-direction: column; gap: 5px; margin: 8px 0; text-align: left; }
+.boss-compare .bc-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #161d27; border: 1px solid var(--line); font-size: 12px; }
+.boss-compare .bc-row b.up { color: #7fe0a0; }
+.boss-compare .bc-row b.down { color: #e07a86; }
+.boss-compare .bc-row b.same { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .gear-grid { grid-template-columns: 1fr 1fr; gap: 4px; }
+  .gear-slot { padding: 4px; gap: 4px; }
+  .gear-slot img, .gear-row img, .gear-drop img { width: 28px; height: 28px; }
+  .gear-row .gr-name { font-size: 12px; }
+  .gear-row .gr-opts { font-size: 10px; }
+  .qg-goal .qg-goal-desc { font-size: 9.5px; }
+  .rift-clear-big { font-size: 26px; }
+}

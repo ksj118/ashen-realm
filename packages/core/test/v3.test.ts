@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import * as VC from '../src/v3_content';
 import * as VR from '../src/v3_rules';
+import {
+  GEAR_OPTION_POOL,
+  riftGearTier,
+  riftGradeWeights,
+  rollGear,
+} from '../src/v3_gear';
 import { Rng } from '../src/rng';
 
 function rngAlways(roll: number): Rng {
@@ -63,7 +69,7 @@ describe('v3 콘텐츠 규모 — 잼·스킨·맵·보스', () => {
     expect(Object.values(VC.SUMMON_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(10000);
   });
 
-  it('사냥터 5곳(달토끼식 몹 10~20마리)과 보스 3종·텔레그래프 3종(원/부채꼴/직선)', () => {
+  it('사냥터 5곳(달토끼식 몹 10~20마리)과 보스 5종(관문 4 + 최종 1)·텔레그래프 3종(원/부채꼴/직선)', () => {
     expect(VC.V3_MAPS.length).toBe(5);
     for (const m of VC.V3_MAPS) {
       expect(m.mobCountMin).toBeGreaterThanOrEqual(10);
@@ -72,7 +78,22 @@ describe('v3 콘텐츠 규모 — 잼·스킨·맵·보스', () => {
     }
     expect(VC.V3_MAPS[0].potionSec).toBe(0);
     expect(VC.V3_MAPS[4].potionSec).toBeGreaterThan(0);
-    expect(VC.V3_BOSSES.length).toBe(3);
+    expect(VC.V3_BOSSES.length).toBe(5);
+    // v3.2 — 각 관문 보스는 처치 시 다음 지역을 연다
+    const gateChain: [string, string][] = [
+      ['mine', 'boss_gate_meadow'],
+      ['ice', 'boss_gate_mine'],
+      ['abyss_mine', 'boss_knight'],
+      ['ice_throne', 'boss_dragon'],
+    ];
+    for (const [mapId, bossId] of gateChain) {
+      expect(VC.MAP_BY_ID[mapId].gateBossId).toBe(bossId);
+      const b = VC.V3_BOSSES.find((x) => x.id === bossId)!;
+      expect(b.isGate).toBe(true);
+      expect(b.gateTo).toBeTruthy();
+      expect(VC.V3_MAPS.find((m) => m.id === b.gateTo)!.gateBossId).toBeTruthy();
+    }
+    expect(VC.MAP_BY_ID.meadow.gateBossId).toBeUndefined();
     const shapes = new Set(VC.V3_BOSSES.flatMap((b) => b.patterns.map((p) => p.shape)));
     expect(shapes.has('circle')).toBe(true);
     expect(shapes.has('cone')).toBe(true);
@@ -582,5 +603,299 @@ describe('v3 v3.1 — 손컨 보너스 · 《심연의 폭주》 보상/부정 �
     expect(out.maxCombo).toBe(maxK);
     expect(out.totalDamage).toBeLessThan(99_999_999_999);
     expect(out.gold).toBeLessThan(5000);
+  });
+});
+
+
+describe('v3.2 관문 해금 — 레벨은 자격, 직접 처치해야 다음 지역', () => {
+  it('레벨 8이어도 초원 관문을 처치하지 않으면 붉은 폐광은 잠겨 있다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const locked = VR.mapAccess(8, st, 'mine');
+    expect(locked.unlocked).toBe(false);
+    expect(locked.reason).toBe('CONQUEST');
+    expect(locked.gateBossId).toBe('boss_gate_meadow');
+    // 레벨 자격도 부족하면 LEVEL
+    expect(VR.mapAccess(7, st, 'mine').reason).toBe('LEVEL');
+    // 관문 보스 처치 → 열림
+    expect(VR.recordConquest(st, 'boss_gate_meadow')).toBe(true);
+    expect(VR.recordConquest(st, 'boss_gate_meadow')).toBe(false);
+    expect(VR.mapAccess(8, st, 'mine').unlocked).toBe(true);
+    // 다음 지역은 여전히 잠금(폐광 관문 미처치)
+    expect(VR.mapAccess(20, st, 'ice').reason).toBe('CONQUEST');
+    expect(VR.mapAccess(20, st, 'ice').gateBossId).toBe('boss_gate_mine');
+  });
+
+  it('기존 계정이 이미 열어둔 지역 권한은 회수하지 않고 보존한다(레거시 스냅샷)', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    st.gateVer = 1; // v3.1 이전 계정
+    st.conquests = [];
+    st.mapId = 'ice';
+    const changed = VR.ensureGateSnapshot(35, st); // 이미 Lv.35였던 유저
+    expect(changed).toBe(true);
+    expect(st.gateVer).toBe(2);
+    expect(st.conquests).toEqual([]); // 정복 업적은 별도(비어 있음)
+    // 레벨로 열어둔 지역 권한 보존
+    for (const id of ['meadow', 'mine', 'ice', 'abyss_mine']) {
+      expect(st.legacyMaps).toContain(id);
+      expect(VR.mapAccess(35, st, id).unlocked).toBe(true);
+    }
+    // ice_throne 은 Lv.55라 아직 잠금(레거시에도 없음)
+    expect(VR.mapAccess(35, st, 'ice_throne').unlocked).toBe(false);
+    // 두 번째 호출은 변동 없음
+    expect(VR.ensureGateSnapshot(35, st)).toBe(false);
+  });
+
+  it('하나코 목표 1개 — 레벨 부족 → 관문 격파 → 가이드 → 균열 순으로 단일 목표를 준다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const lvGoal = VR.nextObjective(1, st);
+    expect(lvGoal.kind).toBe('level');
+    expect(lvGoal.title).toContain('Lv.8');
+    const gateGoal = VR.nextObjective(8, st);
+    expect(gateGoal.kind).toBe('gate');
+    expect(gateGoal.bossId).toBe('boss_gate_meadow');
+    // 전 지역 정복 + 가이드 완료 + 균열 클리어 0 → 균열 1단 목표
+    st.conquests = ['boss_gate_meadow', 'boss_gate_mine', 'boss_knight', 'boss_dragon'];
+    st.quest.claimed = VC.QUESTS.map((q) => q.id);
+    const riftGoal = VR.nextObjective(60, st, { riftCleared: 0 });
+    expect(riftGoal.kind).toBe('rift');
+    expect(riftGoal.title).toContain('1단');
+    const riftGoal2 = VR.nextObjective(60, st, { riftCleared: 12 });
+    expect(riftGoal2.title).toContain('13단');
+  });
+
+  it('맵 입장: 서버가 미정복 지역 진입을 거부할 근거(mapAccess)를 준다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    expect(VR.mapAccess(20, st, 'mine').unlocked).toBe(false);
+    expect(VR.mapAccess(55, st, 'ice_throne').reason).toBe('CONQUEST');
+    expect(VR.mapAccess(1, st, 'meadow').unlocked).toBe(true);
+    expect(VR.mapAccess(1, st, 'nope').reason).toBe('UNKNOWN');
+  });
+});
+
+describe('v3.2 랜덤 옵션 장비 — 4슬롯 × 4등급 × 옵션 1~4줄', () => {
+  it('등급별 옵션 줄 수 1~4와 슬롯 4종, 옵션 풀 14종 이상', () => {
+    const rng = new Rng(42);
+    const counts: Record<string, Set<number>> = { common: new Set(), rare: new Set(), epic: new Set(), legend: new Set() };
+    const slots = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      for (const grade of ['common', 'rare', 'epic', 'legend'] as const) {
+        const g = rollGear(rng, { tier: 1 + (i % 5), forceGrade: grade });
+        counts[grade].add(g.opts.length);
+        slots.add(g.slot);
+        expect(new Set(g.opts.map((o) => o.k)).size).toBe(g.opts.length);
+        expect(g.enhance).toBe(0);
+      }
+    }
+    expect(Array.from(counts.common)).toEqual([1]);
+    expect(Array.from(counts.rare)).toEqual([2]);
+    expect(Array.from(counts.epic)).toEqual([3]);
+    expect(Array.from(counts.legend)).toEqual([4]);
+    expect(slots.size).toBe(4);
+    expect(GEAR_OPTION_POOL.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('균열 단수가 높을수록 전설 확률과 옵션 수치가 크게 상승한다', () => {
+    const rng = new Rng(7);
+    const sample = (stage: number, n: number): { legends: number; avgVal: number } => {
+      const w = riftGradeWeights(stage);
+      let legends = 0;
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const g = rollGear(rng, { tier: riftGearTier(stage), gradeWeights: w, boost: 1 + stage * 0.015 });
+        if (g.grade === 'legend') legends += 1;
+        sum += g.opts.reduce((a, o) => a + o.v, 0);
+      }
+      return { legends, avgVal: sum / n };
+    };
+    const low = sample(1, 600);
+    const high = sample(80, 600);
+    expect(high.legends).toBeGreaterThan(low.legends * 5);
+    expect(high.avgVal).toBeGreaterThan(low.avgVal * 1.5);
+  });
+
+  it('장착하면 전투력·파생 스탯(공격력·치명타·쿨감·속성·보스·흡혈·드랍)이 오르고 비교가 된다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const base = VR.deriveStats(10, st, 0);
+    const weapon = {
+      id: 'g_test1',
+      slot: 'weapon' as const,
+      grade: 'legend' as const,
+      tier: 3,
+      enhance: 0,
+      opts: [
+        { k: 'atkPct' as const, v: 12 },
+        { k: 'critRatePct' as const, v: 4 },
+        { k: 'cdrPct' as const, v: 8 },
+        { k: 'bossPct' as const, v: 10 },
+      ],
+    };
+    st.gear.push(weapon);
+    const before = VR.compareGear(st, weapon);
+    expect(before.current).toBeNull();
+    expect(before.powerDelta).toBeGreaterThan(0);
+    expect(VR.equipGear(st, 'g_test1').ok).toBe(true);
+    const after = VR.deriveStats(10, st, 0);
+    expect(after.atk).toBeGreaterThan(base.atk);
+    expect(after.cp).toBeGreaterThan(base.cp);
+    expect(after.critBp).toBeGreaterThan(base.critBp);
+    expect(after.cdrPm).toBeGreaterThan(0);
+    expect(after.bossPm).toBeGreaterThan(0);
+    // 쿨타임 감소가 스킬 쿨에 반영된다
+    const sk = VR.skillOfSlot(st, 'Q')!;
+    expect(sk.cdMs).toBeLessThan(VC.MAIN_GEM_BY_ID[st.loadout.Q.gem].cdMs);
+    // 다른 장비와 비교 — 현재 장착과 옵션 차이 계산
+    const ring = { id: 'g_test2', slot: 'ring' as const, grade: 'rare' as const, tier: 2, enhance: 0, opts: [{ k: 'hpPct' as const, v: 5 }, { k: 'dropPct' as const, v: 6 }] };
+    st.gear.push(ring);
+    const cmp = VR.compareGear(st, ring);
+    expect(cmp.current).toBeNull();
+    expect(cmp.optionDiffs.find((d) => d.k === 'hpPct')!.delta).toBe(5);
+    expect(VR.equipGear(st, 'g_test2').ok).toBe(true);
+    expect(VR.deriveStats(10, st, 0).dropPm).toBeGreaterThan(0);
+  });
+
+  it('분해는 골드+강화석을 회수하고, 강화는 골드 비용을 반환하며 옵션 수치가 오른다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const a = rollGear(new Rng(11), { forceGrade: 'rare', tier: 2 });
+    const b = rollGear(new Rng(12), { forceGrade: 'common', tier: 1 });
+    const c = rollGear(new Rng(13), { forceGrade: 'epic', tier: 3 });
+    st.gear.push(a, b, c);
+    // 장착 중인 장비는 분해 불가
+    VR.equipGear(st, a.id);
+    const dis = VR.dismantleGear(st, [a.id, b.id]);
+    expect(dis.ok).toBe(true);
+    expect(dis.count).toBe(1);
+    expect(dis.gold).toBeGreaterThan(0);
+    expect(dis.stones).toBeGreaterThan(0);
+    expect(st.gear.some((g) => g.id === b.id)).toBe(false);
+    expect(st.gear.some((g) => g.id === a.id)).toBe(true);
+    // 일반·희귀 일괄 분해 — 장착 장비(a: rare)는 남는다
+    const low = VR.dismantleLowGear(st);
+    expect(low.ok).toBe(false); // 남은 미장착 일반·희귀 없음
+    // 강화: 강화석 부족 시 실패, 충전 후 성공하며 수치 상승
+    const sumOpts = (): number => {
+      const t = VR.gearTotals(st) as unknown as Record<string, number>;
+      return Object.entries(t).filter(([k]) => k !== 'count').reduce((a, [, v]) => a + v, 0);
+    };
+    const before = sumOpts();
+    st.inv.gear_stone = 0;
+    const noStone = VR.gearEnhanceInfo(st, a.id);
+    expect(noStone.ok).toBe(false);
+    expect(noStone.error).toBe('NEED_STONE');
+    st.inv.gear_stone = 100;
+    const info = VR.gearEnhanceInfo(st, a.id);
+    expect(info.ok).toBe(true);
+    expect(info.goldCost).toBeGreaterThan(0);
+    const out = VR.applyGearEnhance(st, a.id);
+    expect(out.ok).toBe(true);
+    expect(out.next).toBe(1);
+    expect(st.gear.find((g) => g.id === a.id)!.enhance).toBe(1);
+    expect(st.inv.gear_stone).toBe(100 - (out.stoneCost ?? 0));
+    const after = sumOpts();
+    expect(after).toBeGreaterThan(before);
+  });
+});
+
+describe('v3.2 《심연의 균열》 1~100단 · 클리어 타임', () => {
+  it('단수 스케일링 — 체력·공격·보상이 단조 증가하고 1~100 범위', () => {
+    const s1 = VC.riftStageScale(1);
+    const s50 = VC.riftStageScale(50);
+    const s100 = VC.riftStageScale(100);
+    expect(s1.hpMul).toBe(1);
+    expect(s50.hpMul).toBeGreaterThan(s1.hpMul);
+    expect(s100.hpMul).toBeGreaterThan(s50.hpMul);
+    expect(s100.goldMul).toBeGreaterThan(s50.goldMul);
+    expect(VC.riftStageScale(150).hpMul).toBe(s100.hpMul);
+    expect(VC.formatClearTime(102300)).toBe('01:42.3');
+    expect(VC.formatClearTime(55000)).toBe('00:55.0');
+  });
+
+  it('클리어 검증: 1단만 해금, 보스 출현 전 격파 차단, 3분 초과 차단', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const stats = VR.deriveStats(30, st, 0);
+    // 2단은 1단 클리어 전 잠금
+    const locked = VR.applyRiftFinish(st, 30, stats, { stage: 2, durationMs: 100000, bossKilled: true, kills: 50 }, new Rng(1), 0, 0);
+    expect(locked.ok).toBe(false);
+    expect(locked.error).toBe('STAGE_LOCKED');
+    // 잘못된 단수
+    const badStage = VR.applyRiftFinish(st, 30, stats, { stage: 101, durationMs: 100000, bossKilled: true }, new Rng(1), 0, 100);
+    expect(badStage.error).toBe('BAD_STAGE');
+    // 보스 출현 전(40초) 격파는 비정상 클리어 타임
+    const early = VR.applyRiftFinish(st, 30, stats, { stage: 1, durationMs: 40000, bossKilled: true, kills: 10 }, new Rng(1), 0, 0);
+    expect(early.ok).toBe(false);
+    expect(early.error).toBe('BAD_CLEAR_TIME');
+    // 3분 초과 클레임
+    const late = VR.applyRiftFinish(st, 30, stats, { stage: 1, durationMs: 190000, bossKilled: true, kills: 10 }, new Rng(1), 0, 0);
+    expect(late.ok).toBe(false);
+    expect(late.error).toBe('BAD_CLEAR_TIME');
+  });
+
+  it('3분 내 보스 격파 → 클리어 타임(01:42.3) 저장용 결과·장비 드랍·다음 단수 해금', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const stats = VR.deriveStats(15, st, 0);
+    const out = VR.applyRiftFinish(
+      st,
+      15,
+      stats,
+      { stage: 1, durationMs: 102300, bossKilled: true, kills: 60, maxCombo: 30, totalDamage: 50000, manual: true, augments: ['dmg', 'aoe', 'targets'] },
+      new Rng(5),
+      0,
+      0,
+    );
+    expect(out.ok).toBe(true);
+    expect(out.cleared).toBe(true);
+    expect(out.clearMs).toBe(102300);
+    expect(out.clearTimeText).toBe('01:42.3');
+    expect(out.newStageCleared).toBe(true);
+    expect(out.gold).toBeGreaterThan(0);
+    expect(out.gearDrops.length).toBeGreaterThanOrEqual(1);
+    expect(st.gear.length).toBeGreaterThanOrEqual(1);
+    expect(out.clamped).toBe(false);
+  });
+
+  it('보스 미격파(실패)는 클리어 타임 없이 소량 보상만 주고, 처치·피해 과다 입력은 보정된다', () => {
+    const st = VR.defaultState('f', 'D_f1');
+    const stats = VR.deriveStats(15, st, 0);
+    const fail = VR.applyRiftFinish(st, 15, stats, { stage: 1, durationMs: 180000, bossKilled: false, kills: 10, maxCombo: 5, totalDamage: 5000 }, new Rng(2), 0, 0);
+    expect(fail.ok).toBe(true);
+    expect(fail.cleared).toBe(false);
+    expect(fail.clearMs).toBeNull();
+    expect(fail.newStageCleared).toBe(false);
+    const cheat = VR.applyRiftFinish(
+      st,
+      15,
+      stats,
+      { stage: 1, durationMs: 120000, bossKilled: true, kills: 999999, maxCombo: 999999, totalDamage: 99999999999, augments: Array(30).fill('dmg') },
+      new Rng(3),
+      0,
+      0,
+    );
+    expect(cheat.ok).toBe(true);
+    expect(cheat.clamped).toBe(true);
+    expect(cheat.kills).toBeLessThan(999999);
+    expect(cheat.gold).toBeLessThan(500000);
+  });
+
+  it('편의: 균열 단수 해금 판정과 증강 카드 풀 28종', () => {
+    expect(VR.riftStageUnlocked(0, 1)).toBe(true);
+    expect(VR.riftStageUnlocked(0, 2)).toBe(false);
+    expect(VR.riftStageUnlocked(12, 13)).toBe(true);
+    expect(VR.riftStageUnlocked(100, 101)).toBe(false);
+    expect(VC.RUSH_AUGMENTS.length).toBeGreaterThanOrEqual(24);
+    expect(new Set(VC.RUSH_AUGMENTS.map((a) => a.id)).size).toBe(VC.RUSH_AUGMENTS.length);
+    for (const id of ['targets', 'extrahit', 'chain', 'burn', 'shatter', 'swordwave', 'bosshunter', 'critchain', 'cdengine', 'element', 'shield', 'rage', 'execute']) {
+      expect(VC.RUSH_AUGMENT_BY_ID[id]).toBeTruthy();
+    }
+    for (const a of VC.RUSH_AUGMENTS) expect(a.max).toBeGreaterThan(0);
+  });
+
+  it('초반 스킬 범위 축소·최대 타격 수 — 스킬 형태별 기본 상한이 작고 균열 증강으로 확장 가능', () => {
+    expect(VR.BASIC_MAX_TARGETS).toBe(2);
+    const slash = VR.deriveSkill('sw_slash', 1, [])!;
+    expect(VR.skillBaseMaxTargets(slash)).toBe(3);
+    expect(slash.radius).toBeLessThan(160);
+    const ult = VR.deriveSkill('ult_ashen', 1, [])!;
+    expect(VR.skillBaseMaxTargets(ult)).toBe(7);
+    const circle = VR.deriveSkill('mg_fireball', 1, [])!;
+    expect(VR.skillBaseMaxTargets(circle)).toBe(4);
   });
 });

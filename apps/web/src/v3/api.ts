@@ -158,6 +158,24 @@ export const api = {
   huntTick: (ms: number, casts = 0, manual = false) => call<{ summary: Record<string, unknown>; character: CharacterView }>('POST', '/api/v3/hunt/tick', { ms, casts, manual }),
   huntPotion: () => call<Ok<CharacterView> & { potionLeft: number }>('POST', '/api/v3/hunt/potion', {}),
   rushBest: () => call<{ best: Record<string, unknown> | null }>('GET', '/api/v3/rush/best'),
+  riftBest: () =>
+    call<{
+      unlockedStage: number;
+      maxStage: number;
+      bestClearMs: number | null;
+      bestClearText: string | null;
+      stages: number;
+      npc: { name: string; title: string; stage: number; clearMs: number; clearText: string }[];
+      ranking: { rank: number; name: string; stage: number; clearMs: number; clearText: string; me: boolean }[];
+    }>('GET', '/api/v3/rift/best'),
+  riftRecords: () => call<{ records: { stage: number; cleared: boolean; clearMs: number | null; clearText: string | null; kills: number; score: number; createdAt: number }[] }>('GET', '/api/v3/rift/records'),
+
+  gearList: () => call<{ gear: Record<string, unknown>[]; equipped: Record<string, string | null>; stones: number }>('GET', '/api/v3/gear/list'),
+  equipGear: (id: string) => call<Ok<CharacterView> & { slot: string; item: Record<string, unknown>; replaced: Record<string, unknown> | null }>('POST', '/api/v3/gear/equip', { id }),
+  unequipGear: (slot: string) => call<Ok<CharacterView>>('POST', '/api/v3/gear/unequip', { slot }),
+  dismantleGear: (payload: { ids?: string[]; low?: boolean }) =>
+    call<Ok<CharacterView> & { count: number; gold: number; stones: number; ids: string[] }>('POST', '/api/v3/gear/dismantle', payload),
+  enhanceGear: (id: string) => call<Ok<CharacterView> & { item: Record<string, unknown>; next: number; goldCost: number; stoneCost: number }>('POST', '/api/v3/gear/enhance', { id }),
   rushFinish: (payload: Record<string, unknown>) =>
     call<{ result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[] }; character: CharacterView }>('POST', '/api/v3/rush/finish', payload),
   moveMap: (mapId: string) => call<Ok<CharacterView>>('POST', '/api/v3/map', { mapId }),

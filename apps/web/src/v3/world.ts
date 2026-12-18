@@ -16,19 +16,22 @@ import { frameTexture } from './art';
 import * as VC from '../../../../packages/core/src/v3_content';
 import {
   MAP_BY_ID,
+  RIFT_BOSS_AT_MS,
+  RIFT_DURATION_MS,
+  RIFT_ELITE_AT_MS,
+  RIFT_MAX_STAGE,
+  RIFT_WAVE_AT_MS,
   RUSH_AUGMENTS,
   RUSH_AUGMENT_BY_ID,
-  RUSH_BOSS_AT_MS,
-  RUSH_DURATION_MS,
-  RUSH_ELITE_AT_MS,
-  RUSH_WAVE_AT_MS,
+  formatClearTime,
+  riftStageScale,
   type MainGemDef,
   type MobSpriteKey,
   type V3BossDef,
   type V3MapDef,
   type SkillKey,
 } from '../../../../packages/core/src/v3_content';
-import { basicIntervalMs, defaultState, deriveStats, skillOfSlot, type DerivedSkill, type V3State } from '../../../../packages/core/src/v3_rules';
+import { BASIC_MAX_TARGETS, basicIntervalMs, defaultState, deriveStats, skillBaseMaxTargets, skillOfSlot, type DerivedSkill, type V3State } from '../../../../packages/core/src/v3_rules';
 import { sfx } from './sfx';
 
 export const WORLD_W = 1400;
@@ -49,6 +52,9 @@ export interface RushCard {
 }
 
 export interface RushResult {
+  stage: number;
+  clearMs: number | null;
+  clearTimeText: string | null;
   durationMs: number;
   kills: number;
   maxCombo: number;
@@ -184,7 +190,12 @@ const RUSH_MOB_KEYS: MobSpriteKey[] = ['goblin', 'wolf', 'skeleton', 'golem'];
 
 interface RushStateInternal {
   active: boolean;
+  stage: number;
   elapsed: number;
+  clearMs: number | null;
+  shieldReady: number;
+  rageStacks: number;
+  rageUntil: number;
   kills: number;
   dmgBySlot: Record<RushSlot, number>;
   totalDamage: number;
@@ -357,7 +368,12 @@ export class V3World {
   private newRushState(): RushStateInternal {
     return {
       active: false,
+      stage: 1,
       elapsed: 0,
+      clearMs: null,
+      shieldReady: 0,
+      rageStacks: 0,
+      rageUntil: 0,
       kills: 0,
       dmgBySlot: { Q: 0, W: 0, E: 0, R: 0, basic: 0 },
       totalDamage: 0,
@@ -367,7 +383,7 @@ export class V3World {
       maxCombo: 0,
       level: 1,
       xp: 0,
-      xpNeed: 40,
+      xpNeed: 420,
       aug: {},
       augList: [],
       paused: false,
@@ -880,13 +896,14 @@ export class V3World {
     return 'sword';
   }
 
-  /** 폭주 모드 증강을 반영한 유효 스킬 수치 */
+  /** 균열 모드 증강을 반영한 유효 스킬 수치 */
   private effSkill(sk: DerivedSkill): DerivedSkill {
     if (this.mode !== 'rush') return sk;
     const a = this.rush.aug;
     const cdm = Math.min(0.6, (a.cdm ?? 0) * 0.12 + (sk.kind === 'ult' ? (a.ultcd ?? 0) * 0.18 : 0));
-    const aoe = 1 + (a.aoe ?? 0) * 0.15;
-    const dmg = 1 + (a.dmg ?? 0) * 0.15;
+    const swordwave = sk.school === 'sword' ? (a.swordwave ?? 0) : 0;
+    const aoe = 1 + (a.aoe ?? 0) * 0.2 + swordwave * 1.0;
+    const dmg = 1 + (a.dmg ?? 0) * 0.15 + swordwave * 0.1;
     return {
       ...sk,
       cdMs: Math.max(300, Math.round(sk.cdMs * (1 - cdm))),
@@ -897,6 +914,49 @@ export class V3World {
       critMultPm: sk.critMultPm + Math.round((a.critdmg ?? 0) * 2500),
       leechBp: sk.leechBp + Math.round((a.leech ?? 0) * 200),
     };
+  }
+
+  /** 스킬 속성에 대한 장비 속성피해 보너스(bp) */
+  private gearElemPm(el: Elem): number {
+    const e = this.charStats.elemPm;
+    if (!e) return 0;
+    if (el === 'fire') return e.fire;
+    if (el === 'ice') return e.ice;
+    if (el === 'bolt') return e.bolt;
+    if (el === 'dark' || el === 'void') return e.dark;
+    return 0;
+  }
+
+  /** 대상별 장비·균열 증강 피해 배수 */
+  private targetDmgMul(m: Mob, el: Elem): number {
+    let mul = 1;
+    const isBossOrElite = m.isBoss || m.elite;
+    if (isBossOrElite) mul *= 1 + (this.charStats.bossPm ?? 0) / 10000;
+    const elem = this.gearElemPm(el);
+    if (elem) mul *= 1 + elem / 10000;
+    if (this.mode === 'rush') {
+      const a = this.rush.aug;
+      if (a.element) mul *= 1 + a.element * 0.18;
+      if (a.bosshunter && isBossOrElite) mul *= 1 + a.bosshunter * 0.2;
+      if (a.shatter && (this.time < m.freezeUntil || this.time < m.slowUntil)) mul *= 1 + a.shatter * 0.2;
+      if (a.execute && m.hp / Math.max(1, m.hpMax) <= 0.3) mul *= 1 + a.execute * 0.35;
+    }
+    return mul;
+  }
+
+  /** v3.2 — 스킬 최대 동시 타격 마리수 (기본 소수 → 균열 증강으로 확장) */
+  private skillMaxTargets(sk: DerivedSkill): number {
+    let n = skillBaseMaxTargets(sk);
+    if (this.mode === 'rush') {
+      const a = this.rush.aug;
+      n += (a.targets ?? 0) * 3;
+      const isSlash = sk.shape === 'cone' || sk.shape === 'line' || sk.shape === 'beam' || sk.shape === 'dash';
+      if (isSlash) n += a.extrahit ?? 0;
+    }
+    return Math.max(1, n);
+  }
+  private basicMaxTargets(): number {
+    return BASIC_MAX_TARGETS + (this.mode === 'rush' ? this.rush.aug.extrahit ?? 0 : 0);
   }
 
   private basicInterval(): number {
@@ -916,7 +976,10 @@ export class V3World {
     return this.charStats.critMultBp + add;
   }
   private dmgMul(): number {
-    return this.mode === 'rush' ? 1 + (this.rush.aug.dmg ?? 0) * 0.15 : 1;
+    if (this.mode !== 'rush') return 1;
+    let m = 1 + (this.rush.aug.dmg ?? 0) * 0.15;
+    if (this.time < this.rush.rageUntil) m *= 1 + 0.08 * Math.min(5, this.rush.rageStacks);
+    return m;
   }
 
   // ------------------------------------------------------------------ 수동 스킬 발동 (버튼·키)
@@ -925,11 +988,25 @@ export class V3World {
     if (this.mode === 'rush' && (this.rush.paused || this.rush.ended)) return;
     if (this.attackCd > 0) return;
     this.attackCd = this.basicInterval();
-    const target = this.mobs.find((m) => m.alive && Math.hypot(m.x - this.state.x, m.y - this.state.y) <= 130);
+    const targets = this.mobs
+      .filter((m) => m.alive && Math.hypot(m.x - this.state.x, m.y - this.state.y) <= 130)
+      .sort((a, b) => Math.hypot(a.x - this.state.x, a.y - this.state.y) - Math.hypot(b.x - this.state.x, b.y - this.state.y))
+      .slice(0, this.basicMaxTargets());
+    const target = targets[0];
     if (target) {
       this.state.facing = target.x >= this.state.x ? 1 : -1;
-      const dmg = Math.max(1, Math.round(((this.charStats.atk * 5000) / 10000) * this.dmgMul()) - this.mobDfn());
-      this.applyMobDamage(target, dmg, Math.random() < this.critRate() / 10000, 'basic', { isSkill: false, element: 'sword' });
+      for (const t of targets) {
+        let dmg = Math.max(1, Math.round(((this.charStats.atk * 5000) / 10000) * this.dmgMul()) - this.mobDfn());
+        dmg = Math.max(1, Math.round(dmg * this.targetDmgMul(t, 'sword')));
+        const crit = Math.random() < this.critRate() / 10000;
+        if (crit) dmg = Math.round(dmg * (this.critMult() / 10000));
+        this.applyMobDamage(t, dmg, crit, 'basic', { isSkill: false, element: 'sword', silent: t !== target });
+        if (this.mode === 'rush' && (this.rush.aug.first ?? 0) > 0 && Math.random() < 0.15 * this.rush.aug.first) {
+          this.applyMobDamage(t, Math.max(1, Math.round(dmg * 0.5)), false, 'basic', { isSkill: true, element: 'sword', silent: true });
+        }
+        const leech = this.charStats.leechBp ?? 0;
+        if (leech > 0) this.playerHp = Math.min(this.playerHpMax, this.playerHp + (dmg * leech) / 10000);
+      }
       sfx.play('slash');
     }
     this.startAttackMotion(true);
@@ -980,16 +1057,25 @@ export class V3World {
     this.spawnVfx(sk, target.x, target.y, angle, el);
     sfx.play(sk.kind === 'ult' ? 'ult' : 'skill');
 
-    const hits = this.mobs.filter((m) => m.alive && this.inSkillArea(m, sk, target, angle));
+    const maxTargets = this.skillMaxTargets(sk);
+    const hits = this.mobs
+      .filter((m) => m.alive && this.inSkillArea(m, sk, target, angle))
+      .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y))
+      .slice(0, maxTargets);
     const rng = Math.random;
+    const extrahit = this.mode === 'rush' ? this.rush.aug.extrahit ?? 0 : 0;
+    const isSlashShape = sk.shape === 'cone' || sk.shape === 'line' || sk.shape === 'beam' || sk.shape === 'dash';
     const splash = sk.shape === 'circle' || sk.shape === 'ring' || sk.shape === 'vortex' || sk.shape === 'rain' || sk.shape === 'summon';
     const per = (sk.multPm * this.dmgMul()) / Math.max(1, sk.hits) / 10000;
     const isUlt = sk.kind === 'ult';
     let firstHit = true;
     let totalDealt = 0;
+    const rushAug = this.mode === 'rush' ? this.rush.aug : {};
+    const aoeAugs: { x: number; y: number; d: number }[] = [];
     for (const m of hits) {
       let dmg = Math.max(1, Math.round(this.charStats.atk * per) - this.mobDfn());
       if (this.mode === 'rush' && this.rush.breakLeft > 0 && m.isBoss) dmg = Math.round(dmg * 1.5);
+      dmg = Math.round(dmg * this.targetDmgMul(m, el));
       const crit = rng() < Math.min(1, (this.critRate() + sk.critAddBp) / 10000);
       if (crit) dmg = Math.round(dmg * (this.critMult() / 10000));
       // break-specific (v3): execute
@@ -997,7 +1083,32 @@ export class V3World {
       const applied = splash ? dmg * Math.max(1, Math.min(sk.hits, 3)) : dmg;
       totalDealt += applied;
       this.applyMobDamage(m, applied, crit, slot, { isSkill: true, element: el, silent: firstHit ? false : true, critSilent: !crit });
+      // v3.2 균열 증강: 연속 참격 — 참격·투사체 1회 추가 적중(60%)
+      if (extrahit > 0 && isSlashShape) {
+        for (let eh = 0; eh < extrahit; eh++) {
+          if (!m.alive) break;
+          this.applyMobDamage(m, Math.max(1, Math.round(applied * 0.6)), false, slot, { isSkill: true, element: el, silent: true });
+        }
+      }
       firstHit = false;
+      aoeAugs.push({ x: m.x, y: m.y, d: applied });
+
+      // ---- v3.2 균열 증강: 선제공격(추가 타격) · 치명 연쇄 ----
+      if ((rushAug.first ?? 0) > 0 && Math.random() < 0.15 * rushAug.first) {
+        this.applyMobDamage(m, Math.max(1, Math.round(applied * 0.5)), false, slot, { isSkill: true, element: el, silent: true });
+      }
+      if (crit && (rushAug.critchain ?? 0) > 0) {
+        const cands = this.mobs
+          .filter((o) => o.alive && o !== m && Math.hypot(o.x - m.x, o.y - m.y) <= 180)
+          .slice(0, 2 + rushAug.critchain);
+        for (const o of cands) this.applyMobDamage(o, Math.max(1, Math.round(applied * 0.3)), false, slot, { isSkill: true, element: el, silent: true });
+      }
+      // ---- v3.2 균열 증강: 화상 부여 ----
+      if ((rushAug.burn ?? 0) > 0) {
+        m.burnUntil = Math.max(m.burnUntil, this.time + 3000);
+        m.burnDps = Math.max(m.burnDps, applied * (0.12 + 0.06 * rushAug.burn));
+        m.burnTickAt = 0;
+      }
 
       // ---- 6대 정체성 전투 효과 ----
       if (el === 'fire') {
@@ -1063,14 +1174,37 @@ export class V3World {
         }
       }
     }
-    // 흡혈 보조잼
-    if (sk.leechBp > 0 && totalDealt > 0) {
-      this.playerHp = Math.min(this.playerHpMax, this.playerHp + (totalDealt * sk.leechBp) / 10000);
+    // v3.2 균열 증강: 연쇄 벼락 — 적중 지점 주변으로 번개 연쇄
+    if ((rushAug.chain ?? 0) > 0 && aoeAugs.length) {
+      const chainDmg = 0.35 + 0.05 * rushAug.chain;
+      for (const src of aoeAugs.slice(0, 6)) {
+        const cands = this.mobs
+          .filter((o) => o.alive && Math.hypot(o.x - src.x, o.y - src.y) <= 260 && Math.hypot(o.x - src.x, o.y - src.y) > 4)
+          .slice(0, 2 * rushAug.chain);
+        if (!cands.length) continue;
+        const pts: { x: number; y: number }[] = [{ x: src.x, y: src.y - BODY_OFF }];
+        for (const o of cands) {
+          pts.push({ x: o.x, y: o.y - BODY_OFF });
+          this.applyMobDamage(o, Math.max(1, Math.round(src.d * chainDmg)), false, slot, { isSkill: true, element: 'bolt', silent: true });
+        }
+        this.spawnChainLines(pts, 0xfff28f);
+      }
+    }
+    // 흡혈 (보조잼 + 장비 옵션)
+    const totalLeechBp = sk.leechBp + (this.charStats.leechBp ?? 0);
+    if (totalLeechBp > 0 && totalDealt > 0) {
+      this.playerHp = Math.min(this.playerHpMax, this.playerHp + (totalDealt * totalLeechBp) / 10000);
     }
     // 신성/궁극기: 다른 스킬 쿨다운 단축
     if (el === 'holy' || isUlt) {
       for (const k of VC.SKILL_KEYS) {
         if (k !== slot) this.cds[k] = Math.max(0, this.cds[k] - (isUlt ? 500 : 300));
+      }
+    }
+    // v3.2 균열 증강: 쿨 회전 — 시전 시 다른 스킬 쿨타임 -0.25초
+    if ((rushAug.cdengine ?? 0) > 0) {
+      for (const k of VC.SKILL_KEYS) {
+        if (k !== slot) this.cds[k] = Math.max(0, this.cds[k] - 250 * rushAug.cdengine);
       }
     }
     // 히트스톱·흔들림 (연출 전용)
@@ -1171,8 +1305,9 @@ export class V3World {
     const orbs = m.isBoss ? 14 : m.elite ? 8 : 2 + Math.floor(Math.random() * 2);
     for (let i = 0; i < orbs; i++) this.spawnLootOrb(m.x, m.y, i === 0 && (m.elite || m.isBoss) ? 'gem' : Math.random() < 0.18 ? 'shard' : 'gold', m.goldValue);
     // 화염 폭발: 불타는 적이 죽으면 주변에 폭발 피해
-    if (element === 'fire' || this.time < m.burnUntil) {
-      const burst = Math.max(1, Math.round(this.charStats.atk * 0.8 * this.dmgMul()));
+    if (element === 'fire' || this.time < m.burnUntil || (this.mode === 'rush' && (this.rush.aug.burn ?? 0) > 0)) {
+      const burnBonus = this.mode === 'rush' ? 1 + (this.rush.aug.burn ?? 0) * 0.3 : 1;
+      const burst = Math.max(1, Math.round(this.charStats.atk * 0.8 * this.dmgMul() * burnBonus));
       let n = 0;
       for (const o of this.mobs) {
         if (!o.alive || o === m) continue;
@@ -1197,9 +1332,14 @@ export class V3World {
       if (this.combo > this.rush.maxCombo) this.rush.maxCombo = this.combo;
       this.addRushXp(m.xpValue);
       if (this.rush.aug.heal) this.playerHp = Math.min(this.playerHpMax, this.playerHp + this.playerHpMax * 0.015 * this.rush.aug.heal);
+      if ((this.rush.aug.rage ?? 0) > 0) {
+        this.rush.rageStacks = this.time < this.rush.rageUntil ? Math.min(5, this.rush.rageStacks + 1) : 1;
+        this.rush.rageUntil = this.time + 3000;
+      }
       if (m.isBoss) {
         this.rush.bossKilled = true;
         this.rush.bossKilledAt = this.time;
+        this.rush.clearMs = Math.round(this.rush.elapsed);
         this.rush.boss = null;
       }
       this.rush.gold += Math.round(m.goldValue * (1 + (this.rush.aug.gold ?? 0) * 0.25) * (this.rush.manual ? 1.35 : 1));
@@ -1781,13 +1921,22 @@ export class V3World {
         }
       }
       if (this.attackCd <= 0) {
-        const target = this.mobs.find((m) => m.alive && Math.hypot(m.x - this.state.x, m.y - this.state.y) <= 115);
+        const bTargets = this.mobs
+          .filter((m) => m.alive && Math.hypot(m.x - this.state.x, m.y - this.state.y) <= 115)
+          .sort((a, b) => Math.hypot(a.x - this.state.x, a.y - this.state.y) - Math.hypot(b.x - this.state.x, b.y - this.state.y))
+          .slice(0, this.basicMaxTargets());
+        const target = bTargets[0];
         if (target) {
           this.attackCd = this.basicInterval();
           this.state.facing = target.x >= this.state.x ? 1 : -1;
           if (this.castLock <= 0) {
-            const dmg = Math.max(1, Math.round(((this.charStats.atk * 5000) / 10000) * this.dmgMul()) - this.mobDfn());
-            this.applyMobDamage(target, dmg, Math.random() < this.critRate() / 10000, 'basic', { isSkill: false, element: 'sword' });
+            for (const t of bTargets) {
+              let dmg = Math.max(1, Math.round(((this.charStats.atk * 5000) / 10000) * this.dmgMul()) - this.mobDfn());
+              dmg = Math.max(1, Math.round(dmg * this.targetDmgMul(t, 'sword')));
+              const crit = Math.random() < this.critRate() / 10000;
+              if (crit) dmg = Math.round(dmg * (this.critMult() / 10000));
+              this.applyMobDamage(t, dmg, crit, 'basic', { isSkill: false, element: 'sword', silent: t !== target });
+            }
             this.castLock = 120;
             sfx.play('slash');
             this.startAttackMotion(true);
@@ -1933,6 +2082,14 @@ export class V3World {
 
   private damagePlayer(amount: number, source: 'mob' | 'boss'): void {
     if (this.mode === 'rush' && (this.rush.paused || this.rush.ended)) return;
+    // v3.2 균열 증강: 수정 보호막 — 8초마다 피격 1회 무효 + 4% 회복
+    if (this.mode === 'rush' && (this.rush.aug.shield ?? 0) > 0 && this.time >= this.rush.shieldReady) {
+      this.rush.shieldReady = this.time + 8000;
+      this.playerHp = Math.min(this.playerHpMax, this.playerHp + this.playerHpMax * 0.04 * this.rush.aug.shield);
+      this.floatNum('수정 보호막!', this.state.x, this.state.y - 130, '#9fe8ff', 26);
+      this.invulnUntil = this.time + 250;
+      return;
+    }
     const amt = Math.max(1, Math.round(amount));
     this.playerHp -= amt;
     this.lastHurtAt = this.time;
@@ -2093,14 +2250,16 @@ export class V3World {
     if (pl) g.circle(pl.x, pl.y, 30).stroke({ width: 4, color: 0x7fe0ff, alpha: 0.8 });
   }
 
-  // ------------------------------------------------------------------ 《심연의 폭주》 3분 도전 모드
-  async enterRush(): Promise<void> {
+  // ------------------------------------------------------------------ 《심연의 균열》 1~100단 도전 모드
+  async enterRush(stage = 1): Promise<void> {
     this.mode = 'rush';
     this.clearMobs();
     this.clearLoot();
     this.rush = this.newRushState();
+    this.rush.stage = Math.max(1, Math.min(RIFT_MAX_STAGE, Math.floor(stage || 1)));
     this.rush.active = true;
     this.lastRushPhase = '';
+    this.playerHpMax = Math.max(1, this.charStats.hpMax);
     this.spotLayer.visible = false;
     this.bossRoot.visible = false;
     this.bossTelegraph.clear();
@@ -2122,7 +2281,7 @@ export class V3World {
     if (this.mode !== 'rush') return;
     this.rush.lastCount = 7;
     this.spawnRushPack(7);
-    this.onEvent({ type: 'rushBanner', text: '🔥 《심연의 폭주》 시작! 180초 생존 · 빌드 시험', tone: 'gold' });
+    this.onEvent({ type: 'rushBanner', text: `🌀 《심연의 균열》 ${this.rush.stage}단 시작! 3분 안에 보스를 격파하라`, tone: 'gold' });
   }
 
   /** 폭주 종료 — 사냥 모드로 복귀 가능한 상태로 남긴다(결과는 이벤트로 보냄). */
@@ -2133,15 +2292,29 @@ export class V3World {
     this.state.x = 700;
     this.state.y = 520;
     this.playerRoot.position.set(this.state.x, this.state.y);
+    this.playerHpMax = Math.max(1, this.charStats.hpMax);
     this.playerHp = this.playerHpMax;
     void this.spawnMobs(this.map);
+  }
+  getPlayerHpMax(): number {
+    return Math.round(this.playerHpMax);
+  }
+  private augOf(key: string): number {
+    return this.mode === 'rush' ? this.rush.aug[key] ?? 0 : 0;
   }
 
   private rushMobStats(kind: 'normal' | 'elite' | 'boss'): { hp: number; dmg: number; speed: number; scaleMul: number; gold: number; xp: number } {
     const atk = this.charStats.atk;
-    if (kind === 'boss') return { hp: Math.max(1200, Math.round(atk * 95)), dmg: Math.max(8, Math.round(this.playerHpMax * 0.07)), speed: 52, scaleMul: 2.1, gold: 400, xp: 200 };
-    if (kind === 'elite') return { hp: Math.max(700, Math.round(atk * 26)), dmg: Math.max(5, Math.round(this.playerHpMax * 0.035)), speed: 66, scaleMul: 1.45, gold: 120, xp: 70 };
-    return { hp: Math.max(150, Math.round(atk * 2.4)), dmg: Math.max(2, Math.round(this.playerHpMax * 0.012)), speed: 78 + Math.random() * 26, scaleMul: 0.95, gold: 12, xp: 10 };
+    const stage = this.rush.stage || 1;
+    const sc = riftStageScale(stage);
+    const dmgCap = Math.min(3, sc.dmgMul);
+    if (kind === 'boss') {
+      return { hp: Math.max(1500, Math.round(atk * 80 * sc.hpMul)), dmg: Math.max(8, Math.round(this.playerHpMax * 0.07 * dmgCap)), speed: 52, scaleMul: 2.1, gold: Math.round(400 * sc.goldMul), xp: 200 };
+    }
+    if (kind === 'elite') {
+      return { hp: Math.max(700, Math.round(atk * 24 * sc.hpMul)), dmg: Math.max(5, Math.round(this.playerHpMax * 0.035 * dmgCap)), speed: 66, scaleMul: 1.45, gold: Math.round(120 * sc.goldMul), xp: 70 };
+    }
+    return { hp: Math.max(150, Math.round(atk * 2.4 * sc.hpMul)), dmg: Math.max(2, Math.round(this.playerHpMax * 0.012 * dmgCap)), speed: 78 + Math.random() * 26, scaleMul: 0.95, gold: Math.round(12 * sc.goldMul), xp: 10 };
   }
 
   private spawnRushPack(n: number): void {
@@ -2197,36 +2370,42 @@ export class V3World {
     while (r.dmgWindow.length && this.time - r.dmgWindow[0].t > 5000) r.dmgWindow.shift();
     if (r.breakLeft > 0) r.breakLeft = Math.max(0, r.breakLeft - dt);
 
-    // 타임라인 사건
-    if (!r.eliteWarned && t >= RUSH_ELITE_AT_MS - 800) {
+    // 타임라인 사건 — 균열: 0:25 엘리트 · 0:40 폭주 웨이브 · 0:55 보스 → 격파 즉시 클리어
+    if (!r.eliteWarned && t >= RIFT_ELITE_AT_MS - 800) {
       r.eliteWarned = true;
       this.onEvent({ type: 'rushBanner', text: '⚠ 0.8초 후 금테 엘리트 난입!', tone: 'warn' });
     }
-    if (!r.spawnedElite && t >= RUSH_ELITE_AT_MS) {
+    if (!r.spawnedElite && t >= RIFT_ELITE_AT_MS) {
       r.spawnedElite = true;
       this.spawnRushElite();
     }
-    if (!r.spawnedWave && t >= RUSH_WAVE_AT_MS) {
+    if (!r.spawnedWave && t >= RIFT_WAVE_AT_MS) {
       r.spawnedWave = true;
       r.lastCount = 24;
-      this.onEvent({ type: 'rushBanner', text: '⚡ 폭주 웨이브! 20~30마리 몰이 — 쓸어버려라!', tone: 'bad' });
+      this.onEvent({ type: 'rushBanner', text: '⚡ 균열 웨이브! 20~30마리 몰이 — 쓸어버려라!', tone: 'bad' });
       this.spawnRushPack(16);
     }
-    if (!r.spawnedBoss && t >= RUSH_BOSS_AT_MS) {
+    if (!r.spawnedBoss && t >= RIFT_BOSS_AT_MS) {
       r.spawnedBoss = true;
       r.lastCount = 8;
-      this.onEvent({ type: 'rushBanner', text: '👹 심연의 보스 출현! 브레이크를 채워 무력화하라', tone: 'gold' });
+      this.onEvent({ type: 'rushBanner', text: `👹 ${r.stage}단 균열 보스 출현! 브레이크를 채워 무력화하라`, tone: 'gold' });
       this.spawnRushBoss();
     }
     // 구간별 동시 적 수 유지
-    const target = t < 30_000 ? 7 : t < RUSH_ELITE_AT_MS ? 10 : t < RUSH_WAVE_AT_MS ? 14 : t < RUSH_BOSS_AT_MS ? 24 : 8;
+    const target = t < RIFT_ELITE_AT_MS ? 7 : t < RIFT_WAVE_AT_MS ? 10 : t < RIFT_BOSS_AT_MS ? 14 : 8;
     r.lastCount = target;
     const alive = this.mobs.filter((m) => m.alive && !m.isBoss && !m.elite).length;
     if (alive + r.spawnPending < target && r.spawnPending < 4) this.spawnRushPack(Math.min(3, target - alive - r.spawnPending));
-    // 종료: 180초 또는 보스 격파 후 1초
-    if (t >= RUSH_DURATION_MS || (r.bossKilled && this.time - r.bossKilledAt > 1000)) {
+    // 종료: 3분 초과 또는 보스 격파 후 짧은 연출
+    if (t >= RIFT_DURATION_MS || (r.bossKilled && this.time - r.bossKilledAt > 800)) {
       this.endRush();
     }
+  }
+
+  /** 균열 런 레벨업 필요 경험치 — 한 판(3분)에 3~5회, 약 25~35초 간격이 되도록 설계 */
+  static rushXpNeedFor(level: number): number {
+    const k = Math.max(0, Math.floor(level) - 1);
+    return Math.round(420 + 900 * k + 90 * k * k);
   }
 
   private addRushXp(amount: number): void {
@@ -2235,7 +2414,7 @@ export class V3World {
     while (r.xp >= r.xpNeed) {
       r.xp -= r.xpNeed;
       r.level += 1;
-      r.xpNeed = 40 + 30 * (r.level - 1);
+      r.xpNeed = V3World.rushXpNeedFor(r.level);
       if (r.augList.length < 30) {
         r.paused = true;
         r.rerolls = 1;
@@ -2273,6 +2452,12 @@ export class V3World {
     if (!def || (r.aug[id] ?? 0) >= def.max) return false;
     r.aug[id] = (r.aug[id] ?? 0) + 1;
     r.augList.push(id);
+    if (id === 'hp') {
+      // 강철 육체: 최대 생명력 +12% 즉시 적용
+      const old = this.playerHpMax;
+      this.playerHpMax = Math.round(old * 1.12);
+      this.playerHp = Math.min(this.playerHpMax, this.playerHp + Math.round(old * 0.12));
+    }
     r.paused = false;
     r.cards = [];
     sfx.play('levelup');
@@ -2296,7 +2481,8 @@ export class V3World {
     r.ended = true;
     r.active = false;
     r.paused = false;
-    const dur = Math.min(RUSH_DURATION_MS, Math.round(r.elapsed));
+    const clearMs = r.bossKilled && r.clearMs !== null ? r.clearMs : null;
+    const dur = clearMs !== null ? clearMs : Math.min(RIFT_DURATION_MS, Math.round(r.elapsed));
     const durSec = Math.max(1, dur / 1000);
     const names: Record<RushSlot, { id: string; name: string }> = {
       Q: { id: '', name: '기본 공격' },
@@ -2320,6 +2506,9 @@ export class V3World {
       })
       .filter((s) => s.dmg > 0 || (s.slot !== 'basic' && names[s.slot].id !== ''));
     const result: RushResult = {
+      stage: r.stage,
+      clearMs,
+      clearTimeText: clearMs !== null ? formatClearTime(clearMs) : null,
       durationMs: dur,
       kills: r.kills,
       maxCombo: r.maxCombo,
@@ -2339,9 +2528,20 @@ export class V3World {
   debugEndRush(): void {
     if (this.mode === 'rush' && !this.rush.ended) this.endRush();
   }
-  /** 테스트·E2E 용: 폭주 경과 시간을 조정한다. */
+  /** 테스트·E2E 용: 균열 경과 시간을 조정한다. */
   debugRushSeek(ms: number): void {
     if (this.mode === 'rush' && !this.rush.ended) this.rush.elapsed = Math.max(0, ms);
+  }
+  /** 테스트·E2E 용: 균열 런 경험치를 더한다(레벨업·증강 카드 경로 검증용). */
+  debugRushAddXp(n: number): void {
+    if (this.mode === 'rush' && !this.rush.ended) this.addRushXp(Math.max(0, Math.floor(n)));
+  }
+  /** 테스트·E2E 용: 현재 균열 보스를 즉시 격파 처리(클리어 타임 기록 경로 그대로 수행). */
+  debugRushKillBoss(): boolean {
+    const b = this.rush.boss;
+    if (this.mode !== 'rush' || this.rush.ended || !b || !b.alive) return false;
+    this.killMob(b, 'sword');
+    return true;
   }
 
   getRushInfo(): Record<string, unknown> {
@@ -2352,8 +2552,12 @@ export class V3World {
     return {
       active: this.mode === 'rush' && r.active,
       ended: r.ended,
+      stage: r.stage,
+      clearMs: r.clearMs,
+      clearTimeText: r.clearMs !== null ? formatClearTime(r.clearMs) : null,
+      augmentPool: RUSH_AUGMENTS.length,
       elapsedMs: Math.round(r.elapsed),
-      leftMs: Math.max(0, RUSH_DURATION_MS - Math.round(r.elapsed)),
+      leftMs: Math.max(0, RIFT_DURATION_MS - Math.round(r.elapsed)),
       kills: r.kills,
       combo: this.time < this.comboUntil ? this.combo : 0,
       maxCombo: r.maxCombo,
@@ -2370,7 +2574,7 @@ export class V3World {
       breakGauge: Math.round(r.breakGauge),
       breakMax: r.breakMax,
       breakLeft: Math.round(r.breakLeft),
-      phase: r.elapsed < 30_000 ? 'mobs' : r.elapsed < RUSH_ELITE_AT_MS ? 'mobs+' : r.elapsed < RUSH_WAVE_AT_MS ? 'elite' : r.elapsed < RUSH_BOSS_AT_MS ? 'rush' : r.bossKilled ? 'clear' : 'boss',
+      phase: r.elapsed < RIFT_ELITE_AT_MS ? 'mobs' : r.elapsed < RIFT_WAVE_AT_MS ? 'elite' : r.elapsed < RIFT_BOSS_AT_MS ? 'rush' : r.bossKilled ? 'clear' : 'boss',
     };
   }
 
@@ -2396,6 +2600,7 @@ export class V3World {
       entityLayerZ: this.entityLayer.zIndex,
       bodyOffset: BODY_OFF,
       rush: this.mode === 'rush' ? this.getRushInfo() : null,
+      augmentPool: RUSH_AUGMENTS.length,
     };
   }
 }
