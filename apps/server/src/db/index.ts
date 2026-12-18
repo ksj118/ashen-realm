@@ -375,17 +375,50 @@ const M005 = [
   `ALTER TABLE market_listings ADD COLUMN qty INTEGER DEFAULT 1`,
 ];
 
+// v3 전면 개편 — 캐릭터 상태(JSON) · 보스 기록 · 슬롯 강화 기록
+const M006 = [
+  `CREATE TABLE IF NOT EXISTS v3_state (
+    character_id TEXT PRIMARY KEY,
+    state_json   TEXT NOT NULL DEFAULT '{}',
+    updated_at   BIGINT NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS v3_boss_log (
+    id           TEXT PRIMARY KEY,
+    character_id TEXT NOT NULL,
+    boss_id      TEXT NOT NULL,
+    win          INTEGER NOT NULL DEFAULT 0,
+    duration_ms  BIGINT NOT NULL DEFAULT 0,
+    hits_taken   INTEGER NOT NULL DEFAULT 0,
+    breaks       INTEGER NOT NULL DEFAULT 0,
+    created_at   BIGINT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ix_v3_boss_log_char ON v3_boss_log(character_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS v3_enhance_log (
+    id           TEXT PRIMARY KEY,
+    character_id TEXT NOT NULL,
+    kind         TEXT NOT NULL,
+    from_level   INTEGER NOT NULL,
+    to_level     INTEGER NOT NULL,
+    result       TEXT NOT NULL,
+    gold         BIGINT NOT NULL DEFAULT 0,
+    essence      INTEGER NOT NULL DEFAULT 0,
+    ts           BIGINT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ix_v3_enhance_log_char ON v3_enhance_log(character_id, ts)`,
+];
+
 export const MIGRATIONS: { id: string; statements: string[] }[] = [
   { id: '001_core', statements: M001 },
   { id: '002_stage3', statements: M002 },
   { id: '003_skills_gems', statements: M003 },
   { id: '004_stage4_arcade_enhance', statements: M004 },
   { id: '005_social_guild_board', statements: M005 },
+  { id: '006_v3_rework', statements: M006 },
 ];
 
-/** PostgreSQL 배포용 DDL(001~005) — deploy/migrations/001_init.sql 과 같은 내용 */
+/** PostgreSQL 배포용 DDL(001~006) — deploy/migrations/001_init.sql 과 같은 내용 */
 export function postgresDdl(): string {
-  return [...M001, ...M002, ...M003, ...M004, ...M005].map((s) => `${s.trim()};`).join('\n\n');
+  return [...M001, ...M002, ...M003, ...M004, ...M005, ...M006].map((s) => `${s.trim()};`).join('\n\n');
 }
 
 /** 005 단독 배포본 — deploy/migrations/005_social_guild_board.sql */

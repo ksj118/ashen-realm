@@ -3,58 +3,40 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#151917" />
-    <title>ASHEN REALM · 재의 영역</title>
-    <script type="module" crossorigin src="/ashen-realm/assets/index-Chel_nCJ.js"></script>
-    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-z_LsYNzd.css">
+    <meta name="theme-color" content="#0d1220" />
+    <title>ASHEN REALM v3 · 달토끼 마검사</title>
+    <script type="module" crossorigin src="/ashen-realm/assets/index-CeUThENd.js"></script>
+    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-Cpn5f1QJ.css">
   </head>
   <body>
-    <!-- 인라인 SVG 아이콘 정의(신규 아트 없이 통일된 게임 아이콘) -->
-    <svg class="svg-defs" aria-hidden="true" focusable="false" width="0" height="0">
-      <defs>
-        <symbol id="i-attack" viewBox="0 0 24 24"><path d="M20 3l-9 3.2-6.6 6.6 2.4 2.4L13.4 8.6 20 3zM6 13l-3 5 3 3 5-3-2-2-1 1-1-1 1-1-2-2z" fill="currentColor"/></symbol>
-        <symbol id="i-dodge" viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M11 6l6 6-6 6M18 6l4 6-4 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="i-guard" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.2 8.6-8 11-4.8-2.4-8-6-8-11V5l8-3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 6v11M8 9.5h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
-        <symbol id="i-boss" viewBox="0 0 24 24"><path d="M12 2c4.5 0 8 3.3 8 7.6 0 2.4-.8 4.4-2 5.8v3.1c0 .9-.7 1.5-1.6 1.5h-1.2v1.5H9v-1.5H7.6c-.9 0-1.6-.6-1.6-1.5v-3.1c-1.2-1.4-2-3.4-2-5.8C4 5.3 7.5 2 12 2z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="11" r="1.8" fill="currentColor"/><circle cx="15" cy="11" r="1.8" fill="currentColor"/><path d="M10.5 16h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-        <symbol id="i-auto" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zm9 3.8l-1.7-.5a7.4 7.4 0 0 0-.8-1.9l.9-1.6-1.9-1.9-1.6.9a7.4 7.4 0 0 0-1.9-.8L13.5 3h-2.7l-.5 1.7a7.4 7.4 0 0 0-1.9.8l-1.6-.9-1.9 1.9.9 1.6a7.4 7.4 0 0 0-.8 1.9L3 12v2.7l1.7.5c.2.7.5 1.3.8 1.9l-.9 1.6 1.9 1.9 1.6-.9c.6.4 1.2.6 1.9.8l.5 1.7h2.7l.5-1.7c.7-.2 1.3-.4 1.9-.8l1.6.9 1.9-1.9-.9-1.6c.4-.6.6-1.2.8-1.9l1.7-.5V12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" opacity=".9"/><circle cx="12" cy="12" r="9" fill="none" stroke="#6a5327" stroke-width="1.6"/><path d="M12 6.5l4.5 5.5-4.5 5.5L7.5 12z" fill="#fff6d8"/></symbol>
-        <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
-        <symbol id="i-community" viewBox="0 0 24 24"><path d="M4 5.5h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-4 3v-3H4a1.6 1.6 0 0 1-1.6-1.6V7.1A1.6 1.6 0 0 1 4 5.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M18.5 8.5h1.6A1.6 1.6 0 0 1 21.7 10v4.6a1.6 1.6 0 0 1-1.6 1.6h-.7v2.4l-3.2-2.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
-        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
-        <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <!-- 탭 아이콘 -->
-        <symbol id="t-battle" viewBox="0 0 24 24"><path d="M4 4l7 4 5 5-2 2-5-5L4 4zM20 4l-7 4-1.5 1.5 2 2L15 10l5-6zM15 15l-4 4M9 15l4 4M5 17l3 3 1.5-1.5-3-3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="t-life" viewBox="0 0 24 24"><path d="M12 21V9M12 13c-4 0-7-2.6-7-7 4.4 0 7 2.6 7 7zM12 10c0-4 2.4-7 7-7 0 4.4-2.6 7-7 7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="t-craft" viewBox="0 0 24 24"><path d="M4 19h16M6 19v-3h12v3M9 16V9h6v7M8 6l4-3 4 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="t-trade" viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 6h6l-3-6zM19 7l-3 6h6l-3-6zM8 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="t-cody" viewBox="0 0 24 24"><path d="M12 3a2 2 0 1 1-2 2M12 5L5 11h4v9h6v-9h4L12 5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="t-rank" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 15v3M8 21h8M10 18h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <!-- 전문화 엠블럼 12종 -->
-        <symbol id="em-berserker" viewBox="0 0 24 24"><path d="M12 2c3 4.2 5 7 5 10a5 5 0 0 1-10 0c0-3 2-5.8 5-10z" fill="currentColor"/><path d="M4 20c3-2.5 13-2.5 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-        <symbol id="em-guardian" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.2 8.6-8 11-4.8-2.4-8-6-8-11V5l8-3z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7l1.3 2.7 3 .4-2.2 2 .5 3L12 13.7 9.4 15l.5-3-2.2-2 3-.4L12 7z" fill="currentColor"/></symbol>
-        <symbol id="em-bladedancer" viewBox="0 0 24 24"><path d="M4 20c6-2 12-8 16-16-6 2-12 8-16 16zM20 20c-6-2-12-8-16-16 6 2 12 8 16 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
-        <symbol id="em-assassin" viewBox="0 0 24 24"><path d="M12 2l3 9-3 11-3-11 3-9zM7 13l5-3 5 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
-        <symbol id="em-sniper" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
-        <symbol id="em-ranger" viewBox="0 0 24 24"><path d="M5 4c6 2 9 5 11 11M5 4l-1 9 5 2M19 3l-9 17M16 5l4-2-2 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="em-pyromancer" viewBox="0 0 24 24"><path d="M12 2c1.5 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.4 2-4.5.3 1.4 1 2 1.8 2.3C11 7.6 11.2 4.8 12 2z" fill="currentColor"/><path d="M12 17c-1.8 0-3-1.3-3-3 1.6 0 3 1.2 3 3z" fill="#fff3c4"/></symbol>
-        <symbol id="em-cryomancer" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 4l3 3 3-3M9 20l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
-        <symbol id="em-destroyer" viewBox="0 0 24 24"><path d="M14 3l7 3-2 4-3.5-1.5L8 16l-2-2 7.5-7.5L12 4zM4 16l4 4M3 21l3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="em-templar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2L19 19M19 5l-2.8 2.8M7.8 16.2L5 19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
-        <symbol id="em-arcanist" viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z" fill="currentColor"/><circle cx="18.5" cy="17.5" r="2" fill="currentColor" opacity=".7"/><circle cx="5.5" cy="18" r="1.4" fill="currentColor" opacity=".7"/></symbol>
-        <symbol id="em-summoner" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7l4.5 3-1.7 5.5h-5.6L7.5 10 12 7z" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="#10140f"/></symbol>
-        <!-- 스킬 보조 기호 4종 (기본·광역·폭주·궁극) -->
-        <symbol id="sub-q" viewBox="0 0 24 24"><path d="M6 18L18 6M12 6h6v6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="sub-w" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8M12 8a4 4 0 1 0 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-        <symbol id="sub-e" viewBox="0 0 24 24"><path d="M12 3c3 4 5 5.6 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2.4-5.4.5 1.4 1.3 2 2.1 2.4C11.2 7 11.3 5 12 3z" fill="currentColor"/></symbol>
-        <symbol id="sub-r" viewBox="0 0 24 24"><path d="M4 9l4 4 4-7 4 7 4-4-2 10H6L4 9z" fill="currentColor"/></symbol>
-      </defs>
-    </svg>
-
     <div id="app">
-      <main id="main">
-        <!-- ============================== 전장: 스테이지 + HUD 오버레이 ============================== -->
+      <!-- ================= 로그인 ================= -->
+      <div id="auth" class="overlay hidden">
+        <div class="auth-card">
+          <div class="auth-crest">⚔</div>
+          <div class="auth-logo">ASHEN REALM</div>
+          <div class="auth-sub">v3 · 달토끼 마검사</div>
+          <p class="auth-desc">마검사 단일 클래스 · 넓은 맵 몹몰이 · 스킬잼 38종 · 스킨 16벌. 접속하면 모든 진행이 계정에 저장됩니다.</p>
+          <label>아이디<input id="auth-login" autocomplete="username" placeholder="3~24자 아이디" /></label>
+          <label>비밀번호<input id="auth-password" type="password" autocomplete="current-password" placeholder="비밀번호" /></label>
+          <div class="gender-row">
+            <span>스킨 성별 (시작 D등급 스킨 1벌 랜덤)</span>
+            <div class="gender-btns">
+              <button type="button" class="gbtn on" id="gender-f" data-testid="gender-f" data-gender="f">♀ 여성 마검사</button>
+              <button type="button" class="gbtn" id="gender-m" data-testid="gender-m" data-gender="m">♂ 남성 마검사</button>
+            </div>
+          </div>
+          <label class="only-register">캐릭터 이름<input id="auth-name" maxlength="16" placeholder="캐릭터 이름" /></label>
+          <div class="auth-actions">
+            <button class="btn primary big" id="btn-login" data-testid="login">로그인</button>
+            <button class="btn gold big" id="btn-register" data-testid="register">회원가입</button>
+          </div>
+          <div class="auth-msg" id="auth-msg"></div>
+        </div>
+      </div>
+
+      <!-- ================= 게임 ================= -->
+      <div id="game" class="hidden">
         <section id="stage-wrap" aria-label="전투 화면">
           <div id="stage" data-testid="stage"></div>
 
@@ -63,161 +45,136 @@
               <div class="portrait" id="portrait"></div>
               <div class="bars">
                 <div class="name-row">
-                  <span class="hud-name" id="hud-name">모험가</span>
+                  <span class="hud-name" id="hud-name">마검사</span>
                   <span class="hud-lv" id="hud-level">Lv.1</span>
-                  <span class="hp-num" id="lbl-hp">- / -</span>
+                  <span class="hud-cp" id="hud-cp" data-testid="cp">CP 0</span>
                 </div>
-                <div class="bar hp"><i id="bar-hp" style="width: 100%"></i></div>
+                <div class="bar hp"><i id="bar-hp" style="width: 100%"></i><span id="hud-hp-num"></span></div>
                 <div class="bar xp"><i id="bar-xp" style="width: 0%"></i></div>
-                <div class="hud-line">
-                  <span class="hud-task" id="hud-task">자동 사냥</span>
-                  <span class="hud-player" id="lbl-player">모험가</span>
-                </div>
               </div>
             </div>
-
-            <div class="region-banner" id="region-tag" data-testid="region-tag">지역</div>
-
-            <div class="top-right-hud">
-              <span class="gold-chip"><svg class="ico ico-coin"><use href="#i-coin" /></svg><b id="hud-gold">0 G</b></span>
-              <span class="hud-server" id="hud-server" title="서버 연결 상태">●</span>
-              <button class="icon-btn" id="btn-community" data-testid="community" aria-label="커뮤니티" title="커뮤니티"><svg class="ico"><use href="#i-community" /></svg></button>
-              <button class="icon-btn" id="btn-settings" data-testid="settings" aria-label="도움말" title="도움말"><svg class="ico"><use href="#i-settings" /></svg></button>
-              <button class="icon-btn" id="btn-logout" data-testid="logout" aria-label="로그아웃" title="로그아웃"><svg class="ico"><use href="#i-logout" /></svg></button>
+            <div class="chips">
+              <span class="chip gold" title="골드">🪙 <b id="hud-gold" data-testid="gold">0</b></span>
+              <span class="chip" title="심연 정수">🔮 <b id="hud-essence">0</b></span>
+              <span class="chip" title="스킨조각">🧩 <b id="hud-shard">0</b></span>
+              <span class="chip" title="회복 물약">🧪 <b id="hud-potion">0</b></span>
+              <span class="chip" title="스킨조각 소환 게이지">💠 <b id="hud-shard-gauge">0/10</b></span>
             </div>
-
-            <div class="boss-card hidden" id="boss-block">
-              <div class="name-row">
-                <span class="boss-name" id="lbl-boss">보스</span>
-                <span class="boss-pct" id="lbl-boss-pct">100%</span>
-              </div>
-              <div class="bar boss-hp"><i id="bar-boss-hp" style="width: 100%"></i></div>
-              <div class="boss-hint" id="boss-hint">예고를 보고 회피!</div>
+            <div class="top-right">
+              <span class="server-dot" id="hud-server" title="서버 연결">●</span>
+              <button class="icon-btn" id="btn-community" data-testid="community" title="커뮤니티">💬</button>
+              <button class="icon-btn" id="btn-help" data-testid="help" title="도움말">❓</button>
+              <button class="icon-btn" id="btn-logout" data-testid="logout" title="로그아웃">🚪</button>
             </div>
           </header>
 
-          <div id="quick-bar">
-            <button class="btn toggle qbtn qbtn-auto" id="btn-auto" data-testid="auto-toggle" aria-pressed="true">AUTO ON</button>
-            <button class="btn gold qbtn qbtn-boss" id="btn-boss" data-testid="boss-button">보스 손컨</button>
+          <!-- 좌상단 가이드 퀘스트 -->
+          <aside id="quest-guide" data-testid="quest-guide">
+            <div class="qg-head"><span class="qg-npc">🐰</span> 하나코의 가이드</div>
+            <div class="qg-title" id="qg-title">—</div>
+            <div class="qg-desc" id="qg-desc">—</div>
+            <div class="bar xp small"><i id="qg-bar" style="width: 0%"></i></div>
+            <div class="qg-prog" id="qg-prog">0 / 0</div>
+            <button class="btn tiny gold hidden" id="btn-quest-claim" data-testid="quest-claim">보상 받기</button>
+          </aside>
+
+          <div id="map-tag" data-testid="map-tag">
+            <b id="map-name">달빛 초원</b><span id="map-tier">1단계</span>
+            <button class="btn tiny" id="btn-map" data-testid="map-open">지도</button>
           </div>
 
+          <!-- 보스 HUD -->
+          <div id="boss-hud" class="hidden" data-testid="boss-hud">
+            <div class="boss-top">
+              <span class="boss-name" id="boss-name">보스</span>
+              <span class="boss-pct" id="boss-pct">100%</span>
+            </div>
+            <div class="bar boss-hp"><i id="bar-boss-hp" style="width: 100%"></i></div>
+            <div class="bar break-bar"><i id="bar-break" style="width: 0%"></i><span id="break-label">브레이크 0%</span></div>
+            <div class="boss-hint" id="boss-hint">장판을 피하고 브레이크를 채워 폭딜하라!</div>
+          </div>
+
+          <div id="hanako-bubble" class="bubble hidden"></div>
+          <div id="broadcast" class="hidden"><span class="bc-tag">모험 소식</span><b id="broadcast-text"></b></div>
           <div id="toasts" aria-live="polite"></div>
-
-          <div id="broadcast" data-testid="broadcast" aria-live="polite">
-            <span class="bc-tag">모험 소식</span><b id="broadcast-text"></b>
-          </div>
-
-          <div id="ult-dim" aria-hidden="true"></div>
-          <div id="cutin" aria-hidden="true"><span class="cutin-tag">ULTIMATE</span><b id="cutin-name"></b></div>
-        </section>
-
-        <!-- ============================== 스킬 도크(조작 HUD) ============================== -->
+          <div id="prompt" class="hidden"></div>
+        <!-- 하단 스킬 도크 -->
         <div id="controls" data-testid="controls">
-          <div class="ctrl-row ctrl-skills">
-            <button class="act skill sk" id="btn-q" data-testid="skill" data-skill="Q">
-              <span class="sk-fill"></span><span class="sk-cd"></span>
-              <span class="sk-icon"><svg class="ico"><use href="#em-berserker" /></svg></span>
-              <b class="sk-name">Q</b>
+          <div class="skill-row">
+            <button class="skill-btn" id="btn-q" data-testid="skill-Q" data-key="Q">
+              <span class="sk-cd" id="cd-q"></span>
+              <span class="sk-icon" id="ic-q">⚔</span>
+              <b class="sk-name" id="nm-q">Q</b>
               <small class="sk-key">Q</small>
-              <span class="sk-sub"><svg class="ico"><use href="#sub-q" /></svg></span>
-              <span class="sk-lock"></span>
+              <span class="sk-sups" id="sups-q"></span>
             </button>
-            <button class="act skill sk" id="btn-w" data-testid="skill-W" data-skill="W">
-              <span class="sk-fill"></span><span class="sk-cd"></span>
-              <span class="sk-icon"><svg class="ico"><use href="#em-berserker" /></svg></span>
-              <b class="sk-name">W</b>
+            <button class="skill-btn" id="btn-w" data-testid="skill-W" data-key="W">
+              <span class="sk-cd" id="cd-w"></span>
+              <span class="sk-icon" id="ic-w">🔥</span>
+              <b class="sk-name" id="nm-w">W</b>
               <small class="sk-key">W</small>
-              <span class="sk-sub"><svg class="ico"><use href="#sub-w" /></svg></span>
-              <span class="sk-lock"></span>
+              <span class="sk-sups" id="sups-w"></span>
             </button>
-            <button class="act skill sk" id="btn-e" data-testid="skill-E" data-skill="E">
-              <span class="sk-fill"></span><span class="sk-cd"></span>
-              <span class="sk-icon"><svg class="ico"><use href="#em-berserker" /></svg></span>
-              <b class="sk-name">E</b>
+            <button class="skill-btn" id="btn-e" data-testid="skill-E" data-key="E">
+              <span class="sk-cd" id="cd-e"></span>
+              <span class="sk-icon" id="ic-e">❄</span>
+              <b class="sk-name" id="nm-e">E</b>
               <small class="sk-key">E</small>
-              <span class="sk-sub"><svg class="ico"><use href="#sub-e" /></svg></span>
-              <span class="sk-lock"></span>
+              <span class="sk-sups" id="sups-e"></span>
             </button>
-            <button class="act skill sk" id="btn-r" data-testid="skill-R" data-skill="R">
-              <span class="sk-fill"></span><span class="sk-cd"></span>
-              <span class="sk-icon"><svg class="ico"><use href="#em-berserker" /></svg></span>
-              <b class="sk-name">R</b>
+            <button class="skill-btn ult" id="btn-r" data-testid="skill-R" data-key="R">
+              <span class="sk-cd" id="cd-r"></span>
+              <span class="sk-icon" id="ic-r">🌠</span>
+              <b class="sk-name" id="nm-r">R</b>
               <small class="sk-key">R</small>
-              <span class="sk-sub"><svg class="ico"><use href="#sub-r" /></svg></span>
-              <span class="sk-lock"></span>
+              <span class="sk-sups" id="sups-r"></span>
             </button>
           </div>
-          <div class="ctrl-row ctrl-actions">
-            <button class="act atk" id="btn-attack" data-testid="attack">
-              <span class="act-ico"><svg class="ico"><use href="#i-attack" /></svg></span>
-              <b>공격</b>
-              <small>Space</small>
-            </button>
-            <button class="act dodge" id="btn-dodge" data-testid="dodge">
-              <span class="act-ico"><svg class="ico"><use href="#i-dodge" /></svg></span>
-              <b>회피</b>
-              <small>Shift</small>
-            </button>
-            <button class="act guard" id="btn-guard" data-testid="guard">
-              <span class="act-ico"><svg class="ico"><use href="#i-guard" /></svg></span>
-              <b>가드</b>
-              <small>Hold</small>
-            </button>
+          <div class="act-row">
+            <button class="act-btn auto on" id="btn-auto" data-testid="auto-toggle" aria-pressed="true">AUTO ON</button>
+            <button class="act-btn" id="btn-attack" data-testid="attack">공격<small>Space</small></button>
+            <button class="act-btn potion" id="btn-potion" data-testid="potion">🧪 물약<small id="potion-cnt">0</small></button>
+            <button class="act-btn boss" id="btn-boss" data-testid="boss-button">👹 보스</button>
           </div>
         </div>
+      </section>
 
-        <!-- ============================== 우측 게임 창: 탭 + 패널 ============================== -->
-          <nav id="tabs" role="tablist">
-            <button class="tab active" role="tab" data-tab="battle" id="tab-battle" aria-label="전투"><svg class="ico"><use href="#t-battle" /></svg><span>전투</span></button>
-            <button class="tab" role="tab" data-tab="life" id="tab-life" aria-label="생활"><svg class="ico"><use href="#t-life" /></svg><span>생활</span></button>
-            <button class="tab" role="tab" data-tab="craft" id="tab-craft" aria-label="제작"><svg class="ico"><use href="#t-craft" /></svg><span>제작</span></button>
-            <button class="tab" role="tab" data-tab="trade" id="tab-trade" aria-label="거래"><svg class="ico"><use href="#t-trade" /></svg><span>거래</span></button>
-            <button class="tab" role="tab" data-tab="cody" id="tab-cody" aria-label="코디"><svg class="ico"><use href="#t-cody" /></svg><span>코디</span></button>
-            <button class="tab" role="tab" data-tab="rank" id="tab-rank" aria-label="순위"><svg class="ico"><use href="#t-rank" /></svg><span>순위</span></button>
-          </nav>
-        <aside id="side" data-testid="side-panel">
-          <div id="panel" class="panel" data-testid="panel"></div>
-          <section id="chat" class="collapsed" data-testid="chat" aria-label="채팅">
-            <header class="chat-head">
-              <div class="chat-tabs" role="tablist" aria-label="채팅 채널">
-                <button type="button" role="tab" class="chat-tab on" data-chat-tab="all" aria-selected="true">전체</button>
-                <button type="button" role="tab" class="chat-tab" data-chat-tab="guild" aria-selected="false">길드</button>
-                <button type="button" role="tab" class="chat-tab" data-chat-tab="trade" aria-selected="false">거래</button>
-                <button type="button" role="tab" class="chat-tab" data-chat-tab="system" aria-selected="false">시스템</button>
-              </div>
-              <span id="chat-preview" class="chat-preview"></span>
-              <button type="button" id="chat-fold" class="chat-fold" aria-expanded="false" aria-controls="chat-log" aria-label="채팅 펼치기">
-                <svg class="ico"><use href="#i-chev" /></svg>
-              </button>
-            </header>
-            <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
-            <form id="chat-form" class="chat-form" autocomplete="off">
-              <input id="chat-input" maxlength="120" placeholder="메시지 입력" aria-label="메시지 입력" />
-              <button type="submit" id="chat-send" class="chat-send">보내기</button>
-            </form>
-          </section>
-        </aside>
-      </main>
-    </div>
+      <!-- 우측 패널 -->
+      <aside id="side" class="hidden" data-testid="side-panel">
+        <nav id="tabs" role="tablist">
+          <button class="tab active" data-tab="hunt" id="tab-hunt" data-testid="tab-hunt">🗺 사냥</button>
+          <button class="tab" data-tab="skills" id="tab-skills" data-testid="tab-skills">💠 스킬잼</button>
+          <button class="tab" data-tab="skins" id="tab-skins" data-testid="tab-skins">👗 스킨</button>
+          <button class="tab" data-tab="enhance" id="tab-enhance" data-testid="tab-enhance">⚒ 강화</button>
+          <button class="tab" data-tab="life" id="tab-life" data-testid="tab-life">🎣 생활</button>
+          <button class="tab" data-tab="market" id="tab-market" data-testid="tab-market">⚖ 거래</button>
+          <button class="tab" data-tab="more" id="tab-more" data-testid="tab-more">🏆 더보기</button>
+        </nav>
+        <div id="panel" class="panel" data-testid="panel"></div>
+        <section id="chat" data-testid="chat">
+          <header class="chat-head">
+            <div class="chat-tabs">
+              <button type="button" class="chat-tab on" data-chat-tab="all">전체</button>
+              <button type="button" class="chat-tab" data-chat-tab="guild">길드</button>
+              <button type="button" class="chat-tab" data-chat-tab="trade">거래</button>
+              <button type="button" class="chat-tab" data-chat-tab="system">시스템</button>
+            </div>
+          </header>
+          <div id="chat-log" class="chat-log" role="log"></div>
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <input id="chat-input" maxlength="120" placeholder="메시지 입력" aria-label="메시지 입력" />
+            <button type="submit" class="btn tiny gold" id="chat-send">보내기</button>
+          </form>
+        </section>
+      </aside>
 
-    <div id="auth" class="overlay hidden">
-      <div class="auth-card">
-        <div class="auth-crest"><svg class="ico"><use href="#i-attack" /></svg></div>
-        <div class="auth-logo">ASHEN REALM</div>
-        <div class="auth-sub">재의 영역</div>
-        <p class="auth-desc">접속하면 코디·골드·거래소·전투 기록이 계정에 저장됩니다.</p>
-        <label>아이디<input id="auth-login" autocomplete="username" placeholder="아이디" /></label>
-        <label>비밀번호<input id="auth-password" type="password" autocomplete="current-password" placeholder="비밀번호" /></label>
-        <label class="only-register">캐릭터 이름<input id="auth-name" placeholder="캐릭터 이름" /></label>
-        <div class="auth-actions">
-          <button class="btn gold big" id="btn-login" data-testid="login">로그인</button>
-          <button class="btn big" id="btn-register" data-testid="register">회원가입</button>
-        </div>
-        <div class="auth-msg" id="auth-msg"></div>
       </div>
-    </div>
 
-    <div id="modal" class="overlay hidden"><div class="modal-card" id="modal-card"></div></div>
+      <!-- ================= 모달 ================= -->
+      <div id="modal" class="overlay hidden"><div class="modal-card" id="modal-card"></div></div>
+      <!-- ================= 아케이드 모달 ================= -->
+      <div id="arcade" class="overlay hidden"><div class="arcade-card" id="arcade-card" data-testid="arcade-card"></div></div>
+    </div>
 
     <script src="/ashen-realm/config.js"></script>
   </body>

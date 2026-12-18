@@ -1,24 +1,15 @@
 /**
- * ASHEN REALM 3단계 — HTTP API
+ * ASHEN REALM v3 — HTTP API (달토끼식 넓은 맵 몹몰이 마검사 RPG)
  *
- * 원칙(MASTER_PLAN 6-4): 클라이언트는 '의도'만 보내고 결과는 서버가 계산한다.
- *  - 골드·재료·경험치·보상은 이 파일 밖으로 계산을 넘기지 않는다.
- *  - 모든 경제 변경은 트랜잭션 + gold_ledger 기록.
- *  - 오프라인 정산은 claim_id 멱등, 보스 보상은 (character_id, fight_id) 유니크.
- *  - 3단계: 지역 5개(해금 레벨 검사), 생활 4종, 제작법 60종, 보스 10종, 랭킹, 코스메틱 상점.
+ * 원칙: 클라이언트는 '의도'만 보내고 골드·아이템·경험치·보상은 전부 서버가 계산한다.
+ *  - 계정/인증, 소셜(채팅·길드·게시판·살아 있는 서버)은 기존 인프라 유지
+ *  - v3 게임 상태는 v3_state(JSON)에 저장하고, 골드·레벨·경험치는 characters 테이블과 동기화
  */
-import { scryptSync, randomBytes, timingSafeEqual, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import * as C from '../../../packages/core/src/content';
-import * as V3 from '../../../packages/core/src/content_v3';
-import * as SG from '../../../packages/core/src/skills';
-import * as ARC from '../../../packages/core/src/arcade';
-import * as ENH from '../../../packages/core/src/enhance';
-import { OFFLINE_CAP_MS, settleOffline } from '../../../packages/core/src/engine';
-import { marketRefPrice, sellToNpc, buyFromNpc, buyPotion, craftGear, craftRecipe, listItem, buyListing, cancelListing, buyCosmetic, buyGem } from './economy';
-import { BOSS_DEFS } from './boss';
-import { gatherFor } from './gather';
-import { LivingWorld, BOTS } from './living_world';
+import { Rng } from '../../../packages/core/src/rng';
+import * as VC from '../../../packages/core/src/v3_content';
+import * as VR from '../../../packages/core/src/v3_rules';
 import {
   BOARD_CATEGORIES,
   CHANNELS,
@@ -36,27 +27,29 @@ import {
   postChat,
   setNotice,
 } from './social';
-import { abandonSession, claimFishing, claimMining, claimPromotion, sessionGuard, startFishing, startMining, startPromotion } from './arcade';
-import { enhanceGear, enhanceLog, enhanceSlot, loadSlotLevels } from './enhance';
-import {
-  audit,
-  charPublic,
-  ledger,
-  loadEquippedGear,
-  parseActiveGems,
-  parseRunes,
-  regionOf,
-  tierFor,
-  WEAPONS,
-  RUNE_IDS,
-  type CharRow,
-  type PublicCharacter,
-} from './domain';
-import { Runtime } from './runtime';
+import { LivingWorld, BOTS } from './living_world';
+import { audit, ledger, type CharRow } from './domain';
 import type { Db } from './db';
+import {
+  giveItem,
+  itemQty,
+  loadV3,
+  publicV3,
+  saveV3,
+  takeItem,
+} from './v3_state';
+import { V3BossRuntime, bossRuntimeFor } from './v3_boss';
+import { abandonLife, claimLife, startLife } from './v3_life';
+import {
+  buyListingV3,
+  cancelListingV3,
+  createListingV3,
+  listMarketV3,
+  myListingsV3,
+} from './v3_market';
 
 const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
-const STARTER_RUNES = ['crit', 'pierce', 'precision', 'flame', 'frost', 'ward'];
+const START_GOLD = 3000;
 
 function hashPassword(pw: string, salt: string): string {
   return scryptSync(pw, salt, 64).toString('hex');
@@ -67,10 +60,12 @@ export interface AuthedRequest extends FastifyRequest {
 }
 
 export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld = new LivingWorld(db)): void {
-  const runtime = new Runtime(db);
-  const gatherClock = new Map<string, number>();
+  const fail = (reply: FastifyReply, code: number, error: string, extra: Record<string, unknown> = {}) => reply.code(code).send({ ok: false, error, ...extra });
 
-  const fail = (reply: FastifyReply, code: number, error: string) => reply.code(code).send({ ok: false, error });
+  /** 마지막 자동사냥 정산 시각(벽시계 상한용) */
+  const huntClock = new Map<string, number>();
+  /** 진행 중인 보스 전투(메모리) */
+  const bossSessions = new Map<string, V3BossRuntime>();
 
   const auth = async (req: FastifyRequest, reply: FastifyReply) => {
     const h = req.headers.authorization ?? '';
@@ -86,91 +81,69 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
   const charOf = (req: FastifyRequest): CharRow => (req as AuthedRequest).char as CharRow;
   const reload = async (id: string): Promise<CharRow> => (await db.get<CharRow>('SELECT * FROM characters WHERE id = ?', id))!;
 
-  /** DB 스냅샷 + 메모리 런타임(실시간) 값을 합친 공개 상태. */
-  const pub = async (ch: CharRow): Promise<PublicCharacter> => {
-    const base = await charPublic(db, ch);
-    const live = runtime.peek(ch.id);
-    if (!live) return base;
-    const a = live.actor;
-    const gear = a.gear[0];
-    base.gold = Math.round(a.gold);
-    base.kills = a.kills;
-    base.deaths = a.deaths;
-    base.level = a.level;
-    base.xp = Math.round(a.xp);
-    base.potions = a.potions;
-    base.mats = { ...a.mats };
-    base.tier = a.tier;
-    base.gear = base.gear
-      ? { ...base.gear, tier: gear.tier, lifeMs: Math.round(gear.life_ms), lifeMax: gear.life_max, repairs: a.repairs }
-      : { id: 'live', tier: gear.tier, kind: 'gear', wtype: '', bonus: 0, enhance: 0, lifeMs: Math.round(gear.life_ms), lifeMax: gear.life_max, repairs: a.repairs, crafter: ch.name };
-    return base;
+  /** 요청 공통: 캐릭터 + v3 상태 적재 */
+  const ctx = async (req: FastifyRequest): Promise<{ ch: CharRow; st: VR.V3State }> => {
+    const ch = charOf(req);
+    const st = await loadV3(db, ch);
+    return { ch, st };
+  };
+
+  /** gold/level/xp 를 characters 테이블에 반영하고 최신 공개 뷰를 돌려준다. */
+  const commit = async (
+    ch: CharRow,
+    st: VR.V3State,
+    patch: { goldDelta?: number; level?: number; xp?: number } = {},
+  ): Promise<{ character: ReturnType<typeof publicV3>; ch: CharRow }> => {
+    const now = Date.now();
+    const gold = Math.max(0, Math.round(Number(ch.gold) + (patch.goldDelta ?? 0)));
+    const level = patch.level ?? Number(ch.level);
+    const xp = patch.xp ?? Number(ch.xp);
+    await db.run('UPDATE characters SET gold = ?, level = ?, xp = ?, updated_at = ? WHERE id = ?', gold, level, Math.round(xp), now, ch.id);
+    await saveV3(db, ch.id, st, now);
+    const fresh = await reload(ch.id);
+    return { character: publicV3(fresh, st, now), ch: fresh };
   };
 
   // ---------------------------------------------------------------- 계정
   app.post('/api/auth/register', async (req, reply) => {
-    const b = (req.body ?? {}) as { login?: string; password?: string; name?: string };
+    const b = (req.body ?? {}) as { login?: string; password?: string; name?: string; gender?: string };
     const login = String(b.login ?? '').trim().toLowerCase();
     const password = String(b.password ?? '');
     const name = String(b.name ?? '').trim() || login;
     if (login.length < 3 || login.length > 24) return fail(reply, 400, 'LOGIN_LENGTH');
     if (password.length < 4) return fail(reply, 400, 'PASSWORD_LENGTH');
+    if (name.length > 16) return fail(reply, 400, 'NAME_LENGTH');
     if (await db.get('SELECT id FROM accounts WHERE login = ?', login)) return fail(reply, 409, 'LOGIN_TAKEN');
     const now = Date.now();
     const accountId = randomUUID();
     const salt = randomBytes(16).toString('hex');
     const token = randomBytes(32).toString('hex');
+    const gender: 'm' | 'f' = b.gender === 'm' ? 'm' : 'f';
+    const charId = randomUUID();
+    const dPool = gender === 'f' ? ['D_f1', 'D_f2'] : ['D_m1', 'D_m2'];
+    const dSkin = dPool[randomInt(0, dPool.length)];
+    const st = VR.defaultState(gender, dSkin);
     await db.tx(async (t) => {
       await t.run('INSERT INTO accounts (id, login, pw_hash, pw_salt, name, created_at) VALUES (?, ?, ?, ?, ?, ?)', accountId, login, hashPassword(password, salt), salt, name, now);
-      const charId = randomUUID();
       await t.run(
-        `INSERT INTO characters (id, account_id, name, gender, hair, outfit, weapon, spec_index, runes, level, xp, gold, potions, created_at, updated_at, region, face, activity, skin, active_gems)
-         VALUES (?, ?, ?, 'f', 'c', 'a', 'greatsword', 0, ?, 20, 0, 2400, 3, ?, ?, 'gate', 'a', 'hunt', 'default', ?)`,
+        `INSERT INTO characters (id, account_id, name, gender, hair, outfit, weapon, spec_index, runes, level, xp, gold, potions, kills, deaths, created_at, updated_at, region, face, activity, skin, active_gems, is_bot, personality, social_json)
+         VALUES (?, ?, ?, ?, 'c', 'a', 'greatsword', 0, '[]', 1, 0, ?, 5, 0, 0, ?, ?, 'meadow', 'a', 'hunt', 'default', '', 0, '활발', '{}')`,
         charId,
         accountId,
         name,
-        JSON.stringify(['crit', 'pierce', 'precision']),
+        gender,
+        START_GOLD,
         now,
-        now,
-        JSON.stringify(SG.defaultActive('berserker')),
-      );
-      const tier = V3.REGION_BY_ID.gate.tier;
-      await t.run(
-        `INSERT INTO gear (id, character_id, tier, life_ms, life_max, wear_ms, repairs, crafter, created_at, equipped, listed, kind, wtype, bonus)
-         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, 1, 0, 'weapon', 'greatsword', 0)`,
-        randomUUID(),
-        charId,
-        tier,
-        C.GEAR[tier].life_ms,
-        C.GEAR[tier].life_ms,
-        name,
         now,
       );
-      for (const m of C.MATERIAL_IDS) {
-        const start = (C.START_MATS as Record<string, number>)[m] ?? 0;
-        await t.run('INSERT INTO materials (character_id, mat_id, qty) VALUES (?, ?, ?)', charId, m, start);
-      }
-      for (const r of STARTER_RUNES) {
-        await t.run('INSERT INTO owned_runes (character_id, rune_id, created_at) VALUES (?, ?, ?) ON CONFLICT(character_id, rune_id) DO NOTHING', charId, r, now);
-      }
-      for (const c of V3.COSMETICS) {
-        // 기본 코디(헤어·성형·옷 3종 + 기본 스킨)는 가입 시 보유. 황금·심연 스킨은 골드 구매.
-        if (c.id === 'skin_gold' || c.id === 'skin_abyss') continue;
-        await t.run('INSERT INTO owned_cosmetics (character_id, cosmetic_id, created_at) VALUES (?, ?, ?) ON CONFLICT(character_id, cosmetic_id) DO NOTHING', charId, c.id, now);
-      }
-      for (const s of V3.SKILLS) {
-        await t.run('INSERT INTO skills (character_id, skill_id, xp, gather_ms, units) VALUES (?, ?, 0, 0, 0) ON CONFLICT(character_id, skill_id) DO NOTHING', charId, s.id);
-      }
-      for (const g of SG.STARTER_GEMS) {
-        await t.run('INSERT INTO owned_gems (character_id, gem_id, created_at) VALUES (?, ?, ?) ON CONFLICT(character_id, gem_id) DO NOTHING', charId, g, now);
-      }
-      await t.run('INSERT INTO offline_cursors (character_id, cursor_ms, updated_at) VALUES (?, ?, ?)', charId, now, now);
+      await t.run('INSERT INTO v3_state (character_id, state_json, updated_at) VALUES (?, ?, ?)', charId, JSON.stringify(st), now);
       await t.run('INSERT INTO sessions (token, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)', token, accountId, now, now + SESSION_TTL_MS);
-      await ledger(t, charId, 'start', 2400, { note: '신규 캐릭터 시작 골드' });
-      await audit(t, accountId, 'register', { login });
+      await ledger(t, charId, 'start', START_GOLD, { note: 'v3 신규 캐릭터 시작 골드' });
+      await audit(t, accountId, 'register_v3', { login, gender, dSkin });
     });
     const ch = (await db.get<CharRow>('SELECT * FROM characters WHERE account_id = ?', accountId))!;
-    return { ok: true, token, character: await charPublic(db, ch) };
+    void live.hanakoReact('welcome', name);
+    return { ok: true, token, character: publicV3(ch, st, now) };
   });
 
   app.post('/api/auth/login', async (req, reply) => {
@@ -186,8 +159,10 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     await db.run('INSERT INTO sessions (token, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)', token, acc.id, now, now + SESSION_TTL_MS);
     await db.run('UPDATE accounts SET last_login_at = ? WHERE id = ?', now, acc.id);
     const ch = (await db.get<CharRow>('SELECT * FROM characters WHERE account_id = ?', acc.id))!;
-    runtime.invalidate(ch.id);
-    return { ok: true, token, character: await charPublic(db, ch) };
+    const st = await loadV3(db, ch);
+    huntClock.delete(ch.id);
+    bossSessions.delete(ch.id);
+    return { ok: true, token, character: publicV3(ch, st, now) };
   });
 
   app.post('/api/auth/logout', { preHandler: auth }, async (req) => {
@@ -197,969 +172,528 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
   });
 
   app.get('/api/me', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    return { ok: true, character: await pub(ch) };
+    const { ch, st } = await ctx(req);
+    return { ok: true, character: publicV3(ch, st) };
   });
 
-  // ---------------------------------------------------------------- 캐릭터
-  app.put('/api/character', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as {
-      gender?: string;
-      hair?: string;
-      outfit?: string;
-      face?: string;
-      weapon?: string;
-      specIndex?: number;
-      runes?: string[];
-      skin?: string;
-      title?: string | null;
-      personality?: string;
-      social?: { others?: boolean; bubbles?: boolean; chatFolded?: boolean };
-    };
-    const gender = b.gender === 'm' || b.gender === 'f' ? b.gender : ch.gender;
-    // 5단계 — 코디 슬롯: 슬롯별 허용값 검증 + 소유(owned_cosmetics) 검사.
-    const ownedCosmetics = new Set((await db.all<{ cosmetic_id: string }>('SELECT cosmetic_id FROM owned_cosmetics WHERE character_id = ?', ch.id)).map((r) => r.cosmetic_id));
-    const pickSlot = async (slot: 'hair' | 'outfit' | 'face', raw: unknown, cur: string): Promise<string | { error: string }> => {
-      if (raw === undefined) return cur;
-      const v = String(raw);
-      if (!V3.cosmeticValues(slot).includes(v)) return cur;
-      if (!ownedCosmetics.has(`${slot}_${v}`)) return { error: 'NOT_OWNED' };
-      return v;
-    };
-    const hairR = await pickSlot('hair', b.hair, ch.hair);
-    if (typeof hairR !== 'string') return fail(reply, 403, hairR.error);
-    const outfitR = await pickSlot('outfit', b.outfit, ch.outfit);
-    if (typeof outfitR !== 'string') return fail(reply, 403, outfitR.error);
-    const faceR = await pickSlot('face', b.face, ch.face ?? 'a');
-    if (typeof faceR !== 'string') return fail(reply, 403, faceR.error);
-    const hair = hairR;
-    const outfit = outfitR;
-    const face = faceR;
-    const weapon = WEAPONS.includes(String(b.weapon)) ? String(b.weapon) : ch.weapon;
-    const specCount = C.SPECS[weapon].length;
-    const specIndex = b.specIndex === 1 && specCount > 1 ? 1 : 0;
-    // 스킨·칭호는 소유 검사
-    let skin = ch.skin ?? 'default';
-    if (b.skin && V3.SKIN_TINT[String(b.skin)]) {
-      const owned = await db.get('SELECT cosmetic_id FROM owned_cosmetics WHERE character_id = ? AND cosmetic_id = ?', ch.id, `skin_${b.skin}`);
-      if (!owned) return fail(reply, 403, 'NOT_OWNED');
-      skin = String(b.skin);
+  // ---------------------------------------------------------------- 사냥 (자동사냥 정산)
+  app.post('/api/v3/hunt/tick', { preHandler: auth }, async (req) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { ms?: number; casts?: number };
+    const now = Date.now();
+    const last = huntClock.get(ch.id) ?? now - 1000;
+    const wall = Math.max(0, now - last);
+    const requested = Number.isFinite(Number(b.ms)) ? Number(b.ms) : 1000;
+    const use = Math.max(0, Math.min(requested, wall + 500, 3000));
+    huntClock.set(ch.id, now);
+    if (st.activity !== 'hunt' || use <= 0) {
+      return { ok: true, summary: { idle: true, ms: 0, mapId: st.mapId, activity: st.activity }, character: publicV3(ch, st, now) };
     }
-    let title = ch.title ?? null;
-    if (b.title !== undefined) {
-      if (b.title === null || b.title === '') title = null;
-      else {
-        const t = await db.get('SELECT title FROM titles WHERE character_id = ? AND title = ?', ch.id, String(b.title));
-        if (!t) return fail(reply, 403, 'TITLE_NOT_OWNED');
-        title = String(b.title);
-      }
+    const casts = Math.max(0, Math.min(20, Math.floor(Number(b.casts ?? 0) || 0)));
+    if (casts > 0) VR.questAdd(st, 'skillUse', casts);
+    const map = VR.mapDef(st.mapId);
+    const rng = new Rng((now ^ (ch.id.length * 2654435761)) >>> 0);
+    const sum = VR.applyHuntTick(st, Number(ch.level), Number(ch.xp), map, use, now, rng);
+    const res = await commit(ch, st, { goldDelta: sum.gold, level: sum.level, xp: sum.xpNow });
+    // 사망 → 안전 사냥터 복귀 이벤트
+    if (sum.died) {
+      void live.broadcast(`${ch.name}님이 고티어 사냥터에서 쓰러져 달빛 초원으로 복귀했습니다`, 'blood').catch(() => undefined);
     }
-    let runes = parseRunes(ch);
-    if (Array.isArray(b.runes)) {
-      const clean = b.runes.map(String).filter((r) => RUNE_IDS.includes(r));
-      if (clean.length !== 3 || new Set(clean).size !== 3) return fail(reply, 400, 'BAD_RUNES');
-      const ownedRows = await db.all<{ rune_id: string }>('SELECT rune_id FROM owned_runes WHERE character_id = ?', ch.id);
-      const owned = new Set(ownedRows.map((r) => r.rune_id));
-      const unknown = clean.filter((r) => !owned.has(r));
-      if (unknown.length) return fail(reply, 403, `RUNE_NOT_OWNED_${unknown[0]}`);
-      runes = clean;
+    return { ok: true, summary: sum, character: res.character };
+  });
+
+  app.post('/api/v3/map', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { mapId?: string };
+    const map = VC.MAP_BY_ID[String(b.mapId ?? '')];
+    if (!map) return fail(reply, 404, 'NO_MAP');
+    if (Number(ch.level) < map.unlockLevel) return fail(reply, 403, 'MAP_LOCKED', { unlockLevel: map.unlockLevel });
+    st.mapId = map.id;
+    st.activity = 'hunt';
+    st.carryKillMs = 0;
+    st.carryPotionMs = 0;
+    huntClock.set(ch.id, Date.now());
+    const res = await commit(ch, st, {});
+    return { ok: true, mapId: map.id, character: res.character };
+  });
+
+  // ---------------------------------------------------------------- 기본 스탯 강화(골드)
+  app.post('/api/v3/stats/enhance', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { stat?: string; count?: number };
+    const stat = String(b.stat ?? '') as VC.StatKey;
+    if (!VC.STAT_BY_ID[stat]) return fail(reply, 400, 'BAD_STAT');
+    const want = Math.max(1, Math.min(100, Math.floor(Number(b.count ?? 1) || 1)));
+    let gold = Number(ch.gold);
+    let spent = 0;
+    let ups = 0;
+    for (let i = 0; i < want; i++) {
+      const lv = st.statLv[stat];
+      if (VR.statMaxed(stat, lv)) break;
+      const cost = VR.statCost(stat, lv);
+      if (gold < cost) break;
+      gold -= cost;
+      spent += cost;
+      st.statLv[stat] = lv + 1;
+      ups += 1;
+      VR.questAdd(st, 'statEnh', 1);
     }
-    // 6단계 — 성격(연출 전용, 능력치 영향 0) + 화면 설정
-    const PERSONALITIES = ['냉정', '활발', '오만', '느긋', '열혈', '과묵'];
-    const personality = b.personality && PERSONALITIES.includes(String(b.personality)) ? String(b.personality) : (ch.personality ?? '냉정');
-    let socialJson = ch.social_json ?? '{}';
-    if (b.social && typeof b.social === 'object') {
-      let cur: Record<string, unknown> = {};
-      try {
-        cur = JSON.parse(socialJson) as Record<string, unknown>;
-      } catch {
-        cur = {};
-      }
-      for (const key of ['others', 'bubbles', 'chatFolded'] as const) {
-        if (typeof b.social[key] === 'boolean') cur[key] = b.social[key];
-      }
-      socialJson = JSON.stringify(cur);
+    if (ups === 0) {
+      const lv = st.statLv[stat];
+      if (VR.statMaxed(stat, lv)) return fail(reply, 400, 'STAT_MAXED');
+      return fail(reply, 400, 'NEED_GOLD', { cost: VR.statCost(stat, lv) });
+    }
+    const res = await commit(ch, st, { goldDelta: -spent });
+    await ledger(db, ch.id, 'stat_enhance', -spent, { stat, ups });
+    return { ok: true, stat, ups, spent, character: res.character };
+  });
+
+  // ---------------------------------------------------------------- 캐릭터 슬롯 1~100강
+  app.post('/api/v3/slot/enhance', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { useDown?: boolean; useGuard?: boolean };
+    const now = Date.now();
+    const target = st.slotLevel + 1;
+    if (target > 100) return fail(reply, 400, 'MAX_LEVEL');
+    const goldCost = VC.slotGoldCost(target);
+    if (Number(ch.gold) < goldCost) return fail(reply, 400, 'NEED_GOLD', { cost: goldCost });
+    const rng = new Rng((now ^ randomInt(0, 0x7fffffff)) >>> 0);
+    const out = VR.attemptSlotEnhance(st, now, rng, { useDown: Boolean(b.useDown), useGuard: Boolean(b.useGuard) });
+    if (!out.ok) {
+      const code = out.error === 'NEED_ESSENCE' ? 400 : 400;
+      return fail(reply, code, out.error ?? 'FAIL', { goldCost: out.goldCost, essenceCost: out.essenceCost });
     }
     await db.run(
-      'UPDATE characters SET gender = ?, hair = ?, outfit = ?, face = ?, weapon = ?, spec_index = ?, runes = ?, skin = ?, title = ?, personality = ?, social_json = ?, updated_at = ? WHERE id = ?',
-      gender,
-      hair,
-      outfit,
-      face,
-      weapon,
-      specIndex,
-      JSON.stringify(runes),
-      skin,
-      title,
-      personality,
-      socialJson,
-      Date.now(),
+      'INSERT INTO v3_enhance_log (id, character_id, kind, from_level, to_level, result, gold, essence, ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      randomUUID(),
       ch.id,
+      'slot',
+      out.from,
+      out.to,
+      out.result,
+      out.goldCost,
+      out.essenceCost,
+      now,
     );
-    const fresh = await reload(ch.id);
-    await runtime.rebuild(ch.id);
-    return { ok: true, character: await charPublic(db, fresh) };
-  });
-
-  // ---------------------------------------------------------------- 지역
-  app.post('/api/region', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { regionId?: string };
-    const region = V3.REGION_BY_ID[String(b.regionId ?? '')];
-    if (!region) return fail(reply, 404, 'NO_REGION');
-    if (ch.level < region.unlockLevel) return fail(reply, 403, 'REGION_LOCKED');
-    await runtime.save(ch.id);
-    await db.run('UPDATE characters SET region = ?, updated_at = ? WHERE id = ?', region.id, Date.now(), ch.id);
-    const fresh = await reload(ch.id);
-    await runtime.rebuild(ch.id);
-    await audit(db, ch.id, 'region', { region: region.id });
-    return { ok: true, character: await pub(fresh), region: region.id };
-  });
-
-  // ---------------------------------------------------------------- 사냥/오프라인
-  app.post('/api/hunt/tick', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { ms?: number };
-    const ms = Number.isFinite(Number(b.ms)) ? Number(b.ms) : 0;
-    const sum = await runtime.huntTick(ch.id, ms);
-    return { ok: true, summary: sum };
-  });
-
-  app.post('/api/offline/settle', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { claimId?: string };
-    const claimId = String(b.claimId ?? '');
-    if (claimId.length < 8) return fail(reply, 400, 'BAD_CLAIM');
-    const existing = await db.get<{ applied_ms: number; capped_ms: number; kills: number; gold: number; mats: string; from_ms: number; to_ms: number }>(
-      'SELECT * FROM offline_claims WHERE claim_id = ? AND character_id = ?',
-      claimId,
-      ch.id,
-    );
-    if (existing) {
-      return {
-        ok: true,
-        idempotent: true,
-        result: {
-          appliedMs: Number(existing.applied_ms),
-          cappedMs: Number(existing.capped_ms),
-          kills: Number(existing.kills),
-          gold: Number(existing.gold),
-          mats: JSON.parse(existing.mats),
-          fromMs: Number(existing.from_ms),
-          toMs: Number(existing.to_ms),
-        },
-      };
+    const res = await commit(ch, st, { goldDelta: -out.goldCost });
+    if (out.result === 'success' || out.result === 'guaranteed') {
+      await ledger(db, ch.id, 'slot_enhance', -out.goldCost, { target, result: out.result });
+      if (out.to >= 20 && out.to % 10 === 0) void live.broadcast(`${ch.name}님의 캐릭터 슬롯 ${out.to}강 달성!`, 'gold').catch(() => undefined);
     }
-    const activity = ch.activity ?? 'hunt';
-    const gatherSkill = activity.startsWith('gather:') ? activity.slice(7) : null;
-
-    // ---------------- 생활 채집 오프라인 정산
-    if (gatherSkill && V3.SKILL_BY_ID[gatherSkill]) {
-      const cursor = await db.get<{ cursor_ms: number }>('SELECT cursor_ms FROM offline_cursors WHERE character_id = ?', ch.id);
-      const fromMs = Number(cursor?.cursor_ms ?? Date.now());
-      const now = Date.now();
-      const raw = Math.max(0, now - fromMs);
-      if (raw < 60_000) {
-        await db.run(
-          "INSERT INTO offline_claims (claim_id, character_id, from_ms, to_ms, applied_ms, capped_ms, kills, gold, mats, state, created_at) VALUES (?, ?, ?, ?, 0, 0, 0, 0, '{}', ?, ?) ON CONFLICT(claim_id) DO NOTHING",
-          claimId,
-          ch.id,
-          fromMs,
-          now,
-          JSON.stringify({ activity }),
-          now,
-        );
-        return { ok: true, idempotent: false, result: { appliedMs: 0, cappedMs: 0, kills: 0, gold: 0, mats: {}, fromMs, toMs: now, gather: null } };
-      }
-      const applied = Math.min(raw, OFFLINE_CAP_MS);
-      const capped = raw - applied;
-      const out = await gatherFor(db, ch, gatherSkill, applied);
-      await db.run('UPDATE offline_cursors SET cursor_ms = ?, updated_at = ? WHERE character_id = ?', fromMs + applied + capped, now, ch.id);
-      await db.run(
-        'INSERT INTO offline_claims (claim_id, character_id, from_ms, to_ms, applied_ms, capped_ms, kills, gold, mats, state, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)',
-        claimId,
-        ch.id,
-        fromMs,
-        now,
-        applied,
-        capped,
-        JSON.stringify(out ? { [out.main]: out.mainQty, [out.side]: out.sideQty } : {}),
-        JSON.stringify({ activity }),
-        now,
-      );
-      return {
-        ok: true,
-        idempotent: false,
-        result: {
-          appliedMs: applied,
-          cappedMs: capped,
-          kills: 0,
-          gold: 0,
-          mats: out ? { [out.main]: out.mainQty, [out.side]: out.sideQty } : {},
-          fromMs,
-          toMs: now,
-          gather: out,
-        },
-      };
-    }
-
-    // ---------------- 전투 오프라인 정산
-    const actor = await runtime.actor(ch.id);
-    const fromMs = Math.round(actor.t);
-    const now = Date.now();
-    if (now - fromMs < 60_000) {
-      // 60초 미만: 지급은 없지만 claim 을 남겨 같은 요청이 중복 처리되지 않게 한다(멱등).
-      await db.run(
-        "INSERT INTO offline_claims (claim_id, character_id, from_ms, to_ms, applied_ms, capped_ms, kills, gold, mats, state, created_at) VALUES (?, ?, ?, ?, 0, 0, 0, 0, '{}', '{}', ?) ON CONFLICT(claim_id) DO NOTHING",
-        claimId,
-        ch.id,
-        fromMs,
-        now,
-        now,
-      );
-      return { ok: true, idempotent: false, result: { appliedMs: 0, cappedMs: 0, kills: 0, gold: 0, mats: {}, fromMs, toMs: now } };
-    }
-    const before = { kills: actor.kills, gold: actor.gold };
-    const res = settleOffline(actor, now, OFFLINE_CAP_MS);
-    const gold = Math.round(actor.gold - before.gold);
-    const kills = actor.kills - before.kills;
-    const mats: Record<string, number> = {};
-    await db.tx(async (t) => {
-      await t.run(
-        'INSERT INTO offline_claims (claim_id, character_id, from_ms, to_ms, applied_ms, capped_ms, kills, gold, mats, state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        claimId,
-        ch.id,
-        fromMs,
-        now,
-        res.applied_ms,
-        res.capped_ms,
-        kills,
-        gold,
-        JSON.stringify(mats),
-        JSON.stringify({ level: actor.level, xp: actor.xp }),
-        now,
-      );
-      if (gold) await ledger(t, ch.id, 'offline', gold, { claimId, appliedMs: res.applied_ms });
-      await t.run('UPDATE characters SET level = ?, xp = ?, gold = ?, updated_at = ? WHERE id = ?', actor.level, Math.round(actor.xp), Math.round(actor.gold), now, ch.id);
-    });
-    await runtime.save(ch.id);
-    return { ok: true, idempotent: false, result: { appliedMs: res.applied_ms, cappedMs: res.capped_ms, kills, gold, mats, fromMs, toMs: now } };
+    return { ok: true, outcome: out, character: res.character };
   });
 
-  // ---------------------------------------------------------------- 생활(채집)
-  app.post('/api/gather/start', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { skill?: string };
-    const skillId = String(b.skill ?? '');
-    if (!V3.SKILL_BY_ID[skillId]) return fail(reply, 400, 'NO_SKILL');
-    await runtime.save(ch.id);
-    await db.run('UPDATE characters SET activity = ?, updated_at = ? WHERE id = ?', `gather:${skillId}`, Date.now(), ch.id);
-    gatherClock.set(ch.id, Date.now());
-    await db.run(
-      'INSERT INTO skills (character_id, skill_id, xp, gather_ms, units) VALUES (?, ?, 0, 0, 0) ON CONFLICT(character_id, skill_id) DO NOTHING',
-      ch.id,
-      skillId,
-    );
-    return { ok: true, activity: `gather:${skillId}` };
-  });
-
-  app.post('/api/gather/stop', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    await db.run("UPDATE characters SET activity = 'hunt', updated_at = ? WHERE id = ?", Date.now(), ch.id);
-    gatherClock.delete(ch.id);
-    return { ok: true, activity: 'hunt' };
-  });
-
-  app.post('/api/gather/tick', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { ms?: number };
-    const activity = ch.activity ?? 'hunt';
-    const skillId = activity.startsWith('gather:') ? activity.slice(7) : '';
-    if (!V3.SKILL_BY_ID[skillId]) return { ok: true, outcome: null };
-    const now = Date.now();
-    const last = gatherClock.get(ch.id) ?? now;
-    const wall = now - last;
-    const requested = Number.isFinite(Number(b.ms)) ? Number(b.ms) : 0;
-    const use = Math.max(0, Math.min(requested, wall + 400, 5000));
-    gatherClock.set(ch.id, now);
-    const out = await gatherFor(db, ch, skillId, use);
-    return { ok: true, outcome: out, character: await pub(await reload(ch.id)) };
-  });
-
-  // ---------------------------------------------------------------- 보스
-  app.get('/api/boss/list', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const rows = await db.all<{ boss_id: string; best: number; clears: number }>(
-      'SELECT boss_id, MIN(duration_ms) AS best, COUNT(*) AS clears FROM boss_clears WHERE character_id = ? GROUP BY boss_id',
-      ch.id,
-    );
-    const mine = new Map(rows.map((r) => [r.boss_id, { best: Number(r.best), clears: Number(r.clears) }]));
-    const bosses = Object.values(BOSS_DEFS).map((b) => ({
-      id: b.id,
-      name: b.name,
-      sprite: b.sprite,
-      tint: b.tint,
-      tier: b.tier,
-      region: b.region,
-      klass: b.klass,
-      unlockLevel: b.unlockLevel,
-      locked: ch.level < b.unlockLevel,
-      hp: b.hp,
-      gold: b.gold,
-      title: b.title ?? null,
-      gimmick: b.gimmick,
-      target: b.target,
-      patterns: b.patterns.map((p) => ({ id: p.id, name: p.name, area: p.area, telegraph_ms: p.telegraph_ms, hits: p.hits ?? 1 })),
-      best: mine.get(b.id)?.best ?? null,
-      clears: mine.get(b.id)?.clears ?? 0,
-    }));
-    return { ok: true, bosses };
-  });
-
-  app.post('/api/boss/start', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { bossId?: string };
-    const id = String(b.bossId ?? '');
-    const def = BOSS_DEFS[id];
-    if (!def) return fail(reply, 404, 'NO_BOSS');
-    if (ch.level < def.unlockLevel) return fail(reply, 403, 'BOSS_LOCKED');
-    await runtime.save(ch.id);
-    const rt = await runtime.startBoss(ch.id, id);
-    await audit(db, ch.id, 'boss_start', { fightId: rt.fightId, bossId: id });
-    return { ok: true, boss: rt.state() };
-  });
-
-  app.get('/api/boss/state', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const rt = runtime.boss(ch.id);
-    if (!rt) return { ok: true, boss: null, events: [] };
-    return { ok: true, boss: rt.state(), events: rt.drainEvents() };
-  });
-
-  app.post('/api/boss/action', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
+  app.post('/api/v3/tickets/buy', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
     const b = (req.body ?? {}) as { kind?: string };
-    const rt = runtime.boss(ch.id);
-    if (!rt) return fail(reply, 409, 'NO_BOSS');
+    const now = Date.now();
     const kind = String(b.kind ?? '');
-    const skillKind = kind === 'skill' ? 'Q' : kind;
-    if (kind === 'atk' || kind === 'skill' || kind === 'Q' || kind === 'W' || kind === 'E' || kind === 'R') {
-      const r = rt.attack(skillKind);
-      return { ok: true, accepted: r.ok, locked: Boolean(r.locked), reason: r.reason ?? null, boss: rt.state(), events: rt.drainEvents() };
+    if (kind === 'down') {
+      const cost = VR.downTicketCost(st);
+      if (Number(ch.gold) < cost) return fail(reply, 400, 'NEED_GOLD', { cost });
+      st.inv.ticket_down = (st.inv.ticket_down ?? 0) + 1;
+      const res = await commit(ch, st, { goldDelta: -cost });
+      return { ok: true, kind, gold: cost, character: res.character };
     }
-    if (kind === 'dodge') {
-      const ok = rt.dodge();
-      return { ok: true, accepted: ok, boss: rt.state(), events: rt.drainEvents() };
-    }
-    if (kind === 'guard_on' || kind === 'guard_off') {
-      rt.setGuard(kind === 'guard_on');
-      return { ok: true, accepted: true, boss: rt.state(), events: rt.drainEvents() };
-    }
-    return fail(reply, 400, 'BAD_ACTION');
-  });
-
-  app.post('/api/boss/finish', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const rt = runtime.boss(ch.id);
-    if (!rt) return { ok: true, reward: null };
-    const st = rt.state();
-    let reward: { gold: number; mats: Record<string, number>; firstClear: boolean; title: string | null; blueprint: string | null } | null = null;
-    let destroy = false;
-    if (rt.phase === 'won') {
-      const exists = await db.get('SELECT id FROM boss_clears WHERE character_id = ? AND fight_id = ?', ch.id, rt.fightId);
-      if (!exists) {
-        const base = rt.reward();
-        const prev = await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM boss_clears WHERE character_id = ? AND boss_id = ?', ch.id, rt.def.id);
-        const firstClear = Number(prev?.n ?? 0) === 0;
-        // 첫 처치 보너스 +20%(MASTER_PLAN 2-4: 최상위 재료 독점 금지, 보상은 1회성)
-        const gold = firstClear ? Math.round(base.gold * 1.2) : base.gold;
-        const actor = await runtime.actor(ch.id);
-        await db.tx(async (t) => {
-          await t.run(
-            'INSERT INTO boss_clears (id, character_id, fight_id, boss_id, hits_taken, dodges, duration_ms, gold, mats, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            randomUUID(),
-            ch.id,
-            rt.fightId,
-            rt.def.id,
-            rt.hitsTaken,
-            rt.dodges,
-            st.durationMs,
-            gold,
-            JSON.stringify(base.mats),
-            Date.now(),
-          );
-          for (const [k, v] of Object.entries(base.mats)) {
-            await t.run(
-              'INSERT INTO materials (character_id, mat_id, qty) VALUES (?, ?, ?) ON CONFLICT(character_id, mat_id) DO UPDATE SET qty = materials.qty + excluded.qty',
-              ch.id,
-              k,
-              v,
-            );
-          }
-          if (firstClear && rt.def.blueprint) {
-            await t.run(
-              'INSERT INTO materials (character_id, mat_id, qty) VALUES (?, ?, 1) ON CONFLICT(character_id, mat_id) DO UPDATE SET qty = qty + 1',
-              ch.id,
-              rt.def.blueprint,
-            );
-          }
-          if (firstClear && rt.def.title) {
-            await t.run('INSERT INTO titles (id, character_id, title, created_at) VALUES (?, ?, ?, ?)', randomUUID(), ch.id, rt.def.title, Date.now());
-          }
-          actor.gold += gold;
-          await t.run('UPDATE characters SET gold = ?, updated_at = ? WHERE id = ?', Math.round(actor.gold), Date.now(), ch.id);
-          await ledger(t, ch.id, 'boss', gold, { bossId: rt.def.id, fightId: rt.fightId, dodges: rt.dodges, hitsTaken: rt.hitsTaken, firstClear });
-        });
-        await runtime.save(ch.id);
-        reward = {
-          gold,
-          mats: base.mats,
-          firstClear,
-          title: firstClear ? (rt.def.title ?? null) : null,
-          blueprint: firstClear ? (rt.def.blueprint ?? null) : null,
-        };
+    if (kind === 'guard') {
+      const c = VR.guardTicketCost(st, now);
+      if (c.left <= 0) return fail(reply, 400, 'WEEKLY_LIMIT');
+      if (Number(ch.gold) < c.gold) return fail(reply, 400, 'NEED_GOLD', { cost: c.gold });
+      if ((st.inv.essence ?? 0) < c.essence) return fail(reply, 400, 'NEED_ESSENCE', { essence: c.essence });
+      const wk = VC.weekKey(now);
+      if (st.guardWeek !== wk) {
+        st.guardWeek = wk;
+        st.guardBought = 0;
       }
-    } else {
-      destroy = true;
+      st.guardBought += 1;
+      st.inv.essence -= c.essence;
+      st.inv.ticket_guard = (st.inv.ticket_guard ?? 0) + 1;
+      const res = await commit(ch, st, { goldDelta: -c.gold });
+      return { ok: true, kind, gold: c.gold, essence: c.essence, character: res.character };
     }
-    runtime.endBoss(ch.id);
-    void destroy;
-    // 6단계 — 최상위 보스 처치 소식과 제작자 각인 로열티(다른 장인이 만든 장비로 처치).
-    if (rt.phase === 'won') {
-      const gear = await loadEquippedGear(db, ch.id);
-      if (rt.def.klass === 'apex') await live.broadcast(`${ch.name} ${rt.def.name} 처치`, 'gold');
-      void live.hanakoReact('boss_win', ch.name);
-      if (gear?.crafter && gear.crafter !== ch.name) {
-        // 보스 처치 각인은 주무기 제작자만 알린다(모든 장비 제작자를 나열하지 않음).
-        await live.announceCraft(ch.name, `${rt.def.name} 처치`, gear.crafter);
-      }
+    return fail(reply, 400, 'BAD_KIND');
+  });
+
+  // ---------------------------------------------------------------- 잼 상점·장착·레벨업
+  app.post('/api/v3/shop/gems', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { kind?: string; id?: string; count?: number };
+    const kind = b.kind === 'support' ? 'support' : 'main';
+    const price = VR.shopGemPrice(kind, String(b.id ?? ''));
+    if (price === null) return fail(reply, 400, 'NOT_FOR_SALE');
+    const count = Math.max(1, Math.min(50, Math.floor(Number(b.count ?? 1) || 1)));
+    const total = price * count;
+    if (Number(ch.gold) < total) return fail(reply, 400, 'NEED_GOLD', { cost: total });
+    VR.addGemToState(st, String(b.id), count);
+    const res = await commit(ch, st, { goldDelta: -total });
+    return { ok: true, kind, id: String(b.id), count, gold: total, character: res.character };
+  });
+
+  app.post('/api/v3/gems/equip', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { slot?: string; gemId?: string };
+    const r = VR.equipMainGem(st, String(b.slot ?? 'Q') as VC.SkillKey, String(b.gemId ?? ''));
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    return { ok: true, character: res.character };
+  });
+
+  app.post('/api/v3/gems/support', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { slot?: string; index?: number; gemId?: string | null };
+    const slot = String(b.slot ?? 'Q') as VC.SkillKey;
+    if (!(VC.SKILL_KEYS as readonly string[]).includes(slot)) return fail(reply, 400, 'BAD_SLOT');
+    const r = VR.equipSupport(st, slot, Math.floor(Number(b.index ?? 0)), b.gemId ? String(b.gemId) : null);
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    return { ok: true, character: res.character };
+  });
+
+  app.post('/api/v3/gems/levelup', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { kind?: string; gemId?: string };
+    const kind = b.kind === 'support' ? 'support' : 'main';
+    const r = VR.levelUpGem(st, kind, String(b.gemId ?? ''));
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL', { lv: r.lv, qty: r.qty, need: r.need });
+    const res = await commit(ch, st, {});
+    return { ...r, ok: true, character: res.character };
+  });
+
+  // ---------------------------------------------------------------- 스킨 소환·장착
+  app.post('/api/v3/skins/summon', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const rng = new Rng((Date.now() ^ randomInt(0, 0x7fffffff)) >>> 0);
+    const out = VR.summonSkin(st, rng);
+    if (!out.ok) return fail(reply, 400, out.error ?? 'FAIL', { shards: st.inv.shard ?? 0, need: VC.SHARD_PER_SUMMON });
+    const res = await commit(ch, st, {});
+    return { ...out, ok: true, character: res.character };
+  });
+
+  app.post('/api/v3/skins/equip', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { look?: string; stat?: string };
+    if (b.look !== undefined) {
+      if (!st.skins[String(b.look)]) return fail(reply, 400, 'NOT_OWNED');
+      st.lookSkin = String(b.look);
     }
-    return { ok: true, result: rt.phase === 'won' ? 'win' : 'lose', reward, stats: { hitsTaken: rt.hitsTaken, dodges: rt.dodges, durationMs: st.durationMs } };
+    if (b.stat !== undefined) {
+      if (!st.skins[String(b.stat)]) return fail(reply, 400, 'NOT_OWNED');
+      st.statSkin = String(b.stat);
+    }
+    const res = await commit(ch, st, {});
+    return { ok: true, character: res.character };
   });
 
-  // ---------------------------------------------------------------- 제작/NPC
-  app.post('/api/craft', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { tier?: number };
-    const tier = Math.round(Number(b.tier));
-    if (!C.GEAR[tier]) return fail(reply, 400, 'BAD_TIER');
-    await runtime.save(ch.id);
-    const item = await craftGear(db, ch, tier);
-    if (!item.ok) return fail(reply, 409, item.error);
-    runtime.invalidate(ch.id);
-    return { ok: true, item: item.item, character: await pub(await reload(ch.id)) };
+  // ---------------------------------------------------------------- 생활 2종 (낚시·밀렵)
+  app.post('/api/v3/life/craft', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { recipe?: string; count?: number };
+    const count = Math.max(1, Math.min(50, Math.floor(Number(b.count ?? 1) || 1)));
+    // 골드 검사(제작 골드는 생활 제작표 기준)
+    const goldPer: Record<string, number> = { potion_hp: 40, buff_atk: 220, buff_def: 220, buff_haste: 320 };
+    const recipe = String(b.recipe ?? '');
+    if (!goldPer[recipe]) return fail(reply, 400, 'NO_RECIPE');
+    const totalGold = goldPer[recipe] * count;
+    if (Number(ch.gold) < totalGold) return fail(reply, 400, 'NEED_GOLD', { cost: totalGold });
+    const r = VR.craftLife(st, recipe, count);
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, { goldDelta: -totalGold });
+    return { ...r, ok: true, character: res.character };
   });
 
-  app.post('/api/craft/recipe', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { recipeId?: string };
-    await runtime.save(ch.id);
-    const r = await craftRecipe(db, ch, String(b.recipeId ?? ''));
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    return { ok: true, produced: r.produced, character: await pub(await reload(ch.id)) };
+  app.post('/api/v3/life/use-buff', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { item?: string };
+    const item = String(b.item ?? '');
+    if (item !== 'buff_atk' && item !== 'buff_def' && item !== 'buff_haste') return fail(reply, 400, 'BAD_ITEM');
+    const r = VR.useBuff(st, item, Date.now());
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    return { ok: true, until: r.until, character: res.character };
   });
 
-  app.post('/api/npc/sell', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { mat?: string; qty?: number };
-    await runtime.save(ch.id);
-    const r = await sellToNpc(db, ch, String(b.mat ?? ''), Math.round(Number(b.qty ?? 0)));
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    return { ok: true, gold: r.gold, character: await pub(await reload(ch.id)) };
+  app.post('/api/v3/life/start', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { kind?: string };
+    const kind = b.kind === 'hunting' ? 'hunting' : b.kind === 'fishing' ? 'fishing' : null;
+    if (!kind) return fail(reply, 400, 'BAD_KIND');
+    const out = await startLife(db, ch, st, kind);
+    if (!out.ok) return fail(reply, out.error === 'LIFE_COOLDOWN' ? 429 : 409, out.error);
+    await saveV3(db, ch.id, st);
+    return { ...out, ok: true };
   });
 
-  app.post('/api/npc/buy', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { mat?: string; qty?: number };
-    await runtime.save(ch.id);
-    const r = await buyFromNpc(db, ch, String(b.mat ?? ''), Math.round(Number(b.qty ?? 0)));
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    return { ok: true, spent: r.spent, character: await pub(await reload(ch.id)) };
+  app.post('/api/v3/life/claim', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { kind?: string; sessionId?: string; inputs?: unknown; hits?: unknown };
+    const kind = b.kind === 'hunting' ? 'hunting' : b.kind === 'fishing' ? 'fishing' : null;
+    if (!kind) return fail(reply, 400, 'BAD_KIND');
+    const payload = kind === 'fishing' ? { inputs: b.inputs } : { hits: b.hits };
+    const out = await claimLife(db, ch, st, kind, String(b.sessionId ?? ''), payload);
+    if (!out.ok) return fail(reply, 400, out.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    const rewards = out.rewards as { fish?: number; meat?: number; shard?: number; gems?: string[] };
+    if ((rewards?.gems?.length ?? 0) > 0 || (rewards?.shard ?? 0) > 0) {
+      void live.broadcast(`${ch.name}님이 생활 채집에서 귀한 것을 얻었습니다!`, 'gold').catch(() => undefined);
+    }
+    return { ok: true, result: out.result, rewards: out.rewards, character: res.character };
   });
 
-  app.post('/api/npc/potion', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    await runtime.save(ch.id);
-    const r = await buyPotion(db, ch);
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    return { ok: true, character: await pub(await reload(ch.id)) };
+  app.post('/api/v3/life/abandon', { preHandler: auth }, async (req) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { sessionId?: string };
+    await abandonLife(db, ch, st, String(b.sessionId ?? ''));
+    const res = await commit(ch, st, {});
+    return { ok: true, character: res.character };
   });
 
-  app.get('/api/inventory', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const items = await db.all(
-      `SELECT g.id, g.tier, g.life_ms, g.life_max, g.crafter, g.equipped, g.listed, g.created_at, g.kind, g.wtype, g.bonus, g.enhance
-         FROM gear g WHERE g.character_id = ? ORDER BY g.created_at DESC`,
-      ch.id,
-    );
+  // ---------------------------------------------------------------- 보스 (손컨·브레이크)
+  app.get('/api/v3/boss/list', { preHandler: auth }, async (req) => {
+    const { ch, st } = await ctx(req);
+    const clears = await db.all<{ boss_id: string; n: number }>('SELECT boss_id, COUNT(*) AS n FROM v3_boss_log WHERE character_id = ? AND win = 1 GROUP BY boss_id', ch.id);
+    const cleared = new Set(clears.map((c) => c.boss_id));
     return {
       ok: true,
-      items: items.map((g) => ({ ...g, life_ms: Number(g.life_ms), life_max: Number(g.life_max), bonus: Number(g.bonus ?? 0), enhance: Number(g.enhance ?? 0) })),
+      level: Number(ch.level),
+      bosses: VC.V3_BOSSES.map((b) => ({
+        id: b.id,
+        name: b.name,
+        subtitle: b.subtitle,
+        sprite: b.sprite,
+        mapId: b.mapId,
+        unlockLevel: b.unlockLevel,
+        hp: b.hp,
+        dfn: b.dfn,
+        gold: b.gold,
+        essence: b.essence,
+        breakMax: b.breakMax,
+        breakMs: b.breakMs,
+        title: b.title,
+        gimmick: b.gimmick,
+        accent: b.accent,
+        patterns: b.patterns,
+        unlocked: Number(ch.level) >= b.unlockLevel,
+        cleared: cleared.has(b.id),
+      })),
+      potions: st.inv.potion_hp ?? 0,
     };
   });
 
-  app.post('/api/gear/equip', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { itemId?: string };
-    const item = await db.get<{ id: string; tier: number; listed: number; kind: string; wtype: string }>(
-      'SELECT id, tier, listed, kind, wtype FROM gear WHERE id = ? AND character_id = ?',
-      String(b.itemId ?? ''),
-      ch.id,
-    );
-    if (!item) return fail(reply, 404, 'NO_ITEM');
-    if (Number(item.listed)) return fail(reply, 409, 'LISTED');
-    await runtime.save(ch.id);
-    await db.tx(async (t) => {
-      if (item.kind === 'armor') {
-        // 방어구는 무기 슬롯과 별도(착용 표시만 2로 둔다)
-        await t.run('UPDATE gear SET equipped = 0 WHERE character_id = ? AND kind = ?', ch.id, 'armor');
-        await t.run('UPDATE gear SET equipped = 2 WHERE id = ?', item.id);
-      } else {
-        await t.run("UPDATE gear SET equipped = 0 WHERE character_id = ? AND (kind = 'weapon' OR kind = 'gear' OR kind IS NULL)", ch.id);
-        await t.run('UPDATE gear SET equipped = 1 WHERE id = ?', item.id);
-        if (item.wtype && WEAPONS.includes(item.wtype)) {
-          await t.run('UPDATE characters SET weapon = ?, updated_at = ? WHERE id = ?', item.wtype, Date.now(), ch.id);
-        }
+  const finishBossIfNeeded = async (ch: CharRow, st: VR.V3State, rt: V3BossRuntime, now: number): Promise<{ goldGain: number }> => {
+    if (rt.phase === 'won' && !rt.rewarded) {
+      const r = rt.grantReward(now);
+      if (r) {
+        VR.questAdd(st, 'bossWin', 1);
+        st.totals.bossWins += 1;
+        await db.run(
+          'INSERT INTO v3_boss_log (id, character_id, boss_id, win, duration_ms, hits_taken, breaks, created_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?)',
+          randomUUID(),
+          ch.id,
+          rt.def.id,
+          now - rt.startedAt,
+          rt.hitsTaken,
+          rt.breaks,
+          now,
+        );
+        await ledger(db, ch.id, 'boss_reward', r.gold, { bossId: rt.def.id });
+        void live.broadcast(`${ch.name}님이 ${rt.def.name}을(를) 격파했습니다!`, 'gold').catch(() => undefined);
+        return { goldGain: r.gold };
       }
-    });
-    const fresh = await reload(ch.id);
-    await runtime.rebuild(ch.id);
-    return { ok: true, character: await pub(fresh) };
+    }
+    if (rt.phase === 'lost') {
+      await db.run(
+        'INSERT INTO v3_boss_log (id, character_id, boss_id, win, duration_ms, hits_taken, breaks, created_at) VALUES (?, ?, ?, 0, ?, ?, ?, ?)',
+        randomUUID(),
+        ch.id,
+        rt.def.id,
+        now - rt.startedAt,
+        rt.hitsTaken,
+        rt.breaks,
+        now,
+      );
+      rt.phase = 'lost'; // 기록 중복 방지: 상태 유지
+    }
+    return { goldGain: 0 };
+  };
+
+  app.post('/api/v3/boss/start', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { bossId?: string };
+    const def = bossRuntimeFor(String(b.bossId ?? ''));
+    if (!def) return fail(reply, 404, 'NO_BOSS');
+    if (Number(ch.level) < def.unlockLevel) return fail(reply, 403, 'BOSS_LOCKED', { unlockLevel: def.unlockLevel });
+    const prev = bossSessions.get(ch.id);
+    if (prev && (prev.phase === 'telegraph' || prev.phase === 'recover' || prev.phase === 'break')) return fail(reply, 409, 'BOSS_BUSY');
+    if (st.activity !== 'hunt') return fail(reply, 409, 'LIFE_ACTIVE');
+    const now = Date.now();
+    const stats = VR.deriveStats(Number(ch.level), st, now);
+    const rt = new V3BossRuntime(st, stats, def, (now ^ randomInt(0, 0x7fffffff)) >>> 0, now);
+    bossSessions.set(ch.id, rt);
+    await saveV3(db, ch.id, st);
+    return { ok: true, state: rt.state(now) };
+  });
+
+  app.get('/api/v3/boss/state', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const rt = bossSessions.get(ch.id);
+    if (!rt) return fail(reply, 404, 'NO_FIGHT');
+    const now = Date.now();
+    rt.tick(now);
+    const prevPhase = rt.phase;
+    const { goldGain } = await finishBossIfNeeded(ch, st, rt, now);
+    if (goldGain > 0) {
+      const fresh = await reload(ch.id);
+      const gold = Math.round(Number(fresh.gold) + goldGain);
+      await db.run('UPDATE characters SET gold = ?, updated_at = ? WHERE id = ?', gold, now, ch.id);
+    }
+    if (rt.phase !== prevPhase && rt.phase === 'lost') await saveV3(db, ch.id, st, now);
+    const freshCh = goldGain > 0 ? await reload(ch.id) : ch;
+    return { ok: true, state: rt.state(now), character: publicV3(freshCh, st, now), rewarded: rt.rewarded };
+  });
+
+  app.post('/api/v3/boss/action', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const rt = bossSessions.get(ch.id);
+    if (!rt) return fail(reply, 404, 'NO_FIGHT');
+    const b = (req.body ?? {}) as { action?: string; key?: string; x?: number; y?: number };
+    const now = Date.now();
+    rt.tick(now);
+    const action = String(b.action ?? '');
+    let res: Record<string, unknown> = { ok: true };
+    if (action === 'move') {
+      rt.move(Number(b.x), Number(b.y));
+    } else if (action === 'attack') {
+      res = rt.attack(now) as unknown as Record<string, unknown>;
+    } else if (action === 'skill') {
+      const key = String(b.key ?? '').toUpperCase() as VC.SkillKey;
+      if (!(VC.SKILL_KEYS as readonly string[]).includes(key)) return fail(reply, 400, 'BAD_KEY');
+      res = rt.useSkill(key, now) as unknown as Record<string, unknown>;
+    } else if (action === 'potion') {
+      res = rt.potion() as unknown as Record<string, unknown>;
+    } else if (action === 'leave') {
+      rt.phase = 'lost';
+      bossSessions.delete(ch.id);
+      await saveV3(db, ch.id, st, now);
+      return { ok: true, left: true, character: publicV3(ch, st, now) };
+    } else {
+      return fail(reply, 400, 'BAD_ACTION');
+    }
+    const { goldGain } = await finishBossIfNeeded(ch, st, rt, now);
+    const fresh = goldGain > 0 ? await reload(ch.id) : ch;
+    if (goldGain > 0) {
+      const gold = Math.round(Number(fresh.gold) + goldGain);
+      await db.run('UPDATE characters SET gold = ?, updated_at = ? WHERE id = ?', gold, now, ch.id);
+    }
+    await saveV3(db, ch.id, st, now);
+    return { ...res, state: rt.state(now), character: publicV3(goldGain > 0 ? await reload(ch.id) : fresh, st, now), rewarded: rt.rewarded };
   });
 
   // ---------------------------------------------------------------- 거래소
-  app.get('/api/market', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const rows = await db.all<{
-      id: string;
-      seller_id: string;
-      item_name: string;
-      tier: number;
-      price: number;
-      created_at: number;
-      expires_at: number;
-      seller: string;
-      item_kind: string | null;
-      qty: number | null;
-      is_bot: number;
-    }>(
-      `SELECT l.id, l.seller_id, l.item_name, l.tier, l.price, l.created_at, l.expires_at, c.name AS seller,
-              l.item_kind, l.qty, c.is_bot
-         FROM market_listings l JOIN characters c ON c.id = l.seller_id
-        WHERE l.status = 'active' AND l.expires_at > ?
-        ORDER BY l.price ASC LIMIT 100`,
-      Date.now(),
+  app.get('/api/v3/market', { preHandler: auth }, async (req) => {
+    const { ch } = await ctx(req);
+    const listings = await listMarketV3(db, ch.id);
+    return { ok: true, listings, feeBp: 1000, items: VC.V3_ITEMS.filter((i) => i.tradable) };
+  });
+
+  app.get('/api/v3/market/mine', { preHandler: auth }, async (req) => {
+    const { ch } = await ctx(req);
+    return { ok: true, listings: await myListingsV3(db, ch) };
+  });
+
+  app.post('/api/v3/market/list', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { itemId?: string; qty?: number; price?: number };
+    const r = await createListingV3(db, ch, st, String(b.itemId ?? ''), Number(b.qty ?? 1), Number(b.price ?? 0));
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    return { ok: true, listingId: r.listingId, character: res.character };
+  });
+
+  app.post('/api/v3/market/buy', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { listingId?: string };
+    const r = await buyListingV3(db, ch, st, String(b.listingId ?? ''));
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    return { ok: true, itemId: r.itemId, qty: r.qty, price: r.price, character: res.character };
+  });
+
+  app.post('/api/v3/market/cancel', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { listingId?: string };
+    const r = await cancelListingV3(db, ch, st, String(b.listingId ?? ''));
+    if (!r.ok) return fail(reply, 400, r.error ?? 'FAIL');
+    const res = await commit(ch, st, {});
+    return { ok: true, character: res.character };
+  });
+
+  // ---------------------------------------------------------------- 가이드 퀘스트
+  app.post('/api/v3/quest/claim', { preHandler: auth }, async (req, reply) => {
+    const { ch, st } = await ctx(req);
+    const b = (req.body ?? {}) as { id?: string };
+    const id = String(b.id ?? '');
+    const views = VR.questViews(st);
+    const cur = views.find((q) => q.id === id);
+    if (!cur) return fail(reply, 404, 'NO_QUEST');
+    if (cur.claimed) return fail(reply, 400, 'ALREADY_CLAIMED');
+    if (!cur.done) return fail(reply, 400, 'NOT_DONE');
+    // 앞선 퀘스트를 모두 깬 순서대로만 수령(가이드 순서)
+    const firstOpen = views.find((q) => !q.claimed);
+    if (firstOpen && firstOpen.id !== id) return fail(reply, 400, 'CLAIM_IN_ORDER');
+    const def = VC.QUESTS.find((q) => q.id === id)!;
+    st.quest.claimed.push(id);
+    let gold = 0;
+    for (const [k, v] of Object.entries(def.reward)) {
+      const n = Number(v ?? 0);
+      if (!n) continue;
+      if (k === 'gold') gold += n;
+      else if (k === 'shards') st.inv.shard = (st.inv.shard ?? 0) + n;
+      else if (k === 'essence') st.inv.essence = (st.inv.essence ?? 0) + n;
+      else if (k === 'ticket_down') st.inv.ticket_down = (st.inv.ticket_down ?? 0) + n;
+      else if (k === 'ticket_guard') st.inv.ticket_guard = (st.inv.ticket_guard ?? 0) + n;
+      else if (k in VR.DEFAULT_INV) st.inv[k] = (st.inv[k] ?? 0) + n;
+    }
+    const res = await commit(ch, st, { goldDelta: gold });
+    return { ok: true, reward: def.reward, character: res.character };
+  });
+
+  // ---------------------------------------------------------------- 랭킹 (실시간 CP)
+  app.get('/api/v3/ranking', { preHandler: auth }, async (req) => {
+    const me = charOf(req);
+    const now = Date.now();
+    const rows = await db.all<CharRow>(
+      "SELECT * FROM characters WHERE is_bot = 0 AND id NOT LIKE 'bot_%' ORDER BY level DESC, xp DESC LIMIT 50",
     );
-    const listings = [];
+    const list: { id: string; name: string; level: number; cp: number; slotLevel: number; lookSkin: string; statSkin: string; me: boolean }[] = [];
     for (const r of rows) {
-      const kind = r.item_kind ?? 'gear';
-      const qty = Math.max(1, Number(r.qty ?? 1));
-      const matName = kind === 'material' ? Object.keys(C.MATERIALS).find((m) => r.item_name.startsWith(C.MATERIALS[m].name)) : undefined;
-      const ref = matName ? C.MATERIALS[matName].base * qty : await marketRefPrice(db, r.tier);
-      const diff = ref ? Math.round(((Number(r.price) - ref) / ref) * 1000) / 10 : 0;
-      listings.push({
-        id: r.id,
-        itemName: r.item_name,
-        itemKind: kind,
-        qty,
-        tier: r.tier,
-        price: Number(r.price),
-        seller: r.seller,
-        sellerId: r.seller_id,
-        isBot: Number(r.is_bot) === 1,
-        createdAt: Number(r.created_at),
-        expiresAt: Number(r.expires_at),
-        ref,
-        diffPct: diff,
-        warn: Boolean(ref) && Math.abs(diff) > 50,
-        mine: r.seller_id === ch.id,
-      });
-    }
-    return { ok: true, listings, gold: Number(ch.gold) };
-  });
-
-  app.get('/api/market/mine', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const rows = await db.all(
-      `SELECT id, item_name, tier, price, status, created_at, expires_at FROM market_listings
-        WHERE seller_id = ? ORDER BY created_at DESC LIMIT 50`,
-      ch.id,
-    );
-    return { ok: true, listings: rows };
-  });
-
-  app.post('/api/market/list', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { itemId?: string; price?: number };
-    const r = await listItem(db, ch, String(b.itemId ?? ''), Math.round(Number(b.price ?? 0)));
-    if (!r.ok) return fail(reply, 409, r.error);
-    return { ok: true, listing: r.listing, warning: r.warning };
-  });
-
-  app.post('/api/market/buy', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { listingId?: string };
-    await runtime.save(ch.id);
-    const r = await buyListing(db, ch, String(b.listingId ?? ''));
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    const sellerId = String((r.trade as { sellerId?: string }).sellerId ?? '');
-    if (sellerId && sellerId !== ch.id) runtime.invalidate(sellerId);
-    return { ok: true, trade: r.trade, character: await pub(await reload(ch.id)) };
-  });
-
-  app.post('/api/market/cancel', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { listingId?: string };
-    const r = await cancelListing(db, ch, String(b.listingId ?? ''));
-    if (!r.ok) return fail(reply, 409, r.error);
-    return { ok: true };
-  });
-
-  // ---------------------------------------------------------------- 랭킹 · 상점 · 월드
-  app.get('/api/ranking', { preHandler: auth }, async () => {
-    // 6단계 — 순위는 실제 유저 전용. 가상 모험가는 랭킹에 끼지 않는다.
-    const level = await db.all<{ id: string; name: string; level: number; xp: number; title: string | null; weapon: string }>(
-      'SELECT id, name, level, xp, title, weapon FROM characters WHERE is_bot = 0 ORDER BY level DESC, xp DESC, created_at ASC LIMIT 20',
-    );
-    const bossBest = [];
-    for (const b of Object.values(BOSS_DEFS)) {
-      const best = await db.get<{ name: string; duration_ms: number; character_id: string; hits_taken: number }>(
-        `SELECT c.name, bc.duration_ms, bc.character_id, bc.hits_taken
-           FROM boss_clears bc JOIN characters c ON c.id = bc.character_id
-          WHERE bc.boss_id = ? AND c.is_bot = 0
-          ORDER BY bc.duration_ms ASC LIMIT 1`,
-        b.id,
-      );
-      bossBest.push({
-        bossId: b.id,
-        bossName: b.name,
-        name: best?.name ?? null,
-        durationMs: best ? Number(best.duration_ms) : null,
-        hitsTaken: best ? Number(best.hits_taken) : null,
-      });
-    }
-    // 4단계 — 대어 낚시 랭킹(어종별 최대 크기 + 종합 TOP 10)
-    const fishTop = await db.all<{ fish_id: string; size_cm: number; name: string; character_id: string; created_at: number }>(
-      `SELECT fc.fish_id, fc.size_cm, fc.character_id, fc.created_at, c.name
-         FROM fish_catches fc JOIN characters c ON c.id = fc.character_id
-        WHERE c.is_bot = 0
-        ORDER BY fc.size_cm DESC, fc.created_at ASC LIMIT 10`,
-    );
-    const fishBest: { fishId: string; fishName: string; sizeCm: number | null; name: string | null }[] = [];
-    for (const f of ARC.FISH) {
-      const best = await db.get<{ size_cm: number; name: string }>(
-        `SELECT fc.size_cm, c.name FROM fish_catches fc JOIN characters c ON c.id = fc.character_id
-          WHERE fc.fish_id = ? AND c.is_bot = 0 ORDER BY fc.size_cm DESC, fc.created_at ASC LIMIT 1`,
-        f.id,
-      );
-      fishBest.push({ fishId: f.id, fishName: f.name, sizeCm: best ? Number(best.size_cm) : null, name: best?.name ?? null });
-    }
-    return {
-      ok: true,
-      level: level.map((r) => ({ ...r, xp: Number(r.xp) })),
-      bossBest,
-      fishTop: fishTop.map((r) => ({ fishId: r.fish_id, fishName: ARC.FISH_BY_ID[r.fish_id]?.name ?? r.fish_id, sizeCm: Number(r.size_cm), name: r.name, characterId: r.character_id })),
-      fishBest,
-    };
-  });
-
-  app.get('/api/cosmetics', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const ownedRows = await db.all<{ cosmetic_id: string }>('SELECT cosmetic_id FROM owned_cosmetics WHERE character_id = ?', ch.id);
-    const owned = new Set(ownedRows.map((r) => r.cosmetic_id));
-    return {
-      ok: true,
-      gold: Number(ch.gold),
-      items: V3.COSMETICS.map((c) => ({
-        ...c,
-        owned: owned.has(c.id),
-        equipped:
-          c.slot === 'weapon_skin'
-            ? (ch.skin ?? 'default') === c.value
-            : c.slot === 'hair'
-              ? ch.hair === c.value
-              : c.slot === 'outfit'
-                ? ch.outfit === c.value
-                : (ch.face ?? 'a') === c.value,
-      })),
-    };
-  });
-
-  app.post('/api/cosmetics/buy', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { cosmeticId?: string };
-    const r = await buyCosmetic(db, ch, String(b.cosmeticId ?? ''));
-    if (!r.ok) return fail(reply, 409, r.error);
-    return { ok: true, owned: r.owned, character: await pub(await reload(ch.id)) };
-  });
-
-  app.get('/api/world', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const region = regionOf(ch);
-    return {
-      ok: true,
-      regions: V3.REGIONS.map((r) => ({
+      const st = await loadV3(db, r);
+      const stats = VR.deriveStats(Number(r.level), st, now);
+      list.push({
         id: r.id,
         name: r.name,
-        short: r.short,
-        bg: r.bg,
-        tier: r.tier,
-        unlockLevel: r.unlockLevel,
-        desc: r.desc,
-        accent: r.accent,
-        locked: ch.level < r.unlockLevel,
-        current: r.id === region.id,
-        mobs: r.mobs.map((m) => V3.MOB_VIEWS[m]?.name ?? m),
-      })),
-      skills: V3.SKILLS,
-      recipes: V3.RECIPES,
-      cosmetics: V3.COSMETICS,
-      faces: V3.cosmeticValues('face'),
-      tiers: [1, 2, 3, 4, 5],
-      combatSkills: SG.SKILLS_BY_SPEC,
-      activeGems: SG.ACTIVE_GEMS,
-      supportGems: SG.GEMS,
-      starterGems: SG.STARTER_GEMS,
-      skillKeys: SG.SKILL_KEYS,
-      unlockLevel: SG.UNLOCK_LEVEL,
-    };
-  });
-
-  // ---------------------------------------------------------------- 스킬 (Q·W·E·R · 메인/보조 젬)
-  /** Q·W·E 슬롯의 메인 스킬 젬 교체 장착. R 슬롯은 전문화 고유 궁극기로 고정(변경 불가). */
-  app.post('/api/skills/active', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { slot?: string; gemId?: string };
-    const slot = String(b.slot ?? '').toLowerCase();
-    if (slot === 'r') return fail(reply, 400, 'ULTIMATE_FIXED');
-    if (slot !== 'q' && slot !== 'w' && slot !== 'e') return fail(reply, 400, 'BAD_SLOT');
-    const gemId = String(b.gemId ?? '');
-    const def = SG.ACTIVE_GEMS[gemId];
-    if (!def || def.key !== slot.toUpperCase()) return fail(reply, 400, 'BAD_ACTIVE_GEM');
-    const cur = parseActiveGems(ch);
-    const next = { ...cur, [slot]: gemId };
-    if (new Set([next.q, next.w, next.e]).size !== 3) return fail(reply, 409, 'DUPLICATE_ACTIVE_GEM');
-    await runtime.save(ch.id);
-    await db.run('UPDATE characters SET active_gems = ?, updated_at = ? WHERE id = ?', JSON.stringify(next), Date.now(), ch.id);
-    runtime.invalidate(ch.id);
-    await audit(db, ch.id, 'skill_active', { slot, gemId });
-    return { ok: true, activeGems: next, character: await pub(await reload(ch.id)) };
-  });
-
-  /** 스킬별 보조 젬 2칸 장착/교체/해제. 보유 젬만, 같은 스킬에 같은 젬 중복 불가. */
-  app.post('/api/skills/gems', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { skillKey?: string; slot?: number; gemId?: string | null };
-    const key = String(b.skillKey ?? '').toUpperCase();
-    if (!(SG.SKILL_KEYS as string[]).includes(key)) return fail(reply, 400, 'BAD_SKILL_KEY');
-    const slot = Math.round(Number(b.slot));
-    if (slot !== 0 && slot !== 1) return fail(reply, 400, 'BAD_SLOT');
-    const gemId = b.gemId === null || b.gemId === undefined || b.gemId === '' ? null : String(b.gemId);
-    if (gemId !== null) {
-      if (!SG.GEMS[gemId]) return fail(reply, 400, 'NO_GEM');
-      const owned = await db.get('SELECT gem_id FROM owned_gems WHERE character_id = ? AND gem_id = ?', ch.id, gemId);
-      if (!owned) return fail(reply, 403, 'GEM_NOT_OWNED');
-      const dup = await db.get<{ gem_id: string }>(
-        'SELECT gem_id FROM skill_gems WHERE character_id = ? AND skill_key = ? AND slot != ? AND gem_id = ?',
-        ch.id,
-        key,
-        slot,
-        gemId,
-      );
-      if (dup) return fail(reply, 409, 'DUPLICATE_GEM');
+        level: Number(r.level),
+        cp: stats.cp,
+        slotLevel: st.slotLevel,
+        lookSkin: st.lookSkin,
+        statSkin: st.statSkin,
+        me: r.id === me.id,
+      });
     }
-    await runtime.save(ch.id);
-    if (gemId === null) {
-      await db.run('DELETE FROM skill_gems WHERE character_id = ? AND skill_key = ? AND slot = ?', ch.id, key, slot);
-    } else {
-      await db.run(
-        'INSERT INTO skill_gems (character_id, skill_key, slot, gem_id) VALUES (?, ?, ?, ?) ON CONFLICT(character_id, skill_key, slot) DO UPDATE SET gem_id = excluded.gem_id',
-        ch.id,
-        key,
-        slot,
-        gemId,
-      );
-    }
-    runtime.invalidate(ch.id);
-    await audit(db, ch.id, 'skill_gem', { skillKey: key, slot, gemId });
-    return { ok: true, character: await pub(await reload(ch.id)) };
+    list.sort((a, b) => b.cp - a.cp);
+    return { ok: true, ranking: list.map((r, i) => ({ rank: i + 1, ...r })) };
   });
 
-  /** 보조 젬 골드 구매(보유 젬 인벤토리 확장). */
-  app.post('/api/gems/buy', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { gemId?: string };
-    await runtime.save(ch.id);
-    const r = await buyGem(db, ch, String(b.gemId ?? ''));
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    return { ok: true, ownedGems: r.owned, character: await pub(await reload(ch.id)) };
-  });
-
-  // ---------------------------------------------------------------- 4단계 · 아케이드 손컨 생활
-  /** 집중 채광 시작 — 서버가 계획(목표 시각·좌표·가짜 약점)을 만들어 세션에 저장한다. */
-  app.post('/api/arcade/mining/start', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const guard = await sessionGuard(db, ch, 'mining');
-    if (!guard.ok) return fail(reply, 409, guard.error);
-    await runtime.save(ch.id);
-    const out = await startMining(db, ch);
-    return { ...out };
-  });
-
-  /** 집중 채광 수령 — 제출 입력으로 서버가 점수를 다시 계산(1회·상한 검증). */
-  app.post('/api/arcade/mining/claim', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { sessionId?: string; hits?: ARC.MineHit[] };
-    const r = await claimMining(db, ch, String(b.sessionId ?? ''), Array.isArray(b.hits) ? b.hits : []);
-    if (!r.ok) return fail(reply, 409, r.error ?? 'CLAIM_FAILED');
-    runtime.invalidate(ch.id);
-    return { ok: true, result: r.result, rewards: r.rewards, character: await pub(await reload(ch.id)) };
-  });
-
-  /** 대어 낚시 시작 — 어종·패턴(장력 곡선)을 서버가 만든다. */
-  app.post('/api/arcade/fishing/start', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const guard = await sessionGuard(db, ch, 'fishing');
-    if (!guard.ok) return fail(reply, 409, guard.error);
-    await runtime.save(ch.id);
-    const out = await startFishing(db, ch);
-    return { ...out };
-  });
-
-  /** 대어 낚시 수령 — 제출한 누름/뗌 입력으로 서버가 장력을 다시 시뮬레이션한다. */
-  app.post('/api/arcade/fishing/claim', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { sessionId?: string; inputs?: ARC.FishInput[] };
-    const r = await claimFishing(db, ch, String(b.sessionId ?? ''), Array.isArray(b.inputs) ? b.inputs : []);
-    if (!r.ok) return fail(reply, 409, r.error ?? 'CLAIM_FAILED');
-    runtime.invalidate(ch.id);
-    if (r.result?.caught) void live.hanakoReact('big_fish', ch.name);
-    return { ok: true, result: r.result, rewards: r.rewards, character: await pub(await reload(ch.id)) };
-  });
-
-  /** 생활 승급 시험 시작(Lv.10/20/30/40/50). */
-  app.post('/api/arcade/promotion/start', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { skill?: string };
-    const guard = await sessionGuard(db, ch, 'promotion');
-    if (!guard.ok) return fail(reply, 409, guard.error);
-    await runtime.save(ch.id);
-    const out = await startPromotion(db, ch, String(b.skill ?? ''));
-    if (!out.ok) return fail(reply, 409, out.error);
-    return { ...out };
-  });
-
-  app.post('/api/arcade/promotion/claim', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { sessionId?: string; hits?: ARC.MineHit[] };
-    const r = await claimPromotion(db, ch, String(b.sessionId ?? ''), Array.isArray(b.hits) ? b.hits : []);
-    if (!r.ok) return fail(reply, 409, r.error ?? 'CLAIM_FAILED');
-    runtime.invalidate(ch.id);
-    return { ok: true, result: r.result, rewards: r.rewards, character: await pub(await reload(ch.id)) };
-  });
-
-  /** 손컨 포기(모달 닫기) — 남은 열린 세션을 정리한다. */
-  app.post('/api/arcade/abandon', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { sessionId?: string };
-    await abandonSession(db, ch, String(b.sessionId ?? ''));
-    return { ok: true };
-  });
-
-  // ---------------------------------------------------------------- 4단계 · 검 강화하기
-  /**
-   * 장비 1회 강화. 결과는 서버 난수로 정해지고, 파괴 시 장비가 사라지는 대신
-   * 파편·파브라늄이 환급된다(슬롯 강화로 이어지는 순환).
-   */
-  app.post('/api/enhance', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { gearId?: string };
-    await runtime.save(ch.id);
-    const fresh = await reload(ch.id);
-    const r = await enhanceGear(db, fresh, String(b.gearId ?? ''));
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    // 6단계 — 유저의 고강 성공·파괴도 가상 모험가와 같은 서버 확성기 큐로 나간다.
-    const gearRow = await db.get<{ crafter: string; kind: string; wtype: string }>('SELECT crafter, kind, wtype FROM gear WHERE id = ?', String(b.gearId ?? ''));
-    const itemName = gearRow ? `${gearRow.kind === 'armor' ? '방어구' : C.WEAPONS[gearRow.wtype]?.name ?? '장비'}` : '장비';
-    if (r.outcome === 'success' && r.to >= 10) {
-      if (gearRow?.crafter && gearRow.crafter !== ch.name) await live.announceCraft(ch.name, `+${r.to} 강화 성공`, gearRow.crafter);
-      else await live.broadcast(`${ch.name} +${r.to} 강화 성공`, 'gold');
-    } else if (r.destroyed && r.from >= 11) {
-      await live.broadcast(`${ch.name}님의 +${r.from} ${itemName} 강화 도중 파괴`, 'blood');
-    }
-    // 운영 비서 하나코 — 강화 성공·파괴에만 짧게 축하·응원(90초 쿨다운, 확률 55%)
-    if (r.outcome === 'success' && r.to >= 7) void live.hanakoReact('enhance_up', ch.name);
-    else if (r.destroyed) void live.hanakoReact('enhance_burn', ch.name);
-    return {
-      ok: true,
-      outcome: r.outcome,
-      from: r.from,
-      to: r.to,
-      destroyed: r.destroyed,
-      refund: r.refund,
-      cost: r.cost,
-      title: r.title,
-      aura: r.aura,
-      character: await pub(await reload(ch.id)),
-      log: await enhanceLog(db, ch.id, 8),
-    };
-  });
-
-  /** 오버기어드 슬롯(무기/방어구) 영구 강화. */
-  app.post('/api/enhance/slot', { preHandler: auth }, async (req, reply) => {
-    const ch = charOf(req);
-    const b = (req.body ?? {}) as { slot?: string };
-    await runtime.save(ch.id);
-    const fresh = await reload(ch.id);
-    const r = await enhanceSlot(db, fresh, String(b.slot ?? ''));
-    if (!r.ok) return fail(reply, 409, r.error);
-    runtime.invalidate(ch.id);
-    const next = await reload(ch.id);
-    return { ok: true, slot: r.slot, from: r.from, to: r.to, cost: r.cost, bonus: r.bonus, character: await pub(next) };
-  });
-
-  app.get('/api/enhance/log', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const slots = await loadSlotLevels(db, ch.id);
-    return { ok: true, log: await enhanceLog(db, ch.id, 12), slots };
-  });
-
-  app.get('/api/arcade/meta', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const skills = await db.all<{ skill_id: string; xp: number; grade: number }>('SELECT skill_id, xp, grade FROM skills WHERE character_id = ?', ch.id);
-    return {
-      ok: true,
-      fish: ARC.FISH,
-      focusMinutes: ARC.FOCUS_MINUTES,
-      promotion: ARC.PROMOTION,
-      enhance: { max: ENH.MAX_ENHANCE, rows: ENH.ENHANCE_ROWS, slots: { max: ENH.SLOT_MAX } },
-      skills: skills.map((s) => ({ id: s.skill_id, level: V3.skillLevelForXp(Number(s.xp)).level, grade: Number(s.grade ?? 0) })),
-    };
-  });
-
-  // ---------------------------------------------------------------- 6단계: 살아 있는 서버 · 채팅 · 길드 · 게시판
-  /** 채팅 도배 방지 — 0.7초에 1건. */
+  // ---------------------------------------------------------------- 소셜 (살아 있는 서버·채팅·길드·게시판)
   const chatRate = new Map<string, number>();
-  /** 게시판 제한 — 글 1분당 1건, 댓글 10초당 1건. */
   const postRate = new Map<string, number>();
   const commentRate = new Map<string, number>();
 
-  /** 같은 지역에 있는 가상 모험가(연출 전용 — 전투·보상에 영향 없음). */
   app.get('/api/live/nearby', { preHandler: auth }, async (req) => {
-    const ch = charOf(req);
-    const adventurers = await live.nearby(regionOf(ch).id, 3);
-    return { ok: true, online: BOTS.length, region: regionOf(ch).id, adventurers };
+    const { ch, st } = await ctx(req);
+    const adventurers = await live.nearby(VR.mapDef(st.mapId).id, 3);
+    return { ok: true, online: BOTS.length, region: st.mapId, adventurers };
   });
 
-  /** 채팅·확성기 폴링 — since 이후 메시지. */
   app.get('/api/live/feed', { preHandler: auth }, async (req) => {
     const ch = charOf(req);
     const q = (req.query ?? {}) as { since?: string };
@@ -1177,7 +711,6 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     };
   });
 
-  /** 유저 채팅 — 전체 / 길드 / 거래. */
   app.post('/api/chat', { preHandler: auth }, async (req, reply) => {
     const ch = charOf(req);
     const b = (req.body ?? {}) as { channel?: string; text?: string };
@@ -1191,14 +724,12 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     return { ok: true, message: r.message };
   });
 
-  /** 검증용 — 이벤트 1회 즉시 발생(확성기·거래소 매수). */
   app.post('/api/live/pulse', { preHandler: auth }, async (req) => {
     const ch = charOf(req);
     const b = (req.body ?? {}) as { kind?: string };
     const kind = String(b.kind ?? 'broadcast');
     if (kind === 'market') await live.botBuyOnce(true);
-    else if (kind === 'craft') await live.pulse('craft', ch.name);
-    else await live.pulse(kind === 'boss' || kind === 'enhance' ? kind : 'broadcast');
+    else await live.pulse(kind === 'boss' || kind === 'enhance' ? kind : 'broadcast', ch.name);
     await audit(db, ch.id, 'live_pulse', { kind });
     return { ok: true, kind };
   });
@@ -1291,21 +822,25 @@ export function registerRoutes(app: FastifyInstance, db: Db, live: LivingWorld =
     return { ok: true, likes: r.likes, liked: r.liked };
   });
 
-  // ---------------------------------------------------------------- 운영/검증용
+  // ---------------------------------------------------------------- 상태·메타
   app.get('/api/health', async () => {
     const row = await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM characters');
-    return { ok: true, now: Date.now(), driver: db.driver, characters: Number(row?.n ?? 0) };
+    return { ok: true, now: Date.now(), driver: db.driver, characters: Number(row?.n ?? 0), version: VC.V3_VERSION };
   });
 
   app.get('/api/meta', async () => ({
     ok: true,
-    weapons: WEAPONS,
-    bosses: Object.values(BOSS_DEFS).map((b) => ({ id: b.id, name: b.name, sprite: b.sprite, tint: b.tint, klass: b.klass })),
-    regions: V3.REGIONS,
-    offlineCapMs: OFFLINE_CAP_MS,
+    version: VC.V3_VERSION,
+    maps: VC.V3_MAPS.map((m) => ({ id: m.id, name: m.name, tier: m.tier, unlockLevel: m.unlockLevel, bg: m.bg, bossId: m.bossId ?? null })),
+    bosses: VC.V3_BOSSES.map((b) => ({ id: b.id, name: b.name, sprite: b.sprite, unlockLevel: b.unlockLevel, accent: b.accent })),
+    mainGems: VC.MAIN_GEMS.length,
+    supportGems: VC.SUPPORT_GEMS.length,
+    skins: VC.V3_SKINS.length,
+    life: VC.LIFE_SKILLS.map((l) => l.id),
     marketFeeBp: 1000,
-    craft: Object.fromEntries(Object.entries(C.GEAR).map(([t, g]) => [t, { gold: g.craft_gold, mats: C.CRAFT_MATS[Number(t)] }])),
-    recipes: V3.RECIPES.length,
-    gear: C.GEAR,
   }));
+
+  void giveItem;
+  void itemQty;
+  void takeItem;
 }

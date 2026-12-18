@@ -13,6 +13,7 @@ import * as C from '../../../packages/core/src/content';
 import * as ENH from '../../../packages/core/src/enhance';
 import type { Db } from './db';
 import { ledger } from './domain';
+import { v3BotBuy, v3BotList } from './v3_market';
 
 export type Persona = 'enhancer' | 'gatherer' | 'fisher' | 'boss' | 'collector' | 'trader' | 'newbie' | 'mute';
 
@@ -331,6 +332,16 @@ export class LivingWorld {
     const active = await this.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM market_listings WHERE status = 'active'");
     if (Number(active?.n ?? 0) < 3) {
       for (let i = 0; i < 4; i++) await this.botListOnce();
+    }
+    // v3 — 봇 거래 지갑 여유분(최초 1회, 원장 기록) + v3 거래소 매물 시드
+    for (const bot of BOTS) {
+      const row = await this.db.get<{ gold: number }>('SELECT gold FROM characters WHERE id = ?', bot.id);
+      const cur = Number(row?.gold ?? 0);
+      if (cur < 90000) {
+        const add = 90000 - cur;
+        await this.db.run('UPDATE characters SET gold = gold + ? WHERE id = ?', add, bot.id);
+        await ledger(this.db, bot.id, 'bot_v3_seed', add, { bot: true, note: 'v3 거래소 유동성 지갑' });
+      }
     }
     this.nextChatAt = now + 4000;
     this.nextBroadcastAt = now + 15000;
@@ -785,61 +796,12 @@ export class LivingWorld {
 
   // ------------------------------------------------------------------ 거래소
   private async botListOnce(): Promise<void> {
-    const bot = pick(BOTS);
-    const now = Date.now();
-    const active = await this.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM market_listings WHERE seller_id = ? AND status = 'active'", bot.id);
-    if (Number(active?.n ?? 0) >= 2) return;
-    if (Math.random() < 0.68) {
-      const mats = await this.db.all<{ mat_id: string; qty: number }>('SELECT mat_id, qty FROM materials WHERE character_id = ? AND qty >= 8', bot.id);
-      if (!mats.length) return;
-      const m = pick(mats);
-      const def = C.MATERIALS[m.mat_id];
-      if (!def) return;
-      const qty = Math.min(Number(m.qty), Math.round(rand(8, 30)));
-      const unit = Math.max(1, Math.round(def.base * rand(0.95, 1.2)));
-      const price = unit * qty;
-      await this.db.tx(async (t) => {
-        await t.run('UPDATE materials SET qty = qty - ? WHERE character_id = ? AND mat_id = ? AND qty >= ?', qty, bot.id, m.mat_id, qty);
-        await t.run(
-          `INSERT INTO market_listings (id, seller_id, item_id, item_name, tier, price, status, created_at, expires_at, item_kind, qty)
-           VALUES (?, ?, '', ?, ?, ?, 'active', ?, ?, 'material', ?)`,
-          randomUUID(),
-          bot.id,
-          `${def.name} ${qty}개`,
-          1,
-          price,
-          now,
-          now + 7 * 24 * 3600_000,
-          qty,
-        );
-      });
-      await this.say(bot, 'trade', `${def.name} ${qty}개 ${price.toLocaleString('ko-KR')}G에 올렸습니다`);
-      return;
+    // v3 거래소 — 희귀 잼·보조잼·스킨조각·방지권·비약 등을 봇이 올린다.
+    const v3 = await v3BotList(this.db);
+    if (v3) {
+      const bot0 = BOT_BY_ID[v3.botId];
+      if (bot0) await this.say(bot0, 'trade', v3.text);
     }
-    const gear = await this.db.get<{ id: string; tier: number; kind: string; wtype: string; enhance: number }>(
-      'SELECT id, tier, kind, wtype, enhance FROM gear WHERE character_id = ? AND listed = 0 AND equipped = 0 ORDER BY created_at DESC LIMIT 1',
-      bot.id,
-    );
-    if (!gear) return;
-    const ref = C.GEAR[gear.tier]?.craft_gold ?? 10000;
-    const price = Math.round(ref * rand(0.85, 1.15));
-    const name = `${bot.name} 각인 ${gear.kind === 'armor' ? '방어구' : C.WEAPONS[gear.wtype]?.name ?? '장비'}${gear.enhance ? ` +${gear.enhance}` : ''}`;
-    await this.db.tx(async (t) => {
-      await t.run('UPDATE gear SET listed = 1 WHERE id = ? AND listed = 0', gear.id);
-      await t.run(
-        `INSERT INTO market_listings (id, seller_id, item_id, item_name, tier, price, status, created_at, expires_at, item_kind, qty)
-         VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, 'gear', 1)`,
-        randomUUID(),
-        bot.id,
-        gear.id,
-        name,
-        gear.tier,
-        price,
-        now,
-        now + 7 * 24 * 3600_000,
-      );
-    });
-    await this.say(bot, 'trade', `${T3NAME(gear.tier)} ${name.replace(`${bot.name} 각인 `, '')} ${price.toLocaleString('ko-KR')}G에 올렸어요`);
   }
 
   /** 실제 유저 체결만 기준가로 쓴다(봇 거래가 시세를 만들고 그 시세로 다시 사는 순환 금지). */
@@ -875,87 +837,17 @@ export class LivingWorld {
     return Number(row?.n ?? 0);
   }
 
-  /** 유저가 올린 적정가 매물을 봇이 산다 — 봇 지갑·일일 한도·기준가 ±30% 안에서만. */
+  /** v3 거래소 — 유저가 올린 적정가 품목을 봇이 산다(일일 한도·지갑 범위 안). */
   async botBuyOnce(force = false): Promise<boolean> {
-    if (!force && (await this.botBuysToday()) >= BOT_BUY_PER_DAY) return false;
-    const now = Date.now();
-    const rows = await this.db.all<{
-      id: string;
-      seller_id: string;
-      item_id: string;
-      item_name: string;
-      tier: number;
-      price: number;
-      item_kind: string;
-      qty: number;
-      created_at: number;
-    }>(
-      `SELECT l.id, l.seller_id, l.item_id, l.item_name, l.tier, l.price, l.item_kind, l.qty, l.created_at
-         FROM market_listings l JOIN characters c ON c.id = l.seller_id
-        WHERE l.status = 'active' AND l.expires_at > ? AND c.is_bot = 0
-        ORDER BY l.created_at ASC LIMIT 20`,
-      now,
-    );
-    for (const l of rows) {
-      if (!force && now - Number(l.created_at) < 20_000) continue;
-      const kind = l.item_kind ?? 'gear';
-      const ref = kind === 'material' ? Math.max(1, Math.round(Number(l.price) / Math.max(1, Number(l.qty ?? 1)))) * Math.max(1, Number(l.qty ?? 1)) : await this.realRef(Number(l.tier));
-      const price = Number(l.price);
-      if (price > ref * 1.3 || price < ref * 0.4) continue;
-      const buyer = await this.db.get<{ id: string; gold: number }>(
-        'SELECT id, gold FROM characters WHERE is_bot = 1 AND id LIKE \'bot_%\' AND gold >= ? ORDER BY gold DESC LIMIT 1',
-        Math.round(price * 1.05),
-      );
-      if (!buyer) continue;
-      const bot = BOT_BY_ID[buyer.id];
-      if (!bot) continue;
-      const ok = await this.db.tx(async (t) => {
-        const sold = t.driver === 'postgres'
-          ? (await t.all("UPDATE market_listings SET status = 'sold', buyer_id = ?, sold_at = ? WHERE id = ? AND status = 'active' RETURNING 1 AS one", bot.id, now, l.id)).length
-          : (await t.run("UPDATE market_listings SET status = 'sold', buyer_id = ?, sold_at = ? WHERE id = ? AND status = 'active'", bot.id, now, l.id)).changes;
-        if (sold !== 1) return false;
-        const paid = t.driver === 'postgres'
-          ? (await t.all('UPDATE characters SET gold = gold - ?, updated_at = ? WHERE id = ? AND gold >= ? RETURNING 1 AS one', price, now, bot.id, price)).length
-          : (await t.run('UPDATE characters SET gold = gold - ?, updated_at = ? WHERE id = ? AND gold >= ?', price, now, bot.id, price)).changes;
-        if (paid !== 1) throw new Error('BOT_GOLD');
-        const fee = Math.floor(price * 0.1);
-        await t.run('UPDATE characters SET gold = gold + ?, updated_at = ? WHERE id = ?', price - fee, now, l.seller_id);
-        if (kind === 'material') {
-          const matId = Object.keys(C.MATERIALS).find((m) => l.item_name.startsWith(C.MATERIALS[m].name)) ?? 'ore';
-          const qty = Number(l.qty ?? 1);
-          await t.run(
-            'INSERT INTO materials (character_id, mat_id, qty) VALUES (?, ?, ?) ON CONFLICT(character_id, mat_id) DO UPDATE SET qty = materials.qty + excluded.qty',
-            bot.id,
-            matId,
-            qty,
-          );
-        } else {
-          await t.run('UPDATE gear SET character_id = ?, listed = 0, equipped = 0 WHERE id = ?', bot.id, l.item_id);
-        }
-        const tradeId = randomUUID();
-        await t.run(
-          'INSERT INTO market_trades (id, listing_id, seller_id, buyer_id, tier, price, fee, ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          tradeId,
-          l.id,
-          l.seller_id,
-          bot.id,
-          l.tier,
-          price,
-          fee,
-          now,
-        );
-        await ledger(t, bot.id, 'market_buy', -price, { listingId: l.id, tradeId, bot: true });
-        await ledger(t, l.seller_id, 'market_sell', price - fee, { listingId: l.id, tradeId, bot: true });
-        await ledger(t, l.seller_id, 'market_fee', -fee, { listingId: l.id, tradeId, burned: true });
-        return true;
-      });
-      if (ok) {
-        await this.say(bot, 'trade', `${l.item_name} 사갑니다. 잘 쓰겠습니다`);
-        return true;
-      }
+    const v3 = await v3BotBuy(this.db, force);
+    if (v3) {
+      const bot0 = BOT_BY_ID[v3.botId];
+      if (bot0) await this.say(bot0, 'trade', v3.text);
+      return true;
     }
     return false;
   }
+
 
   // ------------------------------------------------------------------ 필드
   /** 지금 같은 지역에 있는 모험가 — 연출용(전투·보상에 영향 없음). */

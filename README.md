@@ -1,62 +1,47 @@
-# ASHEN REALM · 재의 영역
+# ASHEN REALM v3 · 달토끼 마검사 · 재의 영역
 
 브라우저에서 바로 즐기는 2D 방치형 웹 MMORPG — **프론트엔드(GitHub Pages, 0원) + API(Render 무료, 0원) + PostgreSQL(Neon 무료, 0원)** 구조.
 
 - 게임(웹): https://ksj118.github.io/ashen-realm/
-- API 상태: `GET /api/health` → `{"ok":true,"driver":"postgres",...}`
+- API 상태: `GET /api/health` → `{"ok":true,"driver":"postgres","version":"ashen-v3.0",...}`
+
+## v3 핵심 규칙 (《달토끼 키우기》식 넓은 맵 몹몰이 마검사)
+
+| 영역 | 내용 |
+|---|---|
+| 전투·맵 | 사선 탑뷰 넓은 바닥(1400×820)에서 자유 X/Y 이동, 사방에서 몰려오는 몹 10~20마리를 끌어모아 광역 스킬로 쓸어버리는 핵앤슬래시 자동/수동 하이브리드. **AUTO ON** 시 스스로 몹 군집으로 이동·공격·광역 스킬, 방향키/WASD·드래그 시 즉시 수동 이동. **회피(Dodge/Evasion) 스탯·기능 완전 제거** |
+| 보스 | 3종(심연의 마왕 기사·적흑의 화염 비룡·냉기의 여왕 리치). 바닥 텔레그래프(붉은 원·부채꼴·직선) 회피 + **브레이크(그로기) 게이지** 누적 → 브레이크 타임 폭딜 |
+| 클래스 | **마검사 단일 클래스**. 가입 시 성별 선택 → 해당 성별 D등급 스킨 1벌 랜덤 지급 |
+| 스킬잼 | **Q·W·E 자유 메인 스킬잼 + R 궁극기**, 스킬당 보조잼 2칸(총 8칸). 메인 스킬잼 38종+궁극기 1종(검술 18 · 마법 20), 보조잼 20종. 모듈형 VFX(레이어+색조+파티클)로 전부 다르게 연출 |
+| 잼 성장 | 같은 잼을 모아 Lv.1→2(3개) → 2→3(5개) → 3→4(10개) → 4→5(20개, 총 39개 소모). 상점은 기본 잼만 골드 판매, 희귀·고급은 사냥·생활 극악 확률 드랍과 거래소 |
+| 강화 | 무기·방어구 드랍/제작 폐지 — 사냥에서 골드만(+극악 확률 잼·스킨조각). ① 기본 스탯(공격력·체력·방어력·공속·치명) 골드 무한/고단 강화 ② **캐릭터 슬롯 1~100강**: 1~5 실패 유지(골드만) / 6~10 실패 -1강(하락방지권) / 11~100 실패 시 직전 10단위 안전선 회귀 + 장인의 기운 천장 스택(천장 도달 시 다음 안전선까지 연속 확정 성공) + 주간 3회 회귀방지권(골드+심연 정수) |
+| 스킨 | D·C·B·A 4등급 16벌(S·SS·SSS는 잠금 표시). **외형(룩) 슬롯 ↔ 성능(스탯) 슬롯 분리**. 스킨조각 10개 → 랜덤 스킨 소환, 중복은 **15돌 각성**(+1.5%p/돌), 도감 수집·15돌·50/100강·잼 Lv.5 미션으로 영구 스펙업 |
+| 생활 | **낚시**(제압 바) · **밀렵**(약점 클릭 osu!) 2종 — 맵의 낚시터/밀렵 구역 포인트로 이동해 손컨 아케이드 진입. 물고기·사냥고기로 회복 물약(3개)·공격/수호/신속 비약 제작. 고티어 사냥터는 물약 소모(60/45/30/20초), **물약 고갈 시 사망 처리 후 1단계 달빛 초원 자동 복귀**(경험치·골드 손실 없음) |
+| 기타 | 거래소(희귀 잼·보조잼·스킨조각·방지권·비약 · 자율 봇 거래 생태계), 인게임 하나코 상주 NPC, 좌상단 가이드 퀘스트 10단계, 실시간 CP, 채팅·길드·게시판 |
 
 ## 구조
 
 | 경로 | 설명 |
 |---|---|
-| `apps/web/` | PixiJS 클라이언트(Vite + TypeScript). 정적 빌드는 `docs/` 에 커밋되어 GitHub Pages 가 서빙 |
-| `apps/server/` | Fastify API 서버(전투·경제·거래소·채팅·길드·게시판·살아있는 월드). `dist/server.cjs` 단일 번들 |
-| `packages/core/` | 클라·서버 공용 전투/콘텐츠 엔진 |
-| `deploy/Dockerfile` | 서버 멀티스테이지 Node 22 이미지 |
-| `deploy/migrations/` | PostgreSQL 스키마(001_init.sql = 001~005 통합) — 서버 기동 시 자동 마이그레이션도 수행 |
-| `render.yaml` | Render 무료 Web Service Blueprint |
-| `docs/` | GitHub Pages 배포본(빌드 산출물). `docs/config.js` 의 `window.__ASHEN_API_BASE__` 가 백엔드 주소 |
+| `packages/core/src/v3_content.ts` · `v3_rules.ts` | v3 콘텐츠(잼·스킨·맵·보스·생활·아이템·퀘스트) + 순수 규칙(스탯·CP·피해·자동사냥 정산·슬롯 강화·소환) |
+| `apps/web/src/v3/` | PixiJS 클라이언트 (`world.ts` 사선 탑뷰 월드·VFX, `arcade.ts` 낚시·밀렵, `main.ts` HUD·패널·보스·거래소, `art.ts` `public/art_v3/` 로더) |
+| `apps/server/src/` | Fastify API: `routes.ts`(v3 API), `v3_state.ts`, `v3_boss.ts`, `v3_life.ts`, `v3_market.ts`, `living_world.ts`(봇 생태계), `social.ts` |
+| `deploy/migrations/` | PostgreSQL 스키마 — `001_init.sql` + `006_v3_rework.sql`. 서버 기동 시 자동 마이그레이션 |
+| `sim/v3_economy_sim.ts` | 180일 경제·성장 시뮬레이션 → `sim/reports/V3_ECONOMY_180D.md` |
+| `tests/` | `smoke_v3_api.py`(API 32항목) · `e2e_v3.py`(PC+모바일 60항목) · `e2e_v3_live.py`(실서버) |
 
 ## 로컬 실행
 
 ```bash
 # 서버(SQLite 기본, 8787)
 cd apps/server && npm ci && npm run build && npm start
-
-# 웹 개발 서버(5173, /api → 8787 프록시)
-cd apps/web && npm ci && npm run dev
+# 웹 빌드 후 서버가 함께 서빙(또는 vite dev 5173)
+cd apps/web && npm run build
 ```
 
 ## 배포
 
-### 웹 (GitHub Pages)
-
 ```bash
-cd apps/web && VITE_BASE=/ashen-realm/ npm run build
-# dist/ → docs/ 복사 후 docs/config.js 의 apiBase 를 백엔드 URL 로 설정하고 main 에 push
+bash work/ashen_realm/deploy/publish.sh "커밋 메시지"
+# 웹 = GitHub Pages(main/docs), API = Render(Docker, Free). docs/config.js 의 __ASHEN_API_BASE__ 가 백엔드 주소.
 ```
-
-GitHub 저장소 Settings → Pages → Source: `Deploy from a branch` → `main` / `docs`.
-
-### API (Render)
-
-1. Render → New → Blueprint → 저장소 `ksj118/ashen-realm` 선택 (`render.yaml` 자동 인식, Free 플랜)
-2. 환경변수 `DATABASE_URL` 에 Neon PostgreSQL 연결 문자열 입력
-3. 배포 후 `https://<서비스>.onrender.com/api/health` 확인
-4. `docs/config.js` 의 `window.__ASHEN_API_BASE__ = 'https://<서비스>.onrender.com';` 로 맞춰 push
-
-### 환경변수
-
-| 이름 | 값 | 설명 |
-|---|---|---|
-| `DB_DRIVER` | `postgres` | 운영 DB |
-| `DATABASE_URL` | `postgresql://...` | Neon 연결 문자열 |
-| `PG_SSL` | `no-verify` | TLS 사용(인증서 체인 검증 생략) |
-| `CORS_ORIGINS` | `https://ksj118.github.io` | 허용 오리진(쉼표 구분, `*` 전체). localhost/127.0.0.1 은 자동 허용 |
-| `HOST` / `PORT` | `0.0.0.0` / 호스팅이 주입 | 리슨 주소 |
-
-## 무료 티어 참고
-
-- Render 무료 Web Service 는 15분 비활성 시 슬립하며 첫 요청에 30~60초 정도 걸릴 수 있다(이후 깨어나면 정상 속도).
-- Neon 무료 플랜은 카드 없이 사용 가능하며 비활성 시 컴퓨트를 0으로 줄였다가 요청 시 자동 기동한다.
-- 두 서비스 모두 신용카드 등록·유료 전환 없이 동작하도록 설정되어 있다.
