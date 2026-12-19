@@ -26,7 +26,7 @@ import {
   type GearItem,
 } from '../../../../packages/core/src/v3_gear';
 import { api, getToken, setToken, apiBase, type CharacterView, type ApiError } from './api';
-import { loadV3Art, artUrl, type V3Art } from './art';
+import { loadV3Art, artUrl, assetBase, type V3Art } from './art';
 import { V3World, type RushCard, type RushResult } from './world';
 import { ArcadeUI } from './arcade';
 import { sfx } from './sfx';
@@ -275,7 +275,12 @@ function paintHUD(): void {
   const orbMax = document.getElementById('hp-orb-max');
   if (orbMax) orbMax.textContent = `/ ${fmt(hpMax)}`;
   const orb = document.getElementById('hp-orb');
-  if (orb) orb.classList.toggle('low', hpPct <= 30);
+  if (orb) {
+    orb.classList.toggle('low', hpPct <= 30);
+    orb.style.setProperty('--hp', String(Math.max(0, Math.min(1, hpPct / 100))));
+  }
+  const ctrlBar = document.querySelector('.ctrl-bar') as HTMLElement | null;
+  if (ctrlBar) ctrlBar.style.setProperty('--xp', `${xpPct.toFixed(1)}%`);
   $('#potion-cnt').textContent = String(ch.inv.potion_hp ?? 0);
   const manualChip = $('#hud-manual');
   if (manualChip && world) manualChip.classList.toggle('hidden', world.isAuto() || world.getMode() === 'boss');
@@ -312,13 +317,23 @@ function iconFor(sk: { vfx: { layer: string }; school: string; kind?: string } |
   }
 }
 
+const SKILL_ICON_FILE: Record<string, string> = {
+  '⚔': 'skill_art_sword.png', '🔥': 'skill_art_fire.png', '❄': 'skill_art_ice.png', '⚡': 'skill_art_bolt.png',
+  '🌑': 'skill_art_ult.png', '✨': 'skill_art_ult.png', '🕳': 'skill_art_ult.png', '☄': 'skill_art_fire.png',
+  '🗡': 'skill_art_sword.png', '🔮': 'skill_art_ult.png', '🌊': 'skill_art_ice.png', '🌀': 'skill_art_ult.png',
+  '🌠': 'skill_art_ult.png', '·': 'skill_art_sword.png',
+};
+
 function paintSkillButtons(): void {
   if (!ch) return;
   for (const k of VC.SKILL_KEYS) {
     const sk = ch.skills[k];
     const low = k.toLowerCase();
     $(`#nm-${low}`).textContent = sk ? sk.name : '—';
-    $(`#ic-${low}`).textContent = iconFor(sk);
+    const icEl = $(`#ic-${low}`);
+    const file = SKILL_ICON_FILE[iconFor(sk)] ?? 'skill_sword.svg';
+    icEl.textContent = '';
+    icEl.style.backgroundImage = `url(${assetBase()}ui_v4/${file})`;
     const sups = $(`#sups-${low}`);
     sups.innerHTML = '';
     for (let i = 0; i < 2; i++) {
@@ -373,9 +388,13 @@ function paintMapTag(): void {
 function setTab(next: Tab): void {
   tab = next;
   $$('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.body.classList.toggle('tab-hunt', tab === 'hunt');
+  document.body.dataset.tab = tab;
   if (tab === 'market') void loadMarket();
   if (tab === 'more') void loadRanking();
   refreshPanel();
+  const panel = document.getElementById('panel');
+  if (panel && tab !== 'hunt') panel.scrollTop = 0;
 }
 
 function refreshPanel(): void {
@@ -425,42 +444,31 @@ function panelHunt(): string {
   const dps = VR.estimateDps(stats, asState(c), map.mobDfn);
   const t = VC.BOSS_V3_BY_ID[map.bossId ?? ''];
   return `
-    <div class="card">
-      <h4>${esc(map.name)} <span class="pill gold">${map.tier}단계</span></h4>
-      <div class="small muted">${esc(map.desc)}</div>
-      <div class="divider"></div>
-      <div class="kv"><span>실시간 전투력 (CP)</span><b data-testid="panel-cp">${fmt(stats.cp)}</b></div>
-      <div class="kv"><span>공격력</span><b>${fmt(stats.atk)}</b></div>
-      <div class="kv"><span>생명력 / 방어력</span><b>${fmt(stats.hpMax)} / ${fmt(stats.dfn)}</b></div>
-      <div class="kv"><span>공격속도 / 치명타</span><b>${(stats.atkSpeedPm / 10).toFixed(0)}% / ${(stats.critBp / 100).toFixed(1)}%</b></div>
-      <div class="kv"><span>추정 DPS (체력 ${fmt(map.mobHp)})</span><b>${fmt(dps)}</b></div>
-      <div class="kv"><span>물약 유지</span><b class="${map.potionSec ? 'warn' : 'good'}">${map.potionSec === 0 ? '안전 지대 · 물약 불필요' : `${map.potionSec}초마다 물약 1개 소모`}</b></div>
-      <div class="kv"><span>보유 회복 물약</span><b>${fmt(c.inv.potion_hp ?? 0)}개</b></div>
-      <div class="divider"></div>
-      <div class="row">
-        <button class="btn" data-act="map-open" data-testid="map-picker">🗺 사냥터 변경</button>
-        <button class="btn gold" data-act="boss-open" data-testid="boss-open">👹 보스 도전${t ? ` · ${esc(t.name)}` : ''}</button>
+    <div class="card hunt-summary">
+      <div class="hunt-head">
+        <h4>${esc(map.name)} <span class="pill gold">${map.tier}단계</span></h4>
+        <span class="small muted hunt-desc">${esc(map.desc)}</span>
       </div>
-      <div class="row" style="margin-top:6px">
-        <button class="btn danger" data-act="rift-open" data-testid="rift-open" style="flex:1;background:linear-gradient(180deg,#6a2d7a,#42183a);border-color:#b06bd8">🌀 심연의 균열 <small style="font-weight:700">1~100단 · 3분</small></button>
+      <div class="hunt-stats">
+        <div class="hs-cell"><span>전투력 CP</span><b data-testid="panel-cp">${fmt(stats.cp)}</b></div>
+        <div class="hs-cell"><span>공격력</span><b>${fmt(stats.atk)}</b></div>
+        <div class="hs-cell"><span>생명력</span><b>${fmt(stats.hpMax)}</b></div>
+        <div class="hs-cell"><span>방어력</span><b>${fmt(stats.dfn)}</b></div>
+        <div class="hs-cell"><span>공속 / 치명</span><b>${(stats.atkSpeedPm / 10).toFixed(0)}% / ${(stats.critBp / 100).toFixed(1)}%</b></div>
+        <div class="hs-cell"><span>추정 DPS</span><b>${fmt(dps)}</b></div>
       </div>
-      <div class="small muted" style="margin-top:4px">0:25 엘리트 → 0:40 균열 웨이브 → 0:55 보스. <b>3분 안에 보스 격파</b> 시 클리어 타임 기록 + 단수에 비례해 희귀~전설 장비·옵션 수치 급상승. 런 레벨업 <b>3택1 증강(28종)</b>으로 빌드를 완성한다.</div>
-      ${riftBestData ? `<div class="small" data-testid="rift-my-chip" style="margin-top:4px;color:var(--gold-hi);font-weight:800">내 균열 기록 — 최고 ${riftBestData.maxStage}단${riftBestData.bestClearText ? ` · 최단 클리어 ${riftBestData.bestClearText}` : ''}</div>` : ''}
+      <div class="hunt-actions">
+        <button class="btn" data-act="map-open" data-testid="map-picker"><img class="btn-ic" src="/ui_v4/tab_hunt.svg" alt=""/>사냥터 변경</button>
+        <button class="btn gold" data-act="boss-open" data-testid="boss-open"><img class="btn-ic" src="/ui_v4/icon_boss.svg" alt=""/>보스 도전${t ? ` · ${esc(t.name)}` : ''}</button>
+        <button class="btn rift-btn" data-act="rift-open" data-testid="rift-open"><img class="btn-ic" src="/ui_v4/skill_ring.svg" alt=""/>심연의 균열 <small>1~100단 · 3분</small></button>
+      </div>
+      <div class="hunt-meta">
+        <span>물약 <b class="${map.potionSec ? 'warn' : 'good'}">${map.potionSec === 0 ? '안전 지대' : `${map.potionSec}초마다 1개`}</b></span>
+        <span>보유 물약 <b>${fmt(c.inv.potion_hp ?? 0)}개</b></span>
+      </div>
+      ${riftBestData ? `<div class="small hunt-rift-rec" data-testid="rift-my-chip">내 균열 기록 — 최고 <b>${riftBestData.maxStage}단</b>${riftBestData.bestClearText ? ` · 최단 클리어 ${riftBestData.bestClearText}` : ''}</div>` : ''}
     </div>
-    <div class="card">
-      <h5>적용 중인 비약</h5>
-      ${buffsHtml()}
-    </div>
-    <div class="card">
-      <h5>전투 규칙</h5>
-      <div class="small muted">
-        · <b>AUTO ON</b> — 몹 군집으로 스스로 이동해 1·2·3·4 스킬과 기본 공격을 퍼붓는다.<br/>
-        · <b>WASD·방향키·화면 드래그·모바일 조이스틱</b> — 즉시 수동 이동으로 전환(AUTO OFF).<br/>
-        · 수동 조작(AUTO OFF)으로 몹을 몰면 <b>골드·드랍률 +35%</b> 손컨 보너스!<br/>
-        · 고티어 사냥터에서 물약이 떨어지면 쓰러져 <b>달빛 초원</b>으로 자동 복귀한다(경험치·골드 손실 없음).<br/>
-        · 회피 스탯·기능은 없다. 위치 이동으로 보스 장판을 피한다.
-      </div>
-    </div>`;
+    <div class="card compact"><h5>적용 중인 비약</h5>${buffsHtml()}</div>`;
 }
 
 function gemRowHtml(kind: 'main' | 'support', id: string, lv: number, qty: number): string {
@@ -1325,7 +1333,7 @@ async function loadRanking(force = false): Promise<void> {
 function openHelp(): void {
   openModal(`<h3>ASHEN REALM v3 — 달토끼 마검사</h3>
     <div class="small" style="line-height:1.7">
-      <b>전투</b> — 넓은 사선 탑뷰 맵에서 몹 10~20마리를 몰아 광역 스킬로 쓸어버린다. <b>AUTO ON</b>은 스스로 몹 군집을 찾아 이동·공격·스킬을 쓰고, <b>WASD·방향키·화면 드래그·모바일 조이스틱</b>을 쓰면 즉시 수동 이동으로 바뀐다. 수동 조작(AUTO OFF)으로 몹을 몰면 <b>골드·드랍률 +35%</b> 손컨 보너스! 회피(Dodge) 스탯·기능은 없다.<br/>
+      <b>전투</b> — 넓은 사선 탑뷰 맵에서 몹 10~20마리를 몰아 광역 스킬로 쓸어버린다. 모바일은 좌하단 조이스틱·화면 드래그로 이동, 우하단 1·2·3·4 스킬 버튼으로 발동한다. AUTO ON이면 자동 사냥, 수동(AUTO OFF)이면 골드·드랍률 +35%. <b>AUTO ON</b>은 스스로 몹 군집을 찾아 이동·공격·스킬을 쓰고, <b>WASD·방향키·화면 드래그·모바일 조이스틱</b>을 쓰면 즉시 수동 이동으로 바뀐다. 수동 조작(AUTO OFF)으로 몹을 몰면 <b>골드·드랍률 +35%</b> 손컨 보너스! 회피(Dodge) 스탯·기능은 없다.<br/>
       <b>마검사 단일 클래스</b> — Q·W·E 자유 스킬잼 + R 궁극기, 스킬당 보조잼 2칸(총 8칸). 메인 스킬잼 ${VC.MAIN_GEMS.length}종 · 보조잼 ${VC.SUPPORT_GEMS.length}종.<br/>
       <b>《심연의 균열》 1~100단</b> — 사냥 탭의 🌀 버튼으로 진입하는 3분(180초) 타임어택. 0:25 금테 엘리트 → 0:40 균열 웨이브 → 0:55 균열 보스(브레이크). 3분 안에 보스를 격파하면 <b>클리어 타임(예: 01:42.3)</b>이 기록되고 이전 단수 클리어 시 다음 단수가 열린다. 단수에 비례해 몬스터·보상·장비 등급/수치가 상승. 런 레벨업(한 판 3~5회)마다 <b>3택1 증강 카드(28종)</b> — 범위·최대 타격 수·연쇄 벼락·화상 폭발·빙결 파쇄·검기 폭풍·치명 연쇄·쿨 회전 등 빌드 조합. 카드는 1·2·3, 렌롤은 R.<br/>
       <b>관문 해금</b> — 5개 지역은 레벨이 도전 자격일 뿐, 각 지역의 관문 보스를 직접 처치해야 다음 사냥터가 열린다(기존 계정의 열린 지역 권한은 보존). 실패 시 재화 차감 없이 남은 HP %·이전 대비 피해량(%p)·생존 시간을 비교해 준다.<br/>
@@ -1334,6 +1342,7 @@ function openHelp(): void {
       <b>강화</b> — 골드로 기본 스탯(공격력·체력·방어력·공속·치명)을 고단/무한 강화. 캐릭터 슬롯 1~100강은 1~5 실패 유지 / 6~10 실패 -1강(하락방지권) / 11~100 실패 시 직전 10단위 회귀 + 장인의 기운 천장 + 주간 회귀방지권.<br/>
       <b>스킨</b> — D·C·B·A 16벌. 외형(룩) 슬롯과 성능(스탯) 슬롯 분리. 조각 10개 → 랜덤 소환, 중복은 15돌 각성, 도감·극악 미션으로 영구 스펙업. S·SS·SSS는 추후 업데이트.<br/>
       <b>생활</b> — 낚시·밀렵 2종. 물약·비약을 제작하고, 고티어 사냥터에서 물약이 고갈되면 사망 처리 후 1단계 달빛 초원으로 자동 복귀한다(경험치·골드 손실 없음).<br/>
+      <b>《심연의 균열》 실패</b> — 제한 시간 3분 초과 또는 <b>HP 0 사망</b> 시 즉시 균열 실패(자동 포기)로 종료되고 일반 사냥터로 복귀한다(50% 부활 없음).<br/>
       <b>보스</b> — 붉은 바닥 텔레그래프를 피하고 브레이크 게이지를 채워 무력화 타임에 폭딜.<br/>
       단축키: 1·2·3·4 스킬, Space 공격, WASD/방향키 이동, AUTO 버튼. (《심연의 균열》 증강 카드 선택: 1·2·3, 렌롤: R)
     </div>`);
@@ -1975,6 +1984,11 @@ async function onRushEnd(result: RushResult): Promise<void> {
   document.body.classList.remove('rush-active');
   $('#rush-hud').classList.add('hidden');
   $('#rush-banner').classList.add('hidden');
+  // 균열 중 사망: 50% 부활 없이 즉시 실패 종료 → 일반 사냥터로 복귀
+  if (result.failedByDeath && world?.getMode() === 'rush') {
+    world.leaveRush();
+    castsPending = 0;
+  }
   rushResultOpen = true;
   lastRiftResult = result;
   let resp: { result: Record<string, unknown>; rewards: { gold: number; shard: number; essence: number; gems: string[]; gearDrops?: GearItem[] } } | null = null;
@@ -2024,7 +2038,7 @@ function showRushResult(result: RushResult, resp: { result: Record<string, unkno
     ? rj.isNewClear
       ? `<div class="rr-record" data-testid="rift-new-record">🏅 ${stageNow}단 첫 클리어! ${unlocked > stageNow ? `다음 ${unlocked}단 해금` : '100단 정복!'}</div>`
       : `<div class="small" data-testid="rift-clear-record">${stageNow}단 클리어 타임 ${clearText ?? '—'}${result.clearTimeText && riftBestData?.bestClearText ? ` · 최고 기록 ${riftBestData.bestClearText}` : ''}</div>`
-    : `<div class="rift-fail-big" data-testid="rift-fail">시간 초과 — 보스를 격파하지 못했습니다</div>`;
+    : `<div class="rift-fail-big" data-testid="rift-fail">${result.failedByDeath ? '💀 사망 — 균열 실패 · 자동 포기' : '시간 초과 — 보스를 격파하지 못했습니다'}</div>`;
   const gearDrops = resp?.rewards.gearDrops ?? [];
   const gearHtml = gearDrops.length
     ? `<div class="small muted" style="margin-top:4px">획득 장비 ${gearDrops.length}개</div><div class="gear-drop-grid" data-testid="rift-gear-drops">${gearDrops
@@ -2631,6 +2645,8 @@ async function bootPixi(): Promise<void> {
   world = new V3World(app, art);
   app.stage.addChild(world.root);
   world.layout();
+  // 스킬 VFX 시트 6종 미리 로드 — 첫 발동부터 시트 이펙트가 바로 보이도록
+  world.prewarmVfx(['vfx_crescent_wave', 'vfx_lightning_pillar', 'vfx_whirlwind', 'vfx_blackhole', 'vfx_meteor_impact', 'vfx_pierce_beam']);
   app.renderer.on('resize', () => world?.layout());
   aria_setup();
   world.onEvent = (e) => {
@@ -2837,6 +2853,16 @@ function bindGlobal(): void {
   });
   $('#btn-mail').addEventListener('click', () => void openMailbox());
   $('#btn-settings').addEventListener('click', () => openSettings());
+  const sideCollapse = document.getElementById('side-collapse');
+  const sideExpand = document.getElementById('side-expand');
+  const setSideCollapsed = (on: boolean): void => {
+    document.body.classList.toggle('side-collapsed', on);
+    try { localStorage.setItem('ashen.sideCollapsed', on ? '1' : '0'); } catch { /* ignore */ }
+    if (world) setTimeout(() => world?.layout(), 30);
+  };
+  if (sideCollapse) sideCollapse.addEventListener('click', () => setSideCollapsed(true));
+  if (sideExpand) sideExpand.addEventListener('click', () => setSideCollapsed(false));
+  try { if (localStorage.getItem('ashen.sideCollapsed') === '1') document.body.classList.add('side-collapsed'); } catch { /* ignore */ }
   $('#btn-community').addEventListener('click', () => openCommunity('board'));
   $('#btn-help').addEventListener('click', () => openHelp());
   $('#btn-logout').addEventListener('click', async () => {

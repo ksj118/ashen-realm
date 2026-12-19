@@ -61,10 +61,43 @@ export interface V3Art {
 const texCache = new Map<string, Texture | null>();
 const sheetCache = new Map<string, SheetCfg | null>();
 
+/**
+ * 모바일 GPU 안전 상한 — 많은 안드로이드 GPU(삼성 브라우저 등)의 MAX_TEXTURE_SIZE 는 4096 이하이며,
+ * 이를 넘는 텍스처는 업로드에 실패해 스프라이트 전체가 검은 사각형으로 렌더링된다.
+ * 모든 텍스처는 2048px 이하로 자동 축소해 어떤 기기에서도 검은 네모가 생기지 않게 한다.
+ */
+export const MAX_SAFE_TEXTURE = 1536;
+
+function downscaleIfTooLarge(tex: Texture): Texture {
+  const w = tex.width;
+  const h = tex.height;
+  const m = Math.max(w, h);
+  if (m <= MAX_SAFE_TEXTURE) return tex;
+  const s = MAX_SAFE_TEXTURE / m;
+  const cw = Math.max(1, Math.round(w * s));
+  const ch = Math.max(1, Math.round(h * s));
+  const src = (tex.source as unknown as { resource?: CanvasImageSource }).resource;
+  if (!src) return tex;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const g = canvas.getContext('2d');
+    if (!g) return tex;
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, cw, ch);
+    return Texture.from(canvas);
+  } catch {
+    return tex;
+  }
+}
+
 async function tryLoadTex(url: string): Promise<Texture | null> {
   if (texCache.has(url)) return texCache.get(url) ?? null;
   try {
-    const tex = (await Assets.load(url)) as Texture;
+    const loaded = (await Assets.load(url)) as Texture;
+    const tex = downscaleIfTooLarge(loaded);
     texCache.set(url, tex);
     return tex;
   } catch {

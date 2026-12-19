@@ -39,7 +39,10 @@ export const WORLD_H = 820;
 export const BOSS_X = 700;
 export const BOSS_Y = 250;
 /** 캐릭터 발 기준점 → 몸통 높이 오프셋 (VFX·피격은 이 높이에서) */
-export const BODY_OFF = 45;
+export const BODY_OFF = 52;
+/** 플레이어 스프라이트 표시 높이(월드 좌표) — PC 기준 전투 영역 높이의 약 15~20% */
+export const PLAYER_H = 170;
+export const PLAYER_ATTACK_H = 190;
 
 export type RushSlot = SkillKey | 'basic';
 
@@ -61,6 +64,8 @@ export interface RushResult {
   avgDps: number;
   totalDamage: number;
   bossKilled: boolean;
+  /** 균열 중 사망(HP 0)으로 즉시 실패 종료된 경우 true */
+  failedByDeath?: boolean;
   level: number;
   manual: boolean;
   augments: string[];
@@ -227,6 +232,7 @@ interface RushStateInternal {
   gems: number;
   shards: number;
   ended: boolean;
+  failedByDeath: boolean;
   lastCount: number;
 }
 
@@ -242,6 +248,11 @@ export class V3World {
   private floatLayer = new Container();
   private vignetteLayer = new Container();
   private vignetteG = new Graphics();
+  /** 풀블리드 배경(화면 전체를 덮는 cover 배경) — 검은 여백 제거 */
+  private backdrop = new Sprite();
+  private backdropReady = false;
+  private viewW = WORLD_W;
+  private viewH = WORLD_H;
   private bgSprite = new Sprite();
   private bgTint = new Graphics();
   private spotFishing = new Container();
@@ -344,9 +355,14 @@ export class V3World {
     this.bgTint.rect(0, 0, WORLD_W, WORLD_H);
     this.vignetteLayer.addChild(this.vignetteG);
 
+    // 풀블리드 배경 — renderer stage의 맨 뒤에 붙여 화면 전체를 배경으로 채운다
+    this.backdrop.anchor.set(0.5, 0.5);
+    this.backdrop.alpha = 1;
+    app.stage.addChildAt(this.backdrop, 0);
+
     // 플레이어
     this.playerSprite.anchor.set(0.5, 1);
-    this.playerShadow.ellipse(0, 0, 46, 16).fill({ color: 0x05070d, alpha: 0.45 });
+    this.playerShadow.ellipse(0, 0, 52, 17).fill({ color: 0x05070d, alpha: 0.45 });
     this.playerRoot.addChild(this.playerShadow, this.playerSprite);
     this.playerRoot.zIndex = 100;
     this.entityLayer.addChild(this.playerRoot);
@@ -407,6 +423,7 @@ export class V3World {
       gems: 0,
       shards: 0,
       ended: false,
+      failedByDeath: false,
       lastCount: 7,
     };
   }
@@ -415,9 +432,51 @@ export class V3World {
   layout(): void {
     const w = this.app.screen.width;
     const h = this.app.screen.height;
-    this.scale = Math.min(w / WORLD_W, h / WORLD_H);
+    // 가로(PC·태블릿): 화면 높이를 월드가 꽉 채우는 cover 스케일 → 상하단 검은 여백 없음, 좌우는 카메라 추적
+    // 세로(모바일): 화면 높이의 약 62%를 전투 필드가 차지하도록 스케일 → 넓은 중앙 전투 화면 + 좌우 카메라 추적
+    const portrait = h > w * 1.12;
+    const cover = Math.max(w / WORLD_W, h / WORLD_H);
+    const portraitScale = Math.max(w / WORLD_W, (h * 0.62) / WORLD_H);
+    this.scale = portrait ? portraitScale : cover;
+    this.viewW = w / this.scale;
+    this.viewH = h / this.scale;
     this.root.scale.set(this.scale);
-    this.basePos = { x: Math.round((w - WORLD_W * this.scale) / 2), y: Math.round((h - WORLD_H * this.scale) / 2) };
+    // 배경이 화면 위(y=0)부터 끝까지 이어지도록 월드 배경을 세로로 확장(경계선 제거)
+    const bgTop = this.viewH > WORLD_H ? (WORLD_H - this.viewH) / 2 : 0;
+    this.bgSprite.position.set(0, bgTop);
+    this.bgSprite.width = WORLD_W;
+    this.bgSprite.height = Math.max(WORLD_H, this.viewH);
+    this.updateCamera(true);
+    // 풀블리드 배경: 현재 맵 배경을 cover 로 늘려 화면 전체를 채움(상하단 검은 여백 제거)
+    if (this.backdrop.texture) {
+      const tw = this.backdrop.texture.width || 1;
+      const th = this.backdrop.texture.height || 1;
+      const s = Math.max(w / tw, h / th);
+      this.backdrop.scale.set(s, s);
+      this.backdrop.position.set(Math.round(w / 2), Math.round(h / 2));
+      this.backdrop.visible = true;
+      this.backdropReady = true;
+    }
+  }
+
+  /** 플레이어(또는 보스)를 중심으로 월드 카메라를 부드럽게 추적한다. */
+  private updateCamera(force = false): void {
+    const w = this.app.screen.width;
+    const h = this.app.screen.height;
+    const targetX = this.mode === 'boss' ? BOSS_X : this.state.x;
+    const targetY = this.mode === 'boss' ? WORLD_H / 2 : this.state.y - 18;
+    const left = this.viewW >= WORLD_W ? (WORLD_W - this.viewW) / 2 : Math.max(0, Math.min(WORLD_W - this.viewW, targetX - this.viewW / 2));
+    const top = this.viewH >= WORLD_H ? (WORLD_H - this.viewH) / 2 : Math.max(0, Math.min(WORLD_H - this.viewH, targetY - this.viewH / 2));
+    const tx = -left * this.scale;
+    const ty = -top * this.scale;
+    void w; void h;
+    if (force) {
+      this.basePos.x = tx;
+      this.basePos.y = ty;
+    } else {
+      this.basePos.x += (tx - this.basePos.x) * 0.16;
+      this.basePos.y += (ty - this.basePos.y) * 0.16;
+    }
     this.root.position.set(this.basePos.x, this.basePos.y);
   }
 
@@ -609,7 +668,7 @@ export class V3World {
     this.playerSprite.texture = tex;
     this.playerAnim = null;
     this.playerStaticAttack = null;
-    this.fitPlayerSprite(tex.height, 170);
+    this.fitPlayerSprite(tex.height, PLAYER_H);
     this.playerSheets = { attack: null, move: null };
     void this.art.skinSheet(skinId, 'attack').then((cfg) => {
       if (cfg && this.state.skin === skinId) this.playerSheets.attack = cfg;
@@ -625,6 +684,9 @@ export class V3World {
       this.bgSprite.texture = tex;
       this.bgSprite.width = WORLD_W;
       this.bgSprite.height = WORLD_H;
+      this.backdrop.texture = tex;
+      this.backdrop.tint = 0x3f4a63;
+      this.layout();
     }
     this.bgSprite.tint = map.tint ?? 0xffffff;
     this.bgTint.clear();
@@ -650,7 +712,7 @@ export class V3World {
     const hit = this.mobAssets.get(key);
     if (hit) return hit;
     const [tex, walkCfg, attackCfg] = await Promise.all([this.art.mobTex(key), this.art.mobSheet(key, 'walk'), this.art.mobSheet(key, 'attack')]);
-    const h = key === 'golem' ? 140 : key === 'goblin' ? 118 : key === 'skeleton' ? 124 : 104;
+    const h = key === 'golem' ? 140 : key === 'goblin' ? 118 : key === 'skeleton' ? 124 : 104; // createMob에서 ×1.1
     const a: MobAsset = { tex, walkCfg, attackCfg, h };
     this.mobAssets.set(key, a);
     return a;
@@ -768,7 +830,8 @@ export class V3World {
       }
       const edge = Math.floor(Math.random() * 4);
       const x = edge === 0 ? 80 : edge === 1 ? WORLD_W - 80 : 100 + Math.random() * (WORLD_W - 200);
-      const y = edge === 2 ? 140 : edge === 3 ? WORLD_H - 70 : 150 + Math.random() * (WORLD_H - 220);
+      // 몬스터는 성벽 위가 아닌 땅바닥(y 320~750)에만 스폰
+      const y = edge === 2 ? 330 : edge === 3 ? WORLD_H - 70 : 330 + Math.random() * (WORLD_H - 400);
       const speed = pick.key === 'wolf' ? 108 : pick.key === 'goblin' ? 86 : pick.key === 'skeleton' ? 70 : 58;
       this.createMob(pick.key, pick, x, y, { hp: map.mobHp, dmg: Math.max(1, Math.round(map.mobAtk * 0.35)), speed, gold: map.gold, xp: map.xp });
     }
@@ -1479,6 +1542,18 @@ export class V3World {
     return 'vfx_crescent_wave';
   }
 
+  /** VFX 시트를 미리 캐시에 올려 첫 스킬 발동부터 시트 이펙트가 보이도록 한다. */
+  prewarmVfx(keys: string[]): void {
+    for (const k of keys) {
+      if (this.vfxSheets.has(k) || this.vfxPending.has(k)) continue;
+      this.vfxPending.add(k);
+      void this.art.vfxSheet(k).then((cfg) => {
+        this.vfxSheets.set(k, cfg);
+        this.vfxPending.delete(k);
+      });
+    }
+  }
+
   /** 이펙트 레이어(fxLayer, z 40) 위·캐릭터 몸통 높이(y - 45)에서 스킬 VFX를 터뜨린다. */
   spawnVfx(sk: DerivedSkill, tx: number, ty: number, angle: number, el: Elem): void {
     const pal = ELEM_PALETTE[el];
@@ -1805,6 +1880,8 @@ export class V3World {
   }
 
   private update(dt: number, nowMs: number): void {
+    // 카메라 추적 (플레이어 중심)
+    this.updateCamera();
     // 화면 흔들림
     if (this.shakeEnabled && nowMs < this.shake.start + this.shake.dur) {
       const k = 1 - (nowMs - this.shake.start) / this.shake.dur;
@@ -2105,11 +2182,14 @@ export class V3World {
     this.onEvent({ type: 'hurt', hp: Math.max(0, Math.round(this.playerHp)), hpMax: Math.round(this.playerHpMax), amount: amt, source });
     if (this.playerHp <= 0) {
       if (this.mode === 'rush') {
-        // 폭주: 부활(콤보 초기화)
+        // 《심연의 균열》 사망: 50% 부활 없음 — 즉시 실패(자동 포기) 종료
+        this.playerHp = 0;
         this.combo = 0;
-        this.playerHp = this.playerHpMax * 0.5;
-        this.invulnUntil = this.time + 1500;
-        this.onEvent({ type: 'rushBanner', text: '💀 쓰러짐 — 50% 생명력으로 부활!', tone: 'bad' });
+        if (!this.rush.ended) {
+          this.rush.failedByDeath = true;
+          this.onEvent({ type: 'rushBanner', text: '💀 사망 — 균열 실패, 일반 사냥터로 복귀합니다', tone: 'bad' });
+          this.endRush();
+        }
       } else if (this.potionCount > 0 && !this.potionPending) {
         this.potionPending = true;
         this.playerHp = 1;
@@ -2155,7 +2235,7 @@ export class V3World {
         this.restorePlayerStatic();
       } else {
         this.playerSprite.texture = frameTexture(a.cfg, Math.min(a.cfg.frames - 1, f));
-        this.fitPlayerSprite(a.cfg.tex.height / a.cfg.rows, 190);
+        this.fitPlayerSprite(a.cfg.tex.height / a.cfg.rows, PLAYER_ATTACK_H);
         this.playerSprite.x = 0;
         this.playerSprite.y = 0;
         this.playerSprite.rotation = 0;
@@ -2166,7 +2246,7 @@ export class V3World {
       const cfg = this.playerSheets.move;
       const f = Math.floor((this.time / 1000) * cfg.fps) % cfg.frames;
       this.playerSprite.texture = frameTexture(cfg, f);
-      this.fitPlayerSprite(cfg.tex.height / cfg.rows, 170);
+      this.fitPlayerSprite(cfg.tex.height / cfg.rows, PLAYER_H);
       this.playerSprite.x = 0;
       this.playerSprite.y = 0;
       this.playerSprite.rotation = 0;
@@ -2174,7 +2254,7 @@ export class V3World {
     }
     if (this.playerStaticTex) {
       if (this.playerSprite.texture !== this.playerStaticTex) this.playerSprite.texture = this.playerStaticTex;
-      this.fitPlayerSprite(this.playerStaticTex.height, 170);
+      this.fitPlayerSprite(this.playerStaticTex.height, PLAYER_H);
     }
     let lunge = 0;
     let tilt = 0;
@@ -2199,7 +2279,7 @@ export class V3World {
   private restorePlayerStatic(): void {
     if (this.playerStaticTex) {
       this.playerSprite.texture = this.playerStaticTex;
-      this.fitPlayerSprite(this.playerStaticTex.height, 170);
+      this.fitPlayerSprite(this.playerStaticTex.height, PLAYER_H);
     }
     this.playerSprite.x = 0;
     this.playerSprite.y = 0;
@@ -2331,7 +2411,7 @@ export class V3World {
       const st = this.rushMobStats('normal');
       const edge = Math.floor(Math.random() * 4);
       const x = edge === 0 ? 70 : edge === 1 ? WORLD_W - 70 : 120 + Math.random() * (WORLD_W - 240);
-      const y = edge === 2 ? 150 : edge === 3 ? WORLD_H - 60 : 150 + Math.random() * (WORLD_H - 210);
+      const y = edge === 2 ? 330 : edge === 3 ? WORLD_H - 60 : 330 + Math.random() * (WORLD_H - 390);
       const names: Record<MobSpriteKey, string> = { goblin: '심연 고블린', wolf: '심연 늑대', skeleton: '심연 해골', golem: '심연 골렘' };
       void this.mobAsset(key).then(() => {
         this.rush.spawnPending = Math.max(0, this.rush.spawnPending - 1);
@@ -2347,7 +2427,7 @@ export class V3World {
     void this.mobAsset('golem').then(() => {
       this.rush.spawnPending = Math.max(0, this.rush.spawnPending - 1);
       if (this.mode !== 'rush' || this.rush.ended) return;
-      this.createMob('golem', { name: '금테 엘리트', tint: 0xffe6a8 }, WORLD_W / 2 + 280, 220, { hp: st.hp, dmg: st.dmg, speed: st.speed, scaleMul: st.scaleMul, elite: true, gold: st.gold, xp: st.xp, rushOnly: true });
+      this.createMob('golem', { name: '금테 엘리트', tint: 0xffe6a8 }, WORLD_W / 2 + 280, 330, { hp: st.hp, dmg: st.dmg, speed: st.speed, scaleMul: st.scaleMul, elite: true, gold: st.gold, xp: st.xp, rushOnly: true });
     });
   }
 
@@ -2357,7 +2437,7 @@ export class V3World {
     void this.mobAsset('golem').then(() => {
       this.rush.spawnPending = Math.max(0, this.rush.spawnPending - 1);
       if (this.mode !== 'rush' || this.rush.ended) return;
-      this.createMob('golem', { name: '심연의 보스', tint: 0xd9b8ff }, BOSS_X, 240, { hp: st.hp, dmg: st.dmg, speed: st.speed, scaleMul: st.scaleMul, isBoss: true, gold: st.gold, xp: st.xp, rushOnly: true });
+      this.createMob('golem', { name: '심연의 보스', tint: 0xd9b8ff }, BOSS_X, 300, { hp: st.hp, dmg: st.dmg, speed: st.speed, scaleMul: st.scaleMul, isBoss: true, gold: st.gold, xp: st.xp, rushOnly: true });
       this.rush.boss = this.mobs[this.mobs.length - 1];
       this.rush.breakGauge = 0;
       this.rush.breakMax = 1000;
@@ -2521,6 +2601,7 @@ export class V3World {
       avgDps: Math.round(r.totalDamage / durSec),
       totalDamage: Math.round(r.totalDamage),
       bossKilled: r.bossKilled,
+      failedByDeath: r.failedByDeath,
       level: r.level,
       manual: r.manual,
       augments: r.augList.slice(),

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0d1220" />
     <title>ASHEN REALM v3.2 · 심연의 균열</title>
-    <script type="module" crossorigin src="/ashen-realm/assets/index-VPP1vRpG.js"></script>
-    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-DyCir-HM.css">
+    <script type="module" crossorigin src="/ashen-realm/assets/index-DCducO8S.js"></script>
+    <link rel="stylesheet" crossorigin href="/ashen-realm/assets/index-rV5Edy4b.css">
   </head>
   <body>
     <div id="app">
@@ -69,16 +69,16 @@
             </div>
             <div class="top-right">
               <span class="server-dot" id="hud-server" title="서버 연결">●</span>
-              <button class="icon-btn mail" id="btn-mail" data-testid="mail" title="우편함">✉️<span class="mail-dot hidden" id="mail-dot" data-testid="mail-dot"></span></button>
-              <button class="icon-btn" id="btn-settings" data-testid="settings" title="설정">⚙️</button>
-              <button class="icon-btn" id="btn-community" data-testid="community" title="커뮤니티">💬</button>
-              <button class="icon-btn" id="btn-help" data-testid="help" title="도움말">❓</button>
-              <button class="icon-btn" id="btn-logout" data-testid="logout" title="로그아웃">🚪</button>
+              <button class="icon-btn mail" id="btn-mail" data-testid="mail" title="우편함" aria-label="우편함"><img class="ic-img" src="/ashen-realm/ui_v4/icon_mail.svg" alt=""/><span class="mail-dot hidden" id="mail-dot" data-testid="mail-dot"></span></button>
+              <button class="icon-btn" id="btn-settings" data-testid="settings" title="설정" aria-label="설정"><img class="ic-img" src="/ashen-realm/ui_v4/icon_settings.svg" alt=""/></button>
+              <button class="icon-btn" id="btn-community" data-testid="community" title="커뮤니티" aria-label="커뮤니티"><img class="ic-img" src="/ashen-realm/ui_v4/icon_chat.svg" alt=""/></button>
+              <button class="icon-btn" id="btn-help" data-testid="help" title="도움말" aria-label="도움말"><img class="ic-img" src="/ashen-realm/ui_v4/icon_help.svg" alt=""/></button>
+              <button class="icon-btn" id="btn-logout" data-testid="logout" title="로그아웃" aria-label="로그아웃"><img class="ic-img" src="/ashen-realm/ui_v4/icon_logout.svg" alt=""/></button>
             </div>
           </header>
 
           <!-- 좌상단 가이드 퀘스트 -->
-          <aside id="quest-guide" data-testid="quest-guide">
+          <aside id="quest-guide" data-testid="quest-guide" class="slim-goal">
             <div class="qg-head"><span class="qg-npc">🐰</span> 하나코의 목표</div>
             <div class="qg-goal" id="qg-goal" data-testid="hanako-goal">
               <div class="qg-goal-title" id="qg-goal-title" data-testid="hanako-goal-title">—</div>
@@ -95,6 +95,8 @@
             <b id="map-name">달빛 초원</b><span id="map-tier">1단계</span>
             <button class="btn tiny" id="btn-map" data-testid="map-open">지도</button>
           </div>
+
+          <button type="button" id="side-expand" class="side-expand" title="패널 열기" aria-label="패널 열기"><img src="/ashen-realm/ui_v4/panel_expand.svg" alt=""/></button>
 
           <!-- 보스 HUD -->
           <div id="boss-hud" class="hidden" data-testid="boss-hud">
@@ -150,28 +152,28 @@
               <div class="skill-row">
             <button class="skill-btn" id="btn-q" data-testid="skill-Q" data-key="Q">
               <span class="sk-cd" id="cd-q"></span>
-              <span class="sk-icon" id="ic-q">⚔</span>
+              <span class="sk-icon" id="ic-q" aria-hidden="true"></span>
               <b class="sk-name" id="nm-q">1</b>
               <small class="sk-key" data-testid="keycap-1">1</small>
               <span class="sk-sups" id="sups-q"></span>
             </button>
             <button class="skill-btn" id="btn-w" data-testid="skill-W" data-key="W">
               <span class="sk-cd" id="cd-w"></span>
-              <span class="sk-icon" id="ic-w">🔥</span>
+              <span class="sk-icon" id="ic-w" aria-hidden="true"></span>
               <b class="sk-name" id="nm-w">2</b>
               <small class="sk-key" data-testid="keycap-2">2</small>
               <span class="sk-sups" id="sups-w"></span>
             </button>
             <button class="skill-btn" id="btn-e" data-testid="skill-E" data-key="E">
               <span class="sk-cd" id="cd-e"></span>
-              <span class="sk-icon" id="ic-e">❄</span>
+              <span class="sk-icon" id="ic-e" aria-hidden="true"></span>
               <b class="sk-name" id="nm-e">3</b>
               <small class="sk-key" data-testid="keycap-3">3</small>
               <span class="sk-sups" id="sups-e"></span>
             </button>
             <button class="skill-btn ult" id="btn-r" data-testid="skill-R" data-key="R">
               <span class="sk-cd" id="cd-r"></span>
-              <span class="sk-icon" id="ic-r">🌠</span>
+              <span class="sk-icon" id="ic-r" aria-hidden="true"></span>
               <b class="sk-name" id="nm-r">4</b>
               <small class="sk-key" data-testid="keycap-4">4</small>
               <span class="sk-sups" id="sups-r"></span>
@@ -180,8 +182,8 @@
               <div class="act-row">
             <button class="act-btn auto on" id="btn-auto" data-testid="auto-toggle" aria-pressed="true">AUTO ON</button>
             <button class="act-btn" id="btn-attack" data-testid="attack">공격<small>Space</small></button>
-            <button class="act-btn potion" id="btn-potion" data-testid="potion">🧪 물약<small id="potion-cnt">0</small></button>
-            <button class="act-btn boss" id="btn-boss" data-testid="boss-button">👹 보스</button>
+            <button class="act-btn potion" id="btn-potion" data-testid="potion">물약<small id="potion-cnt">0</small></button>
+            <button class="act-btn boss" id="btn-boss" data-testid="boss-button">보스</button>
           </div>
             </div>
           </div>
@@ -190,15 +192,16 @@
 
       <!-- 우측 패널 -->
       <aside id="side" class="hidden" data-testid="side-panel">
+        <button type="button" id="side-collapse" class="side-collapse" title="패널 접기" aria-label="패널 접기"><img src="/ashen-realm/ui_v4/panel_collapse.svg" alt=""/></button>
         <nav id="tabs" role="tablist">
-          <button class="tab active" data-tab="hunt" id="tab-hunt" data-testid="tab-hunt"><span class="tab-ico">🗺</span><span class="tab-txt">사냥</span></button>
-          <button class="tab" data-tab="skills" id="tab-skills" data-testid="tab-skills"><span class="tab-ico">💠</span><span class="tab-txt">스킬잼</span></button>
-          <button class="tab" data-tab="skins" id="tab-skins" data-testid="tab-skins"><span class="tab-ico">👗</span><span class="tab-txt">스킨</span></button>
-          <button class="tab" data-tab="gear" id="tab-gear" data-testid="tab-gear"><span class="tab-ico">🛡</span><span class="tab-txt">장비</span></button>
-          <button class="tab" data-tab="enhance" id="tab-enhance" data-testid="tab-enhance"><span class="tab-ico">⚒</span><span class="tab-txt">강화</span></button>
-          <button class="tab" data-tab="life" id="tab-life" data-testid="tab-life"><span class="tab-ico">🎣</span><span class="tab-txt">생활</span></button>
-          <button class="tab" data-tab="market" id="tab-market" data-testid="tab-market"><span class="tab-ico">⚖</span><span class="tab-txt">거래</span></button>
-          <button class="tab" data-tab="more" id="tab-more" data-testid="tab-more"><span class="tab-ico">🏆</span><span class="tab-txt">더보기</span></button>
+          <button class="tab active" data-tab="hunt" id="tab-hunt" data-testid="tab-hunt"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_hunt.svg" alt=""/><span class="tab-txt">사냥</span></button>
+          <button class="tab" data-tab="skills" id="tab-skills" data-testid="tab-skills"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_skills.svg" alt=""/><span class="tab-txt">스킬잼</span></button>
+          <button class="tab" data-tab="skins" id="tab-skins" data-testid="tab-skins"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_skins.svg" alt=""/><span class="tab-txt">스킨</span></button>
+          <button class="tab" data-tab="gear" id="tab-gear" data-testid="tab-gear"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_gear.svg" alt=""/><span class="tab-txt">장비</span></button>
+          <button class="tab" data-tab="enhance" id="tab-enhance" data-testid="tab-enhance"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_enhance.svg" alt=""/><span class="tab-txt">강화</span></button>
+          <button class="tab" data-tab="life" id="tab-life" data-testid="tab-life"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_life.svg" alt=""/><span class="tab-txt">생활</span></button>
+          <button class="tab" data-tab="market" id="tab-market" data-testid="tab-market"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_market.svg" alt=""/><span class="tab-txt">거래</span></button>
+          <button class="tab" data-tab="more" id="tab-more" data-testid="tab-more"><img class="tab-ico" src="/ashen-realm/ui_v4/tab_more.svg" alt=""/><span class="tab-txt">더보기</span></button>
         </nav>
         <div id="panel" class="panel" data-testid="panel"></div>
         <section id="chat" data-testid="chat">
