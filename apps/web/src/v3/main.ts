@@ -458,9 +458,9 @@ function panelHunt(): string {
         <div class="hs-cell"><span>추정 DPS</span><b>${fmt(dps)}</b></div>
       </div>
       <div class="hunt-actions">
-        <button class="btn" data-act="map-open" data-testid="map-picker"><img class="btn-ic" src="/ui_v4/tab_hunt.svg" alt=""/>사냥터 변경</button>
-        <button class="btn gold" data-act="boss-open" data-testid="boss-open"><img class="btn-ic" src="/ui_v4/icon_boss.svg" alt=""/>보스 도전${t ? ` · ${esc(t.name)}` : ''}</button>
-        <button class="btn rift-btn" data-act="rift-open" data-testid="rift-open"><img class="btn-ic" src="/ui_v4/skill_ring.svg" alt=""/>심연의 균열 <small>1~100단 · 3분</small></button>
+        <button class="btn" data-act="map-open" data-testid="map-picker"><img class="btn-ic" src="${assetBase()}ui_v4/tab_hunt.svg" alt=""/>사냥터 변경</button>
+        <button class="btn gold" data-act="boss-open" data-testid="boss-open"><img class="btn-ic" src="${assetBase()}ui_v4/icon_boss.svg" alt=""/>보스 도전${t ? ` · ${esc(t.name)}` : ''}</button>
+        <button class="btn rift-btn" data-act="rift-open" data-testid="rift-open"><img class="btn-ic" src="${assetBase()}ui_v4/skill_ring.svg" alt=""/>심연의 균열 <small>1~100단 · 3분</small></button>
       </div>
       <div class="hunt-meta">
         <span>물약 <b class="${map.potionSec ? 'warn' : 'good'}">${map.potionSec === 0 ? '안전 지대' : `${map.potionSec}초마다 1개`}</b></span>

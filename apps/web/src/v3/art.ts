@@ -66,7 +66,7 @@ const sheetCache = new Map<string, SheetCfg | null>();
  * 이를 넘는 텍스처는 업로드에 실패해 스프라이트 전체가 검은 사각형으로 렌더링된다.
  * 모든 텍스처는 2048px 이하로 자동 축소해 어떤 기기에서도 검은 네모가 생기지 않게 한다.
  */
-export const MAX_SAFE_TEXTURE = 1536;
+export const MAX_SAFE_TEXTURE = 1024;
 
 function downscaleIfTooLarge(tex: Texture): Texture {
   const w = tex.width;
